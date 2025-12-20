@@ -10,7 +10,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services)
     {
-        services.AddScoped<IUserCredentialValidator, HardCodedCredentialValidator>();
+        services.AddScoped<IUserCredentialValidator, DatabaseCredentialValidator>();
         
         // Add HttpClient for stock price service and general HTTP calls
         services.AddHttpClient<IStockPriceService, FinnhubStockPriceService>();

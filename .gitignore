@@ -1,4 +1,23 @@
-venv/
-__pycache__/
-.pytest_cache/
-*.pyc
+# User-specific files
+*.user
+*.suo
+
+# Build results
+[Dd]ebug/
+[Rr]elease/
+*.dll
+*.exe
+*.pdb
+
+# NuGet Packages
+*.nupkg
+packages/
+
+# Connection strings and secrets
+appsettings.Development.json
+appsettings.Production.json
+*.secrets.json
+
+# Environment variables
+.env
+.env.local

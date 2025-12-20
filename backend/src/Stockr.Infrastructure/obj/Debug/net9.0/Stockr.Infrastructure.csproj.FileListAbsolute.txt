@@ -16,3 +16,5 @@
 /Users/j.mrles/DEV/STOCKR/backend/src/Stockr.Infrastructure/obj/Debug/net9.0/refint/Stockr.Infrastructure.dll
 /Users/j.mrles/DEV/STOCKR/backend/src/Stockr.Infrastructure/obj/Debug/net9.0/Stockr.Infrastructure.pdb
 /Users/j.mrles/DEV/STOCKR/backend/src/Stockr.Infrastructure/obj/Debug/net9.0/ref/Stockr.Infrastructure.dll
+/Users/j.mrles/DEV/STOCKR/backend/src/Stockr.Infrastructure/bin/Debug/net9.0/Stockr.Infrastructure.runtimeconfig.json
+/Users/j.mrles/DEV/STOCKR/backend/src/Stockr.Infrastructure/obj/Debug/net9.0/Stockr.Infrastructure.genruntimeconfig.cache
