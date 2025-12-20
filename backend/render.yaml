@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: stockr-backend
+    runtime: dotnet
+    plan: free
+    buildCommand: dotnet restore && dotnet build -c Release
+    startCommand: cd src/Stockr.Api && dotnet run --urls http://0.0.0.0:$PORT -c Release
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ConnectionStrings__DefaultConnection
+        sync: false  # Set this manually in Render dashboard
+

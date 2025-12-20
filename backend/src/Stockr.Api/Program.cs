@@ -89,11 +89,41 @@ builder.Services.AddCors(options =>
     }
     else
     {
-        // Production: only allow specific origins
+        // Production: Get allowed origins from environment variable or use defaults
+        var frontendUrl = builder.Configuration["FrontendUrl"];
+        if (!string.IsNullOrEmpty(frontendUrl))
+        {
+            allowedOrigins.Add(frontendUrl);
+        }
+        
+        // Also allow any .onrender.com subdomain (for Render preview deployments)
         options.AddPolicy(
             CorsPolicyName,
             policy => policy
-                .WithOrigins(allowedOrigins.ToArray())
+                .SetIsOriginAllowed(origin => 
+                {
+                    // Allow specific origins from config
+                    if (allowedOrigins.Any(allowed => origin == allowed || origin.StartsWith(allowed)))
+                    {
+                        return true;
+                    }
+                    
+                    // Allow Render preview deployments
+                    if (origin.Contains(".onrender.com"))
+                    {
+                        return true;
+                    }
+                    
+                    // Allow common frontend hosting platforms
+                    if (origin.Contains(".netlify.app") || 
+                        origin.Contains(".vercel.app") ||
+                        origin.Contains(".pages.dev"))
+                    {
+                        return true;
+                    }
+                    
+                    return false;
+                })
                 .AllowAnyHeader()
                 .AllowAnyMethod());
     }
@@ -108,12 +138,11 @@ builder.Services
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+// Enable Swagger in all environments (useful for API testing on Render)
+// Remove this in production if you want to disable API docs
+app.MapOpenApi();
+app.UseSwagger();
+app.UseSwaggerUI();
 
 app.UseCors(CorsPolicyName);
 
