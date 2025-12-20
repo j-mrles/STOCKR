@@ -1,6 +1,8 @@
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Stockr.Application;
 using Stockr.Infrastructure;
+using Stockr.Infrastructure.Data;
 
 const string CorsPolicyName = "AllowFrontend";
 
@@ -29,6 +31,13 @@ builder.Services.AddSwaggerGen(options =>
         options.IncludeXmlComments(xmlPath);
     }
 });
+
+// Add PostgreSQL database
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+
+builder.Services.AddDbContext<StockrDbContext>(options =>
+    options.UseNpgsql(connectionString));
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure();
@@ -109,5 +118,21 @@ if (app.Environment.IsDevelopment())
 app.UseCors(CorsPolicyName);
 
 app.MapControllers();
+
+// Seed database on startup
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    try
+    {
+        var context = services.GetRequiredService<StockrDbContext>();
+        await DatabaseSeeder.SeedAsync(context);
+    }
+    catch (Exception ex)
+    {
+        var logger = services.GetRequiredService<ILogger<Program>>();
+        logger.LogError(ex, "An error occurred while seeding the database.");
+    }
+}
 
 app.Run();
