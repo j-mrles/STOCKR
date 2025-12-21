@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Stockr.Domain")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+2470021e380ab0823ab537903db1a240b93c8b73")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+c6c46b98ef008d8a307dbb799993fe37a890c755")]
 [assembly: System.Reflection.AssemblyProductAttribute("Stockr.Domain")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Stockr.Domain")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
