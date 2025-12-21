@@ -148,6 +148,35 @@ var app = builder.Build();
 app.UseRouting();
 app.UseCors(CorsPolicyName);
 
+// Health endpoint (useful for validating DB connectivity in production)
+app.MapGet("/healthz", async (StockrDbContext dbContext, CancellationToken ct) =>
+{
+    try
+    {
+        var canConnect = await dbContext.Database.CanConnectAsync(ct);
+
+        // Verify the main table is reachable (will throw if schema/migrations are missing)
+        _ = await dbContext.Users.AnyAsync(ct);
+
+        var pendingMigrations = (await dbContext.Database.GetPendingMigrationsAsync(ct)).ToArray();
+
+        return Results.Ok(new
+        {
+            ok = true,
+            canConnect,
+            pendingMigrationsCount = pendingMigrations.Length
+        });
+    }
+    catch (Exception ex)
+    {
+        // Don't leak secrets; just enough to diagnose from the client side.
+        return Results.Problem(
+            title: "Backend unhealthy",
+            detail: ex.GetType().Name + ": " + ex.Message,
+            statusCode: StatusCodes.Status500InternalServerError);
+    }
+});
+
 app.MapControllers();
 
 // Seed database on startup
