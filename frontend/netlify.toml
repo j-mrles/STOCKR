@@ -3,9 +3,9 @@
   publish = "dist/stockr"
   command = "npm install && npm run build"
 
-# Note: If Base directory is set to "frontend" in Netlify UI,
-# then this file is already in the right location.
-# The publish directory in Netlify UI should be: dist/stockr
+# This file overrides Netlify UI settings
+# Since base directory is "frontend" in UI, this file is in the right place
+# The publish path is relative to this file's location
 
 [[redirects]]
   from = "/*"
