@@ -3,10 +3,8 @@
   publish = "dist/stockr"
   command = "npm install && npm run build"
 
-# Disable Angular runtime plugin (not needed for Angular 17 standalone)
-[[plugins]]
-  package = "@netlify/angular-runtime"
-  enabled = false
+# Note: Angular runtime plugin is not needed for Angular 17 standalone apps
+# To disable it, go to Netlify UI → Site settings → Build & deploy → Build plugins
 
 [[redirects]]
   from = "/*"
