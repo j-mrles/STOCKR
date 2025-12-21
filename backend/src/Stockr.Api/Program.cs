@@ -140,9 +140,9 @@ var app = builder.Build();
 
 // Enable Swagger in all environments (useful for API testing on Render)
 // Remove this in production if you want to disable API docs
-app.MapOpenApi();
-app.UseSwagger();
-app.UseSwaggerUI();
+    app.MapOpenApi();
+    app.UseSwagger();
+    app.UseSwaggerUI();
 
 app.UseCors(CorsPolicyName);
 

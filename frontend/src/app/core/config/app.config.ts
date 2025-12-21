@@ -7,14 +7,21 @@ export interface AppConfig {
 export const APP_CONFIG = new InjectionToken<AppConfig>('app.config', {
   providedIn: 'root',
   factory: (): AppConfig => {
+    // Production API URL
+    const productionApiUrl = 'https://stockr-sc3a.onrender.com';
+    
     // Get API URL from environment or use intelligent default
     let apiUrl = 'http://localhost:5100';
     
     if (typeof window !== 'undefined') {
-      // Check if we're running from a local network IP (not localhost)
       const hostname = window.location.hostname;
       
-      // If accessing from a local network IP, use that IP for the API
+      // If in production (not localhost), use production API
+      if (hostname !== 'localhost' && hostname !== '127.0.0.1' && !hostname.includes('192.168.') && !hostname.startsWith('10.') && !hostname.startsWith('172.16.')) {
+        apiUrl = productionApiUrl;
+      }
+      
+      // Check if we're running from a local network IP (not localhost)
       if (hostname !== 'localhost' && hostname !== '127.0.0.1' && 
           (hostname.startsWith('192.168.') || 
            hostname.startsWith('10.') || 

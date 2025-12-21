@@ -1,0 +1,17 @@
+[build]
+  base = "."
+  publish = "dist/stockr"
+  command = "npm install && npm run build"
+
+# Note: If Base directory is set to "frontend" in Netlify UI,
+# then this file is already in the right location.
+# The publish directory in Netlify UI should be: dist/stockr
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[build.environment]
+  NODE_VERSION = "18"
+
