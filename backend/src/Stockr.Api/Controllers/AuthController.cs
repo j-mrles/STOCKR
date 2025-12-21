@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Stockr.Api.Contracts.Auth;
 using Stockr.Application.Auth.Login;
 using Stockr.Application.Common.Cqrs;
@@ -13,10 +14,12 @@ namespace Stockr.Api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly ICommandDispatcher _commandDispatcher;
+    private readonly ILogger<AuthController> _logger;
 
-    public AuthController(ICommandDispatcher commandDispatcher)
+    public AuthController(ICommandDispatcher commandDispatcher, ILogger<AuthController> logger)
     {
         _commandDispatcher = commandDispatcher ?? throw new ArgumentNullException(nameof(commandDispatcher));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <summary>
@@ -38,18 +41,28 @@ public class AuthController : ControllerBase
             return BadRequest(new LoginResponse(false, null, "Request payload is required."));
         }
 
-        var command = new LoginCommand(request.Username, request.Password);
-
-        var result = await _commandDispatcher.DispatchAsync<LoginCommand, LoginResult>(
-            command,
-            cancellationToken);
-
-        if (!result.IsAuthenticated)
+        try
         {
-            return Unauthorized(new LoginResponse(false, null, result.Message ?? "Invalid credentials."));
-        }
+            var command = new LoginCommand(request.Username, request.Password);
 
-        return Ok(new LoginResponse(true, result.Token, null));
+            var result = await _commandDispatcher.DispatchAsync<LoginCommand, LoginResult>(
+                command,
+                cancellationToken);
+
+            if (!result.IsAuthenticated)
+            {
+                return Unauthorized(new LoginResponse(false, null, result.Message ?? "Invalid credentials."));
+            }
+
+            return Ok(new LoginResponse(true, result.Token, null));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unhandled error during login.");
+            // Return a safe error message (details are in logs)
+            return StatusCode(StatusCodes.Status500InternalServerError,
+                new LoginResponse(false, null, "Login service unavailable. Please try again."));
+        }
     }
 }
 
