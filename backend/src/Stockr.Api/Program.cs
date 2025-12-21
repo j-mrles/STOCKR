@@ -144,6 +144,8 @@ var app = builder.Build();
     app.UseSwagger();
     app.UseSwaggerUI();
 
+// Ensure routing runs before CORS so CORS can apply to controller endpoints + preflight requests.
+app.UseRouting();
 app.UseCors(CorsPolicyName);
 
 app.MapControllers();
