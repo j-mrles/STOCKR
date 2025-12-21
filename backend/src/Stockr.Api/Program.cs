@@ -192,11 +192,6 @@ using (var scope = app.Services.CreateScope())
     {
         var logger = services.GetRequiredService<ILogger<Program>>();
         logger.LogError(ex, "An error occurred while seeding the database.");
-        // Fail fast in production so Render shows the real error instead of the app limping along.
-        if (!app.Environment.IsDevelopment())
-        {
-            throw;
-        }
     }
 }
 
