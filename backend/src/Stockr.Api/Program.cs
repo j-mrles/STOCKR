@@ -151,9 +151,24 @@ app.UseCors(CorsPolicyName);
 // Health endpoint (useful for validating DB connectivity in production)
 app.MapGet("/healthz", async (StockrDbContext dbContext, CancellationToken ct) =>
 {
+    static string DescribeException(Exception ex)
+    {
+        // Surface the exception chain without dumping secrets.
+        var parts = new List<string>();
+        var current = ex;
+        var depth = 0;
+        while (current is not null && depth++ < 5)
+        {
+            parts.Add($"{current.GetType().Name}: {current.Message}");
+            current = current.InnerException;
+        }
+        return string.Join(" | ", parts);
+    }
+
+    bool? canConnect = null;
     try
     {
-        var canConnect = await dbContext.Database.CanConnectAsync(ct);
+        canConnect = await dbContext.Database.CanConnectAsync(ct);
 
         // Verify the main table is reachable (will throw if schema/migrations are missing)
         _ = await dbContext.Users.AnyAsync(ct);
@@ -172,7 +187,7 @@ app.MapGet("/healthz", async (StockrDbContext dbContext, CancellationToken ct) =
         // Don't leak secrets; just enough to diagnose from the client side.
         return Results.Problem(
             title: "Backend unhealthy",
-            detail: ex.GetType().Name + ": " + ex.Message,
+            detail: $"canConnect={canConnect?.ToString() ?? "unknown"}; {DescribeException(ex)}",
             statusCode: StatusCodes.Status500InternalServerError);
     }
 });
