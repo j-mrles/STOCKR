@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Stockr.Application")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+ac4e7a44185a9ac8473dcb91d02438e18a161ed4")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+2470021e380ab0823ab537903db1a240b93c8b73")]
 [assembly: System.Reflection.AssemblyProductAttribute("Stockr.Application")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Stockr.Application")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
