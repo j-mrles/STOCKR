@@ -1,4 +1,4 @@
-.PHONY: help venv install run test clean backend-restore run-backend frontend-install run-frontend kill-ports run-all
+.PHONY: help venv install run test clean backend-restore run-backend frontend-install run-frontend kill-ports run-all run-services
 
 PY=python
 VENV_DIR=venv
@@ -112,6 +112,22 @@ run-network: kill-ports
 	@echo "   Python:   http://$(LOCAL_IP):8000"
 	@echo ""
 	@echo "⚠️  Make sure your phone is on the same WiFi network!"
+
+run-services: kill-ports
+	@echo "Starting backend services (no frontend)..."
+	@echo "Starting Python AI service on port 8000..."
+	@$(UVICORN) main:app --reload --host 127.0.0.1 --port 8000 &
+	@sleep 2
+	@echo "Starting .NET backend on port 5100..."
+	@dotnet run --project $(BACKEND_PROJECT) --urls http://localhost:5100 --no-launch-profile &
+	@sleep 3
+	@echo ""
+	@echo "Backend services running!"
+	@echo "  Python AI: http://localhost:8000"
+	@echo "  .NET API:  http://localhost:5100"
+	@echo ""
+	@echo "Test with your deployed frontend — press Ctrl+C to stop."
+	@wait
 
 get-ip:
 	@echo "📍 Your local IP address(es):"

@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 
 import { HomeComponent } from './pages/home/home.component';
 import { LoginComponent } from './pages/login/login.component';
+import { LandingComponent } from './pages/landing/landing.component';
 import { AnalyticsComponent } from './pages/analytics/analytics.component';
 import { NewsComponent } from './pages/news/news.component';
 import { PortfolioComponent } from './pages/portfolio/portfolio.component';
@@ -11,7 +12,7 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'login'
+    component: LandingComponent
   },
   {
     path: 'login',
@@ -39,7 +40,7 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: 'login'
+    redirectTo: ''
   }
 ];
 

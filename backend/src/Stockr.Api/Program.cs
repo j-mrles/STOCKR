@@ -32,12 +32,12 @@ builder.Services.AddSwaggerGen(options =>
     }
 });
 
-// Add PostgreSQL database
+// Add SQLite database
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+    ?? "Data Source=stockr.db";
 
 builder.Services.AddDbContext<StockrDbContext>(options =>
-    options.UseNpgsql(connectionString));
+    options.UseSqlite(connectionString));
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure();
