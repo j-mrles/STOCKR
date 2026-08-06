@@ -1,9 +1,22 @@
 .app-shell {
   min-height: 100vh;
-  display: grid;
-  grid-template-rows: auto 1fr auto;
+  display: flex;
+  flex-direction: column;
   background: var(--color-background);
   color: var(--color-text-primary);
+}
+
+.app-content {
+  flex: 1;
+  padding: 2.5rem;
+
+  @media (max-width: 768px) {
+    padding: 1.25rem 1rem;
+  }
+
+  @media (max-width: 480px) {
+    padding: 1rem 0.75rem;
+  }
 }
 
 .app-header {
@@ -270,18 +283,6 @@
 
 .landing .app-content {
   padding: 0;
-}
-
-.app-content {
-  padding: 2.5rem;
-  
-  @media (max-width: 768px) {
-    padding: 1.25rem 1rem;
-  }
-  
-  @media (max-width: 480px) {
-    padding: 1rem 0.75rem;
-  }
 }
 
 .app-footer {
