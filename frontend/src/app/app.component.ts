@@ -1,6 +1,8 @@
 import { NgFor, NgIf, NgClass } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, computed, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet, NavigationEnd } from '@angular/router';
+import { filter, map } from 'rxjs/operators';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { AuthService } from './core/auth/auth.service';
 
 @Component({
@@ -16,6 +18,14 @@ export class AppComponent {
   private readonly router = inject(Router);
 
   readonly isAuthenticated = this.authService.isAuthenticated;
+
+  readonly isLandingPage = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map(e => e.urlAfterRedirects === '/')
+    ),
+    { initialValue: this.router.url === '/' }
+  );
 
   readonly links = computed(() => {
     if (this.isAuthenticated()) {

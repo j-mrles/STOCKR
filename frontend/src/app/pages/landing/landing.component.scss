@@ -28,9 +28,16 @@ $chip-bg: #1f1f1f;
   font-weight: 500;
   letter-spacing: -1px;
   color: $text;
-  font-size: clamp(32px, 5vw, 60px);
+  font-size: clamp(28px, 5vw, 60px);
   line-height: 1.08;
   margin: 0;
+  overflow-wrap: break-word;
+
+  @media (max-width: 768px) {
+    font-size: clamp(24px, 7vw, 36px);
+    letter-spacing: -0.5px;
+    line-height: 1.15;
+  }
 }
 
 .section-title {
@@ -86,6 +93,8 @@ $chip-bg: #1f1f1f;
   text-decoration: none;
   transition: opacity 0.15s;
   min-height: auto;
+  min-width: auto;
+  width: auto;
 
   &:hover { opacity: 0.85; }
 
@@ -101,6 +110,18 @@ $chip-bg: #1f1f1f;
   background: $bg;
   color: $text;
   overflow-x: hidden;
+  max-width: 100vw;
+
+  * {
+    box-sizing: border-box;
+  }
+
+  // Reset global button/link overrides from styles.scss
+  a, button {
+    min-height: auto;
+    min-width: auto;
+    padding: 0;
+  }
 }
 
 .lp-header {
@@ -220,8 +241,8 @@ $chip-bg: #1f1f1f;
   height: 100svh;
   min-height: 600px;
   display: flex;
-  align-items: flex-end;
-  padding: 0 56px 120px;
+  align-items: center;
+  padding: 120px 56px 80px;
   background: $bg;
   overflow: hidden;
 
@@ -238,8 +259,9 @@ $chip-bg: #1f1f1f;
   }
 
   @media (max-width: 768px) {
-    padding: 0 20px 80px;
+    padding: 100px 20px 60px;
     align-items: center;
+    overflow-x: hidden;
   }
 }
 
@@ -254,9 +276,15 @@ $chip-bg: #1f1f1f;
   position: relative;
   z-index: 1;
   max-width: 752px;
+  width: 100%;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 24px;
+
+  @media (max-width: 768px) {
+    max-width: 100%;
+  }
 }
 
 .lp-hero-sub {
@@ -265,6 +293,11 @@ $chip-bg: #1f1f1f;
   line-height: 1.6;
   max-width: 560px;
   margin: 0;
+
+  @media (max-width: 768px) {
+    font-size: 15px;
+    max-width: 100%;
+  }
 }
 
 // ── Sections ──
