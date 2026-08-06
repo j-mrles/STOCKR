@@ -243,18 +243,14 @@ $chip-bg: #1f1f1f;
   display: flex;
   align-items: center;
   padding: 120px 56px 80px;
-  background: $bg;
+  background: $bg url('/assets/hero-bg.jpg') center/cover no-repeat;
   overflow: hidden;
 
   &::before {
     content: '';
     position: absolute;
-    top: 10%;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 800px;
-    height: 800px;
-    background: radial-gradient(circle, rgba(82, 168, 255, 0.08) 0%, transparent 70%);
+    inset: 0;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.45) 50%, rgba(0, 0, 0, 0.65) 100%);
     pointer-events: none;
   }
 
