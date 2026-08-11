@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,12 +14,12 @@ namespace Stockr.Infrastructure.Stocks;
 public class FinnhubStockPriceService : IStockPriceService
 {
     private readonly HttpClient _httpClient;
-    private readonly string _pythonServiceUrl;
+    private const string MarketStackApiKey = "78f80408061373d9936046aee69ada20";
+    private const string MarketStackBaseUrl = "http://api.marketstack.com/v1";
 
     public FinnhubStockPriceService(HttpClient httpClient)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
-        _pythonServiceUrl = "http://localhost:8000";
     }
 
     public async Task<StockPriceDto?> GetQuoteAsync(string symbol, CancellationToken cancellationToken = default)
@@ -28,57 +29,38 @@ public class FinnhubStockPriceService : IStockPriceService
 
         try
         {
-            return await GetPriceFromPythonService(symbol.ToUpper());
+            return await GetPriceFromMarketStack(symbol.ToUpper(), cancellationToken);
         }
         catch (Exception)
         {
-            // Return null if scraping fails - frontend will display N/A
             return null;
         }
     }
 
-    private async Task<StockPriceDto?> GetPriceFromPythonService(string symbol)
+    private async Task<StockPriceDto?> GetPriceFromMarketStack(string symbol, CancellationToken cancellationToken)
     {
         try
         {
-            // Try MarketStack API first for more complete data
-            var marketstackResponse = await _httpClient.GetFromJsonAsync<MarketStackResponse>(
-                $"{_pythonServiceUrl}/stock-marketstack/{symbol}",
-                cancellationToken: default);
+            var url = $"{MarketStackBaseUrl}/eod/latest?access_key={MarketStackApiKey}&symbols={symbol}&limit=1";
+            var response = await _httpClient.GetAsync(url, cancellationToken);
+            response.EnsureSuccessStatusCode();
 
-            if (marketstackResponse != null && marketstackResponse.Status == "success" && marketstackResponse.Price.HasValue)
-            {
-                // Calculate previous close (could be improved with actual previous day data)
-                var previousClose = marketstackResponse.Price.Value;
+            var json = await response.Content.ReadAsStringAsync(cancellationToken);
+            var apiResponse = JsonSerializer.Deserialize<MarketStackApiResponse>(json);
 
-                return new StockPriceDto(
-                    Symbol: symbol,
-                    CurrentPrice: marketstackResponse.Price.Value,
-                    OpenPrice: marketstackResponse.Open ?? marketstackResponse.Price.Value,
-                    HighPrice: marketstackResponse.High ?? marketstackResponse.Price.Value,
-                    LowPrice: marketstackResponse.Low ?? marketstackResponse.Price.Value,
-                    PreviousClose: previousClose,
-                    Volume: marketstackResponse.Volume.HasValue ? (long)marketstackResponse.Volume.Value : 0,
-                    Timestamp: DateTimeOffset.UtcNow.ToUnixTimeSeconds()
-                );
-            }
-
-            // Fallback to Yahoo Finance scraping
-            var response = await _httpClient.GetFromJsonAsync<PythonStockResponse>(
-                $"{_pythonServiceUrl}/stock/{symbol}",
-                cancellationToken: default);
-
-            if (response == null || response.Status != "success" || !response.Price.HasValue)
+            if (apiResponse?.Data is null || apiResponse.Data.Count == 0)
                 return null;
+
+            var stock = apiResponse.Data[0];
 
             return new StockPriceDto(
                 Symbol: symbol,
-                CurrentPrice: response.Price.Value,
-                OpenPrice: response.Price.Value,
-                HighPrice: response.Price.Value,
-                LowPrice: response.Price.Value,
-                PreviousClose: response.Price.Value,
-                Volume: 0,
+                CurrentPrice: stock.Close ?? 0,
+                OpenPrice: stock.Open ?? stock.Close ?? 0,
+                HighPrice: stock.High ?? stock.Close ?? 0,
+                LowPrice: stock.Low ?? stock.Close ?? 0,
+                PreviousClose: stock.Close ?? 0,
+                Volume: stock.Volume.HasValue ? (long)stock.Volume.Value : 0,
                 Timestamp: DateTimeOffset.UtcNow.ToUnixTimeSeconds()
             );
         }
@@ -101,22 +83,17 @@ public class FinnhubStockPriceService : IStockPriceService
         return results.Where(dto => dto is not null)!;
     }
 
-    private record PythonStockResponse(
-        [property: JsonPropertyName("symbol")] string Symbol,
-        [property: JsonPropertyName("price")] double? Price,
-        [property: JsonPropertyName("status")] string Status,
-        [property: JsonPropertyName("message")] string? Message
+    private record MarketStackApiResponse(
+        [property: JsonPropertyName("data")] List<MarketStackEodData>? Data
     );
 
-    private record MarketStackResponse(
-        [property: JsonPropertyName("symbol")] string Symbol,
-        [property: JsonPropertyName("price")] double? Price,
+    private record MarketStackEodData(
         [property: JsonPropertyName("open")] double? Open,
         [property: JsonPropertyName("high")] double? High,
         [property: JsonPropertyName("low")] double? Low,
+        [property: JsonPropertyName("close")] double? Close,
         [property: JsonPropertyName("volume")] double? Volume,
-        [property: JsonPropertyName("date")] string? Date,
-        [property: JsonPropertyName("status")] string Status,
-        [property: JsonPropertyName("message")] string? Message
+        [property: JsonPropertyName("symbol")] string? Symbol,
+        [property: JsonPropertyName("date")] string? Date
     );
 }

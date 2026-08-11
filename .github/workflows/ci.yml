@@ -7,21 +7,28 @@ on:
     branches: [ main ]
 
 jobs:
-  test:
+  build-backend:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
         with:
-          python-version: '3.12'
+          dotnet-version: '9.0.x'
+      - name: Restore dependencies
+        run: dotnet restore backend/Stockr.sln
+      - name: Build
+        run: dotnet build backend/Stockr.sln --configuration Release --no-restore
+
+  build-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
       - name: Install dependencies
-        run: |
-          python -m venv .venv
-          . .venv/bin/activate
-          pip install --upgrade pip
-          pip install -r requirements.txt
-      - name: Run tests
-        run: |
-          . .venv/bin/activate
-          pytest -q
+        run: cd frontend && npm ci
+      - name: Build
+        run: cd frontend && npm run build -- --configuration production

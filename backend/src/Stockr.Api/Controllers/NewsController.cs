@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Net.Http;
-using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,20 +14,14 @@ namespace Stockr.Api.Controllers;
 public class NewsController : ControllerBase
 {
     private readonly HttpClient _httpClient;
-    private readonly string _pythonServiceUrl;
+    private const string TheNewsApiKey = "AEGLcQ519KsgbCefKfSvU9efvxAF2OA11CoJ4MTS";
+    private const string TheNewsApiUrl = "https://api.thenewsapi.com/v1/news/all";
 
     public NewsController(IHttpClientFactory httpClientFactory)
     {
         _httpClient = httpClientFactory.CreateClient() ?? throw new ArgumentNullException(nameof(httpClientFactory));
-        _pythonServiceUrl = "http://localhost:8000";
     }
 
-    /// <summary>
-    /// Gets latest financial news articles
-    /// </summary>
-    /// <param name="limit">Maximum number of articles to return (default: 20)</param>
-    /// <param name="cancellationToken">Cancellation token</param>
-    /// <returns>List of news articles</returns>
     [HttpGet]
     [ProducesResponseType(typeof(NewsResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<NewsResponse>> GetLatestNews(
@@ -36,27 +30,58 @@ public class NewsController : ControllerBase
     {
         try
         {
-            var response = await _httpClient.GetFromJsonAsync<NewsResponse>(
-                $"{_pythonServiceUrl}/news?limit={limit}",
-                cancellationToken);
+            var requestUrl = $"{TheNewsApiUrl}?api_token={TheNewsApiKey}" +
+                $"&search={Uri.EscapeDataString("stock market OR finance OR economy OR stocks")}" +
+                $"&categories=finance,business&language=en&limit={limit}&sort=published_at";
 
-            if (response is null)
+            var request = new HttpRequestMessage(HttpMethod.Get, requestUrl);
+            request.Headers.Add("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36");
+
+            var httpResponse = await _httpClient.SendAsync(request, cancellationToken);
+            httpResponse.EnsureSuccessStatusCode();
+
+            var json = await httpResponse.Content.ReadAsStringAsync(cancellationToken);
+            var apiResponse = JsonSerializer.Deserialize<TheNewsApiResponse>(json);
+
+            var articles = new List<NewsArticleDto>();
+            if (apiResponse?.Data is not null)
             {
-                return Ok(new NewsResponse("success", 0, new List<NewsArticleDto>()));
+                foreach (var article in apiResponse.Data)
+                {
+                    if (string.IsNullOrEmpty(article.Title) || string.IsNullOrEmpty(article.Url))
+                        continue;
+
+                    var summary = article.Description ?? article.Snippet ?? "";
+                    if (summary.Length > 300)
+                        summary = summary[..300];
+
+                    articles.Add(new NewsArticleDto(
+                        article.Title,
+                        summary,
+                        article.Source ?? "Unknown",
+                        article.PublishedAt ?? "",
+                        article.Url,
+                        DateTime.UtcNow.ToString("o")
+                    ));
+                }
             }
 
-            return Ok(response);
+            return Ok(new NewsResponse("success", articles.Count, articles));
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            return Ok(new NewsResponse("success", 0, new List<NewsArticleDto>()));
+            Console.WriteLine($"Error fetching news from TheNewsAPI: {ex.Message}");
+            Console.WriteLine($"Stack trace: {ex.StackTrace}");
+            return Ok(new NewsResponse("error", 0, new List<NewsArticleDto>(),
+                $"{ex.GetType().Name}: {ex.Message}"));
         }
     }
 
     public record NewsResponse(
         [property: JsonPropertyName("status")] string Status,
         [property: JsonPropertyName("count")] int Count,
-        [property: JsonPropertyName("articles")] List<NewsArticleDto> Articles
+        [property: JsonPropertyName("articles")] List<NewsArticleDto> Articles,
+        [property: JsonPropertyName("error")] string? Error = null
     );
 
     public record NewsArticleDto(
@@ -66,6 +91,19 @@ public class NewsController : ControllerBase
         [property: JsonPropertyName("timestamp")] string Timestamp,
         [property: JsonPropertyName("url")] string Url,
         [property: JsonPropertyName("scraped_at")] string ScrapedAt
+    );
+
+    private record TheNewsApiResponse(
+        [property: JsonPropertyName("data")] List<TheNewsApiArticle>? Data
+    );
+
+    private record TheNewsApiArticle(
+        [property: JsonPropertyName("title")] string? Title,
+        [property: JsonPropertyName("description")] string? Description,
+        [property: JsonPropertyName("snippet")] string? Snippet,
+        [property: JsonPropertyName("url")] string? Url,
+        [property: JsonPropertyName("source")] string? Source,
+        [property: JsonPropertyName("published_at")] string? PublishedAt
     );
 }
 

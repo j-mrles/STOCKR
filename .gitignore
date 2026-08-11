@@ -25,3 +25,30 @@ appsettings.Production.json
 # Environment variables
 .env
 .env.local
+
+# Local Netlify folder
+.netlify
+
+# Node
+node_modules/
+
+# Angular
+.angular/
+frontend/dist/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.venv/
+.pytest_cache/
+
+# SQLite
+*.db
+*.db-shm
+*.db-wal
+
+# OS files
+.DS_Store
+Thumbs.db
