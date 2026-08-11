@@ -14,9 +14,13 @@ export class SettingsComponent implements OnInit {
 
   readonly isConnected = signal(false);
   readonly isLoading = signal(true);
+  readonly isDevMode = signal(false);
+  readonly devSynced = signal(false);
+  readonly devSyncPositions = signal(0);
 
   ngOnInit(): void {
     this.checkStatus();
+    this.checkDevSync();
   }
 
   private checkStatus(): void {
@@ -26,6 +30,17 @@ export class SettingsComponent implements OnInit {
         this.isLoading.set(false);
       },
       error: () => this.isLoading.set(false)
+    });
+  }
+
+  private checkDevSync(): void {
+    this.robinhoodService.getDevSyncStatus().subscribe({
+      next: (status) => {
+        this.isDevMode.set(true);
+        this.devSynced.set(status.synced);
+        this.devSyncPositions.set(status.positions);
+      },
+      error: () => this.isDevMode.set(false)
     });
   }
 

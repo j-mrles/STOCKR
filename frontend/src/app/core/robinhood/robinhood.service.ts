@@ -74,4 +74,8 @@ export class RobinhoodService {
   disconnect(): Observable<void> {
     return this.http.delete<void>(`${this.config.apiUrl}/api/robinhood/auth/disconnect`);
   }
+
+  getDevSyncStatus(): Observable<{ synced: boolean; syncedAt: string | null; positions: number }> {
+    return this.http.get<{ synced: boolean; syncedAt: string | null; positions: number }>(`${this.config.apiUrl}/api/dev/sync/status`);
+  }
 }

@@ -26,4 +26,19 @@
       {{ isConnected() ? 'Disconnect' : 'Connect Robinhood' }}
     </button>
   </div>
+
+  <!-- Dev Mode: Claude Code Sync -->
+  <div class="settings-card dev-card" *ngIf="isDevMode() && !isLoading()">
+    <div class="card-header">
+      <h2>Dev Mode: Claude Code Sync</h2>
+      <span class="status-badge" [class.connected]="devSynced()" [class.disconnected]="!devSynced()">
+        {{ devSynced() ? 'Synced (' + devSyncPositions() + ' positions)' : 'Not Synced' }}
+      </span>
+    </div>
+    <p class="card-desc">For local development, sync your Robinhood data through Claude Code instead of OAuth. Ask Claude Code:</p>
+    <div class="dev-command">
+      <code>Sync my Robinhood data to STOCKR</code>
+    </div>
+    <p class="card-desc dev-note">Claude Code will fetch your portfolio via the Robinhood MCP and push it to your local backend. This only works in development mode.</p>
+  </div>
 </section>
