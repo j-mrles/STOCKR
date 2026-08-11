@@ -33,8 +33,10 @@ export class AppComponent {
         { label: 'Home', path: '/home' },
         { label: 'Analytics', path: '/analytics' },
         { label: 'News', path: '/news' },
+        { label: 'Trading', path: '/trading' },
         { label: 'Portfolio', path: '/portfolio' },
-        { label: 'Settings', path: '/settings' }
+        { label: 'Settings', path: '/settings' },
+        { label: 'Learn', path: '/learn' }
       ];
     }
     return [{ label: 'Login', path: '/login' }];

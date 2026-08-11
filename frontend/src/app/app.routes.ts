@@ -7,6 +7,8 @@ import { AnalyticsComponent } from './pages/analytics/analytics.component';
 import { NewsComponent } from './pages/news/news.component';
 import { PortfolioComponent } from './pages/portfolio/portfolio.component';
 import { SettingsComponent } from './pages/settings/settings.component';
+import { TradingComponent } from './pages/trading/trading.component';
+import { LearnComponent } from './pages/learn/learn.component';
 import { authGuard } from './core/auth/auth.guard';
 
 export const routes: Routes = [
@@ -40,8 +42,18 @@ export const routes: Routes = [
     canActivate: [authGuard]
   },
   {
+    path: 'trading',
+    component: TradingComponent,
+    canActivate: [authGuard]
+  },
+  {
     path: 'settings',
     component: SettingsComponent,
+    canActivate: [authGuard]
+  },
+  {
+    path: 'learn',
+    component: LearnComponent,
     canActivate: [authGuard]
   },
   {
