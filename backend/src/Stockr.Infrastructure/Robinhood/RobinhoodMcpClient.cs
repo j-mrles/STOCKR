@@ -12,23 +12,33 @@ public class RobinhoodMcpClient : IRobinhoodService
 {
     private readonly HttpClient _httpClient;
     private readonly string _mcpUrl;
-    private readonly string _token;
+    private readonly IRobinhoodOAuthService _oauthService;
+    private readonly string? _fallbackToken;
     private string? _sessionId;
     private int _requestId;
 
-    public RobinhoodMcpClient(HttpClient httpClient, IConfiguration configuration)
+    public RobinhoodMcpClient(HttpClient httpClient, IRobinhoodOAuthService oauthService, IConfiguration configuration)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
+        _oauthService = oauthService ?? throw new ArgumentNullException(nameof(oauthService));
         _mcpUrl = "https://agent.robinhood.com/mcp/trading";
-        _token = configuration["Robinhood:Token"]
-            ?? Environment.GetEnvironmentVariable("ROBINHOOD_TOKEN")
-            ?? throw new InvalidOperationException("ROBINHOOD_TOKEN is not configured.");
+        _fallbackToken = configuration["Robinhood:Token"]
+            ?? Environment.GetEnvironmentVariable("ROBINHOOD_TOKEN");
+    }
+
+    private async Task<string> GetTokenAsync(CancellationToken cancellationToken)
+    {
+        var dbToken = await _oauthService.GetValidTokenAsync(cancellationToken);
+        if (dbToken is not null) return dbToken;
+        if (_fallbackToken is not null) return _fallbackToken;
+        throw new InvalidOperationException("No Robinhood token available. Connect via OAuth or set ROBINHOOD_TOKEN.");
     }
 
     private async Task EnsureSessionAsync(CancellationToken cancellationToken)
     {
         if (_sessionId is not null) return;
 
+        var token = await GetTokenAsync(cancellationToken);
         var initRequest = new
         {
             jsonrpc = "2.0",
@@ -42,7 +52,7 @@ public class RobinhoodMcpClient : IRobinhoodService
             }
         };
 
-        var response = await SendRawAsync(initRequest, sessionId: null, cancellationToken);
+        var response = await SendRawAsync(initRequest, sessionId: null, token, cancellationToken);
         _sessionId = response.Headers.TryGetValues("Mcp-Session-Id", out var values)
             ? values.FirstOrDefault()
             : null;
@@ -64,7 +74,8 @@ public class RobinhoodMcpClient : IRobinhoodService
             }
         };
 
-        var response = await SendRawAsync(request, _sessionId, cancellationToken);
+        var token = await GetTokenAsync(cancellationToken);
+        var response = await SendRawAsync(request, _sessionId, token, cancellationToken);
         var body = await response.Content.ReadAsStringAsync(cancellationToken);
 
         // Handle SSE responses
@@ -103,14 +114,14 @@ public class RobinhoodMcpClient : IRobinhoodService
         return null;
     }
 
-    private async Task<HttpResponseMessage> SendRawAsync(object payload, string? sessionId, CancellationToken cancellationToken)
+    private async Task<HttpResponseMessage> SendRawAsync(object payload, string? sessionId, string token, CancellationToken cancellationToken)
     {
         var json = JsonSerializer.Serialize(payload);
         var request = new HttpRequestMessage(HttpMethod.Post, _mcpUrl)
         {
             Content = new StringContent(json, Encoding.UTF8, "application/json")
         };
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _token);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/event-stream"));
         if (sessionId is not null)

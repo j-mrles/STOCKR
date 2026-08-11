@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Stockr.Api;
 using Stockr.Application;
 using Stockr.Infrastructure;
 using Stockr.Infrastructure.Data;
@@ -35,6 +36,11 @@ builder.Services.AddSwaggerGen(options =>
 // Add SQLite database
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? "Data Source=stockr.db";
+
+var frontendUrl = builder.Configuration["FrontendUrl"]
+    ?? Environment.GetEnvironmentVariable("FRONTEND_URL")
+    ?? "http://localhost:4200";
+builder.Services.AddSingleton(new FrontendConfig(frontendUrl));
 
 builder.Services.AddDbContext<StockrDbContext>(options =>
     options.UseSqlite(connectionString));
