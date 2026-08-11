@@ -120,10 +120,11 @@ builder.Services.AddCors(options =>
                         return true;
                     }
                     
-                    // Allow common frontend hosting platforms
-                    if (origin.Contains(".netlify.app") || 
+                    // Allow common frontend hosting platforms and custom domains
+                    if (origin.Contains(".netlify.app") ||
                         origin.Contains(".vercel.app") ||
-                        origin.Contains(".pages.dev"))
+                        origin.Contains(".pages.dev") ||
+                        origin.Contains("stockr.trade"))
                     {
                         return true;
                     }
