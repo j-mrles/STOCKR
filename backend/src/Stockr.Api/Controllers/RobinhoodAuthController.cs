@@ -26,11 +26,29 @@ public class RobinhoodAuthController : ControllerBase
 
     [HttpGet("callback")]
     public async Task<ActionResult> Callback(
-        [FromQuery] string code,
-        [FromQuery] string state,
+        [FromQuery] string? code,
+        [FromQuery] string? state,
+        [FromQuery] string? error,
+        [FromQuery(Name = "error_description")] string? errorDescription,
         CancellationToken cancellationToken)
     {
+        Console.WriteLine($"OAuth callback hit — code: {(code is not null ? "present" : "null")}, state: {state}, error: {error}, errorDescription: {errorDescription}");
+
+        if (error is not null)
+        {
+            Console.WriteLine($"OAuth error from Robinhood: {error} — {errorDescription}");
+            return Redirect($"{_frontendConfig.Url}/portfolio?robinhood=failed&error={Uri.EscapeDataString(errorDescription ?? error)}");
+        }
+
+        if (code is null || state is null)
+        {
+            Console.WriteLine("OAuth callback missing code or state");
+            return Redirect($"{_frontendConfig.Url}/portfolio?robinhood=failed&error=missing_params");
+        }
+
         var success = await _oauthService.ExchangeCodeAsync(code, state, cancellationToken);
+        Console.WriteLine($"OAuth token exchange result: {success}");
+
         var redirectUrl = success
             ? $"{_frontendConfig.Url}/portfolio?robinhood=connected"
             : $"{_frontendConfig.Url}/portfolio?robinhood=failed";
