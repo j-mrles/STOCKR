@@ -115,10 +115,16 @@ public class TradingAgentService : ITradingAgentService
     {
         var builder = Kernel.CreateBuilder();
 
+        var httpClient = new HttpClient(new HttpClientHandler
+        {
+            ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+        });
+
 #pragma warning disable SKEXP0070
         builder.AddGoogleAIGeminiChatCompletion(
-            modelId: "gemini-2.0-flash",
-            apiKey: _apiKey);
+            modelId: "gemini-2.5-flash",
+            apiKey: _apiKey,
+            httpClient: httpClient);
 #pragma warning restore SKEXP0070
 
         var kernel = builder.Build();
