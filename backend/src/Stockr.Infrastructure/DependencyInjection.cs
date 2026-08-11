@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.AddHttpClient();
 
         services.AddHttpClient<IRobinhoodService, RobinhoodMcpClient>();
+        services.AddHttpClient<IRobinhoodOAuthService, RobinhoodOAuthService>();
 
         return services;
     }
