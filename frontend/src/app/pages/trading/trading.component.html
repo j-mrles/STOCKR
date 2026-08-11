@@ -1,0 +1,96 @@
+<section class="trading-wrapper">
+  <header class="page-header">
+    <h1>Trading</h1>
+    <p>AI-powered trade analysis and execution</p>
+  </header>
+
+  <div class="trading-layout">
+    <!-- Left: Suggestions -->
+    <div class="suggestions-panel">
+      <div class="panel-header">
+        <h2>Suggestions</h2>
+        <button class="refresh-btn" (click)="refreshSuggestions()" [disabled]="isSuggestionsLoading()">Refresh</button>
+      </div>
+
+      <div class="loading-state" *ngIf="isSuggestionsLoading()">
+        <div class="spinner"></div>
+        <p>Analyzing your portfolio...</p>
+      </div>
+
+      <div class="suggestions-list" *ngIf="!isSuggestionsLoading()">
+        <div class="suggestion-card" *ngFor="let s of suggestions()">
+          <div class="suggestion-header">
+            <span class="suggestion-symbol mono">{{ s.symbol }}</span>
+            <span class="suggestion-action" [class.buy]="s.action === 'buy'" [class.sell]="s.action === 'sell'">
+              {{ s.action | uppercase }}
+            </span>
+          </div>
+          <p class="suggestion-reasoning">{{ s.reasoning }}</p>
+          <span class="suggestion-amount mono">{{ formatCurrency(s.estimatedAmount) }}</span>
+          <div class="suggestion-actions">
+            <button class="btn-approve" (click)="approveSuggestion(s)">Analyze</button>
+            <button class="btn-dismiss" (click)="dismissSuggestion(s)">Dismiss</button>
+          </div>
+        </div>
+        <p class="empty-state" *ngIf="suggestions().length === 0">No suggestions right now. Try refreshing.</p>
+      </div>
+    </div>
+
+    <!-- Right: Chat -->
+    <div class="chat-panel">
+      <div class="chat-messages" #chatContainer>
+        <div class="chat-empty" *ngIf="messages().length === 0">
+          <p>Ask me about your portfolio, market analysis, or trade ideas.</p>
+          <p class="hint">Try: "Should I buy NVDA?" or "Analyze my portfolio risk"</p>
+        </div>
+
+        <div *ngFor="let msg of messages(); let i = index"
+             class="chat-message" [class.user]="msg.role === 'user'" [class.assistant]="msg.role === 'assistant'">
+          <div class="message-bubble">
+            <p>{{ msg.content }}</p>
+
+            <!-- Trade Proposal Card -->
+            <div class="trade-card" *ngIf="msg.tradeProposal">
+              <div class="trade-card-header">
+                <span class="trade-symbol mono">{{ msg.tradeProposal.symbol }}</span>
+                <span class="trade-side" [class.buy]="msg.tradeProposal.side === 'buy'" [class.sell]="msg.tradeProposal.side === 'sell'">
+                  {{ msg.tradeProposal.side | uppercase }}
+                </span>
+              </div>
+              <div class="trade-card-details">
+                <span>Qty: {{ msg.tradeProposal.quantity }}</span>
+                <span>Est: {{ formatCurrency(msg.tradeProposal.estimatedCost) }}</span>
+              </div>
+              <div class="trade-card-actions" *ngIf="msg.tradeStatus === 'pending'">
+                <button class="btn-approve" (click)="approveTrade(i)">Approve</button>
+                <button class="btn-reject" (click)="rejectTrade(i)">Reject</button>
+              </div>
+              <div class="trade-card-status" *ngIf="msg.tradeStatus !== 'pending'">
+                <span [class.executed]="msg.tradeStatus === 'executed'"
+                      [class.rejected]="msg.tradeStatus === 'rejected'"
+                      [class.failed]="msg.tradeStatus === 'failed'">
+                  {{ msg.tradeStatus | uppercase }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="typing-indicator" *ngIf="isTyping()">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+
+      <div class="chat-input-area">
+        <input
+          type="text"
+          [(ngModel)]="chatInput"
+          (keydown)="onKeyDown($event)"
+          placeholder="Ask about stocks, your portfolio, or trade ideas..."
+          [disabled]="isTyping()"
+        />
+        <button (click)="sendMessage()" [disabled]="isTyping() || !chatInput.trim()">Send</button>
+      </div>
+    </div>
+  </div>
+</section>
