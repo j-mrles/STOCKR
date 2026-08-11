@@ -1,6 +1,7 @@
 [build]
-  publish = "frontend/dist/stockr"
-  command = "cd frontend && npm install && npm run build -- --configuration production"
+  base = "frontend"
+  publish = "dist/stockr"
+  command = "npm install && npm run build -- --configuration production"
 
 [[redirects]]
   from = "/*"
