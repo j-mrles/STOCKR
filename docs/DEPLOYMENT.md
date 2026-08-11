@@ -19,14 +19,14 @@ ASP.NET (BE)  ──>  Render (Docker)  ──>  MarketStack API / TheNewsAPI
 |------|-------|
 | Framework | Angular 17 |
 | Host | [Netlify](https://netlify.com) |
-| Build command | `npm install && npm run build -- --configuration production` |
+| Build command | `cd frontend && npm install && npm run build -- --configuration production` |
 | Publish directory | `frontend/dist/stockr` |
-| Base directory | `frontend` |
-| Node version | 20 |
+| Base directory | (none — must be blank) |
+| Node version | 22 |
 
 **Config file:** `netlify.toml` (repo root)
 
-The root `netlify.toml` sets the base to `frontend` and configures a catch-all redirect (`/* -> /index.html`) for Angular's client-side routing.
+The root `netlify.toml` uses `cd frontend` in the build command and sets `publish = "frontend/dist/stockr"`. There is **no `base` directory set** — this is intentional. The Netlify UI base directory setting overrides the toml, and setting `base = "frontend"` causes Netlify to look for the toml inside `frontend/` instead of at the repo root, which breaks the build. A catch-all redirect (`/* -> /index.html`) handles Angular client-side routing.
 
 **API connection:** The frontend resolves the backend URL at runtime in `frontend/src/app/core/config/app.config.ts`:
 - **Production:** `https://stockr-sc3a.onrender.com`
@@ -41,14 +41,14 @@ The root `netlify.toml` sets the base to `frontend` and configures a catch-all r
 
 | Item | Value |
 |------|-------|
-| Framework | ASP.NET Core 9 (C#) |
+| Framework | ASP.NET Core 10 (C#) |
 | Host | [Render](https://render.com) |
 | Runtime | Docker (`backend/Dockerfile`) |
 | Production URL | `https://stockr-sc3a.onrender.com` |
 | Plan | Free tier |
 
 **Config files:**
-- `backend/Dockerfile` — multi-stage build (SDK 9.0 build, ASP.NET 9.0 runtime)
+- `backend/Dockerfile` — multi-stage build (SDK 10.0 build, ASP.NET 10.0 runtime)
 - `backend/render.yaml` — Render service definition
 - `backend/start.sh` — entrypoint that reads the `PORT` env var from Render
 
@@ -58,6 +58,8 @@ The root `netlify.toml` sets the base to `frontend` and configures a catch-all r
 |----------|---------|
 | `ASPNETCORE_ENVIRONMENT` | `Production` |
 | `PORT` | Set automatically by Render |
+| `GOOGLE_AI_API_KEY` | Gemini API key for AI trading agent |
+| `FRONTEND_URL` | Frontend URL for OAuth redirects (e.g. `https://stockr.netlify.app`) |
 | `ConnectionStrings__DefaultConnection` | Database connection string (if using external DB) |
 
 **Docker build flow:**
@@ -69,6 +71,8 @@ The root `netlify.toml` sets the base to `frontend` and configures a catch-all r
 **External APIs called directly by the backend:**
 - **MarketStack** — stock price quotes (`FinnhubStockPriceService.cs`)
 - **TheNewsAPI** — financial news articles (`NewsController.cs`)
+- **Google Gemini** — AI trading analysis (`TradingAgentService.cs`)
+- **Robinhood MCP** — portfolio data and trading (`RobinhoodMcpClient.cs`)
 
 **Deploy:** Push to `main` triggers an automatic build on Render.
 
