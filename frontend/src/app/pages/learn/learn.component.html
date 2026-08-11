@@ -1,0 +1,26 @@
+<section class="learn-wrapper">
+  <header class="page-header">
+    <h1>Learn</h1>
+    <p>Trading fundamentals and STOCKR guide</p>
+  </header>
+
+  <div class="learn-section">
+    <h2>Trading Basics</h2>
+    <div class="cards-grid">
+      <div class="learn-card" *ngFor="let topic of tradingBasics">
+        <h3>{{ topic.title }}</h3>
+        <p>{{ topic.content }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="learn-section">
+    <h2>STOCKR Guide</h2>
+    <div class="cards-grid">
+      <div class="learn-card" *ngFor="let topic of stockrGuide">
+        <h3>{{ topic.title }}</h3>
+        <p>{{ topic.content }}</p>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,50 @@
+$bg: #000;
+$surface: #0a0a0a;
+$border: rgba(255, 255, 255, 0.08);
+$text: #fff;
+$text-muted: #999;
+$accent: #52a8ff;
+
+.learn-wrapper {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+.page-header {
+  h1 { font-size: 28px; font-weight: 600; color: $text; margin: 0; }
+  p { color: $text-muted; margin: 4px 0 0; font-size: 14px; }
+}
+
+.learn-section {
+  h2 {
+    font-size: 20px; font-weight: 600; color: $text; margin: 0 0 20px;
+    padding-bottom: 12px; border-bottom: 1px solid $border;
+  }
+}
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.learn-card {
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: 12px;
+  padding: 24px;
+  h3 {
+    font-size: 16px; font-weight: 600; color: $accent; margin: 0 0 10px;
+  }
+  p {
+    font-size: 14px; color: $text-muted; margin: 0; line-height: 1.6;
+  }
+}
+
+@media (max-width: 768px) {
+  .cards-grid { grid-template-columns: 1fr; }
+}
