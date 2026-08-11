@@ -1,6 +1,7 @@
 import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { interval, Subscription } from 'rxjs';
+import { ActivatedRoute } from '@angular/router';
 import {
   RobinhoodService,
   RobinhoodPortfolio,
@@ -17,6 +18,7 @@ import {
 })
 export class PortfolioComponent implements OnInit, OnDestroy {
   private readonly robinhoodService = inject(RobinhoodService);
+  private readonly route = inject(ActivatedRoute);
   private refreshSub?: Subscription;
 
   readonly portfolio = signal<RobinhoodPortfolio | null>(null);
@@ -26,10 +28,45 @@ export class PortfolioComponent implements OnInit, OnDestroy {
   readonly error = signal<string | null>(null);
   readonly sortField = signal<string>('totalValue');
   readonly sortDir = signal<'asc' | 'desc'>('desc');
+  readonly isRobinhoodConnected = signal(false);
+  readonly connectionMessage = signal<string | null>(null);
 
   ngOnInit(): void {
-    this.loadData();
-    this.refreshSub = interval(30000).subscribe(() => this.loadData());
+    // Check for OAuth callback result
+    this.route.queryParams.subscribe(params => {
+      if (params['robinhood'] === 'connected') {
+        this.connectionMessage.set('Robinhood connected successfully!');
+        setTimeout(() => this.connectionMessage.set(null), 5000);
+      } else if (params['robinhood'] === 'failed') {
+        this.connectionMessage.set('Failed to connect Robinhood. Please try again.');
+        setTimeout(() => this.connectionMessage.set(null), 5000);
+      }
+    });
+
+    // Check connection status, then load data
+    this.robinhoodService.getAuthStatus().subscribe({
+      next: (status) => {
+        this.isRobinhoodConnected.set(status.connected);
+        if (status.connected) {
+          this.loadData();
+          this.refreshSub = interval(30000).subscribe(() => this.loadData());
+        } else {
+          this.isLoading.set(false);
+        }
+      },
+      error: () => {
+        // If status check fails, try loading data anyway (env var token may be set)
+        this.loadData();
+        this.refreshSub = interval(30000).subscribe(() => this.loadData());
+      }
+    });
+  }
+
+  connectRobinhood(): void {
+    this.robinhoodService.getLoginUrl().subscribe({
+      next: (response) => { window.location.href = response.url; },
+      error: (err) => console.error('Failed to get login URL:', err)
+    });
   }
 
   ngOnDestroy(): void {

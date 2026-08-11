@@ -107,6 +107,43 @@ $bearish: #e5534b;
 
 .empty-state { color: $text-muted; text-align: center; padding: 40px; }
 
+.connection-message {
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  &.success { background: rgba($success, 0.15); color: $success; }
+  &.error { background: rgba($bearish, 0.15); color: $bearish; }
+}
+
+.connect-banner {
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: 12px;
+  padding: 40px;
+  text-align: center;
+}
+
+.banner-content {
+  max-width: 400px;
+  margin: 0 auto;
+  h2 { font-size: 20px; font-weight: 600; color: $text; margin: 0 0 8px; }
+  p { font-size: 14px; color: $text-muted; margin: 0 0 24px; line-height: 1.5; }
+}
+
+.connect-btn {
+  padding: 12px 32px;
+  background: $accent;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s;
+  &:hover { opacity: 0.85; }
+}
+
 @media (max-width: 768px) {
   .account-summary { grid-template-columns: 1fr; }
   .holdings-table .table-head,

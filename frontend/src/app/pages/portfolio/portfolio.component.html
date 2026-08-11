@@ -4,6 +4,22 @@
     <p>Your Robinhood holdings and activity</p>
   </header>
 
+  <!-- Connection Message -->
+  <div class="connection-message" *ngIf="connectionMessage() as msg"
+       [class.success]="msg.includes('successfully')"
+       [class.error]="msg.includes('Failed')">
+    {{ msg }}
+  </div>
+
+  <!-- Not Connected Banner -->
+  <div class="connect-banner" *ngIf="!isLoading() && !isRobinhoodConnected()">
+    <div class="banner-content">
+      <h2>Connect Your Robinhood Account</h2>
+      <p>Link your Robinhood account to see your real portfolio, positions, and trade history.</p>
+      <button class="connect-btn" (click)="connectRobinhood()">Connect Robinhood</button>
+    </div>
+  </div>
+
   <!-- Loading -->
   <div class="loading-state" *ngIf="isLoading()">
     <div class="spinner"></div>
