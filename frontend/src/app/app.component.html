@@ -1,14 +1,16 @@
 <div class="app-shell" [class.landing]="isLandingPage()">
   <header class="app-header" *ngIf="!isLandingPage()">
-    <div class="logo">STOCKR</div>
-    <nav class="nav-links">
+    <a class="logo" [routerLink]="isAuthenticated() ? '/home' : '/'" (click)="closeMobileMenu()">STOCKR</a>
+
+    <!-- Desktop nav -->
+    <nav class="nav-links desktop-nav">
       <a
         *ngFor="let link of links()"
         [routerLink]="link.path"
         routerLinkActive="active"
         >{{ link.label }}</a
       >
-      
+
       <!-- Search Box -->
       <div class="search-container" *ngIf="isAuthenticated()">
         <input
@@ -24,7 +26,7 @@
           <circle cx="11" cy="11" r="8"></circle>
           <path d="m21 21-4.35-4.35"></path>
         </svg>
-        
+
         <!-- Search Dropdown -->
         <div class="search-dropdown" [ngClass]="{ 'open': isSearchOpen() }" *ngIf="isSearchOpen() && searchResults().length > 0">
           <div
@@ -36,10 +38,53 @@
           </div>
         </div>
       </div>
-      
+
       <button *ngIf="isAuthenticated()" class="logout-btn" (click)="logout()">Logout</button>
     </nav>
+
+    <!-- Mobile hamburger -->
+    <button class="hamburger" (click)="toggleMobileMenu()" [class.open]="mobileMenuOpen()" aria-label="Toggle menu">
+      <span></span><span></span><span></span>
+    </button>
   </header>
+
+  <!-- Mobile menu overlay -->
+  <div class="mobile-menu-overlay" *ngIf="mobileMenuOpen()" (click)="closeMobileMenu()">
+    <nav class="mobile-menu" (click)="$event.stopPropagation()">
+      <!-- Mobile search -->
+      <div class="search-container mobile-search" *ngIf="isAuthenticated()">
+        <input
+          type="text"
+          class="search-input"
+          placeholder="Search stocks..."
+          [value]="searchQuery()"
+          (input)="onSearchInput($any($event.target).value)"
+          (focus)="onSearchClick()"
+          (blur)="onSearchBlur()"
+        />
+        <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.35-4.35"></path>
+        </svg>
+        <div class="search-dropdown" [ngClass]="{ 'open': isSearchOpen() }" *ngIf="isSearchOpen() && searchResults().length > 0">
+          <div class="search-item" *ngFor="let stock of searchResults()" (click)="selectStock(stock); closeMobileMenu()">
+            {{ stock }}
+          </div>
+        </div>
+      </div>
+
+      <a
+        *ngFor="let link of links()"
+        [routerLink]="link.path"
+        routerLinkActive="active"
+        (click)="closeMobileMenu()"
+        class="mobile-link"
+        >{{ link.label }}</a
+      >
+      <button *ngIf="isAuthenticated()" class="logout-btn" (click)="logout()">Logout</button>
+    </nav>
+  </div>
+
   <main class="app-content">
     <router-outlet />
   </main>

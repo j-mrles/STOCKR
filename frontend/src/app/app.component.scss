@@ -24,14 +24,13 @@
   align-items: center;
   justify-content: space-between;
   padding: 1.25rem 2rem;
-  background: linear-gradient(135deg, #050607 0%, #0b1114 100%);
-  border-bottom: 1px solid rgba(0, 255, 128, 0.15);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-ring);
   position: relative;
-  
+  z-index: 100;
+
   @media (max-width: 768px) {
     padding: 1rem 1.25rem;
-    flex-wrap: wrap;
   }
 }
 
@@ -41,34 +40,31 @@
   letter-spacing: 0.2rem;
   color: var(--color-accent);
   white-space: nowrap;
-  
+  text-decoration: none;
+  cursor: pointer;
+
   @media (max-width: 768px) {
     font-size: 1.25rem;
     letter-spacing: 0.1rem;
   }
-  
+
   @media (max-width: 480px) {
     font-size: 1.1rem;
   }
 }
 
-.nav-links {
+// ── Desktop nav ──
+.desktop-nav {
   display: flex;
   gap: 1.5rem;
   align-items: center;
-  flex-wrap: wrap;
-  
-  @media (max-width: 1024px) {
-    gap: 1rem;
-  }
-  
-  @media (max-width: 768px) {
-    width: 100%;
-    margin-top: 1rem;
+
+  @media (max-width: 1200px) {
     gap: 0.75rem;
-    order: 3;
-    flex-direction: column;
-    align-items: stretch;
+  }
+
+  @media (max-width: 1024px) {
+    display: none;
   }
 }
 
@@ -77,23 +73,12 @@
   color: var(--color-text-muted);
   text-decoration: none;
   font-weight: 500;
+  font-size: 0.9rem;
   letter-spacing: 0.05rem;
   transition: color 0.3s ease;
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem 0.6rem;
   display: inline-block;
-  
-  @media (max-width: 768px) {
-    padding: 0.75rem 1rem;
-    font-size: 1rem;
-    border-radius: 8px;
-    background: rgba(0, 255, 128, 0.05);
-    border: 1px solid rgba(0, 255, 128, 0.1);
-  }
-  
-  @media (max-width: 480px) {
-    padding: 0.875rem 1rem;
-    font-size: 0.95rem;
-  }
+  white-space: nowrap;
 }
 
 .nav-links a::after {
@@ -121,75 +106,167 @@
 
 .logout-btn {
   background: transparent;
-  border: 1px solid var(--color-accent);
-  color: var(--color-accent);
+  border: 1px solid var(--color-ring);
+  color: var(--color-text-muted);
   padding: 0.5rem 1rem;
-  border-radius: 4px;
+  border-radius: 12px;
   cursor: pointer;
+  font-family: 'Geist Mono', 'SF Mono', 'Fira Code', monospace;
   font-weight: 500;
-  transition: all 0.3s ease;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  transition: color 0.3s, border-color 0.3s;
   min-height: 44px;
-  font-size: 0.95rem;
-  
-  @media (max-width: 768px) {
-    width: 100%;
-    padding: 0.875rem 1rem;
-    font-size: 1rem;
-    margin-top: 0.5rem;
-  }
-  
-  // Touch feedback
+  position: relative;
+  overflow: hidden;
+
   @media (hover: none) and (pointer: coarse) {
     &:active {
-      background: var(--color-accent);
-      color: #050607;
-      transform: scale(0.98);
+      background: rgba(82, 168, 255, 0.08);
+      color: #fff;
     }
   }
 }
 
 .logout-btn:hover {
-  background: var(--color-accent);
-  color: #050607;
+  border-color: rgba(82, 168, 255, 0.4);
+  color: #fff;
 }
 
-// Search container styles
+// ── Hamburger button ──
+.hamburger {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 8px;
+  min-height: auto;
+  min-width: auto;
+  z-index: 101;
+
+  span {
+    display: block;
+    width: 24px;
+    height: 2px;
+    background: var(--color-text-primary);
+    transition: transform 0.3s ease, opacity 0.3s ease;
+  }
+
+  &.open span:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+  }
+  &.open span:nth-child(2) {
+    opacity: 0;
+  }
+  &.open span:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
+  }
+
+  @media (max-width: 1024px) {
+    display: flex;
+  }
+}
+
+// ── Mobile menu overlay ──
+.mobile-menu-overlay {
+  display: none;
+
+  @media (max-width: 1024px) {
+    display: block;
+    position: fixed;
+    inset: 0;
+    top: 0;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 99;
+    animation: fadeIn 0.2s ease;
+  }
+}
+
+.mobile-menu {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 280px;
+  max-width: 85vw;
+  height: 100%;
+  background: var(--color-surface);
+  border-left: 1px solid var(--color-ring);
+  padding: 80px 1.25rem 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  animation: slideIn 0.25s ease;
+  z-index: 100;
+}
+
+.mobile-link {
+  color: var(--color-text-muted);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 1rem;
+  padding: 0.875rem 1rem;
+  border-radius: 12px;
+  transition: color 0.2s, background 0.2s;
+  display: block;
+
+  &:hover,
+  &.active {
+    color: var(--color-accent);
+    background: rgba(82, 168, 255, 0.06);
+  }
+}
+
+.mobile-menu .logout-btn {
+  width: 100%;
+  padding: 0.875rem 1rem;
+  margin-top: 0.5rem;
+  min-height: 48px;
+}
+
+.mobile-search {
+  width: 100%;
+  margin-bottom: 0.75rem;
+
+  .search-input {
+    width: 100%;
+    font-size: 16px;
+    padding: 0.75rem 3rem 0.75rem 1.25rem;
+  }
+}
+
+@keyframes slideIn {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+// ── Search container styles ──
 .search-container {
   position: relative;
   display: flex;
   align-items: center;
-  
-  @media (max-width: 768px) {
-    width: 100%;
-    order: 2;
-    margin-top: 0.75rem;
-  }
 }
 
 .search-input {
-  background: rgba(0, 255, 128, 0.1);
-  border: 1px solid rgba(0, 255, 128, 0.3);
-  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--color-ring);
+  border-radius: 12px;
   padding: 0.5rem 2.5rem 0.5rem 1rem;
   color: var(--color-text-primary);
-  font-size: 0.9rem;
+  font-family: 'Geist Mono', 'SF Mono', monospace;
+  font-size: 14px;
   width: 200px;
   transition: all 0.3s ease;
   outline: none;
   min-height: 44px;
-  
-  // Prevent zoom on iOS when focusing input
-  @media (max-width: 768px) {
-    font-size: 16px;
-    width: 100%;
-    padding: 0.75rem 3rem 0.75rem 1.25rem;
-    border-radius: 12px;
-  }
-  
-  @media (max-width: 480px) {
-    font-size: 16px; // Prevents iOS zoom
-    padding: 0.875rem 3.25rem 0.875rem 1.5rem;
-  }
 }
 
 .search-input::placeholder {
@@ -198,12 +275,8 @@
 
 .search-input:focus {
   border-color: var(--color-accent);
-  background: rgba(0, 255, 128, 0.15);
+  background: rgba(82, 168, 255, 0.06);
   width: 250px;
-  
-  @media (max-width: 768px) {
-    width: 100%;
-  }
 }
 
 .search-icon {
@@ -211,12 +284,6 @@
   right: 0.75rem;
   color: var(--color-text-muted);
   pointer-events: none;
-  
-  @media (max-width: 768px) {
-    right: 1rem;
-    width: 22px;
-    height: 22px;
-  }
 }
 
 .search-dropdown {
@@ -224,9 +291,9 @@
   top: calc(100% + 0.5rem);
   left: 0;
   right: 0;
-  background: rgba(6, 9, 11, 0.98);
-  border: 1px solid rgba(0, 255, 128, 0.2);
-  border-radius: 8px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-ring);
+  border-radius: 12px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   max-height: 300px;
   overflow-y: auto;
@@ -235,12 +302,6 @@
   transform: translateY(-10px);
   transition: opacity 0.2s ease, transform 0.2s ease;
   -webkit-overflow-scrolling: touch;
-  
-  @media (max-width: 768px) {
-    max-height: 250px;
-    border-radius: 12px;
-    top: calc(100% + 0.75rem);
-  }
 }
 
 .search-dropdown.open {
@@ -253,21 +314,14 @@
   color: var(--color-text-primary);
   cursor: pointer;
   transition: background 0.2s ease;
-  border-bottom: 1px solid rgba(0, 255, 128, 0.05);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   min-height: 48px;
   display: flex;
   align-items: center;
-  
-  @media (max-width: 768px) {
-    padding: 1rem 1.25rem;
-    font-size: 1rem;
-    min-height: 52px;
-  }
-  
-  // Touch feedback
+
   @media (hover: none) and (pointer: coarse) {
     &:active {
-      background: rgba(0, 255, 128, 0.15);
+      background: rgba(82, 168, 255, 0.08);
     }
   }
 }
@@ -277,7 +331,7 @@
 }
 
 .search-item:hover {
-  background: rgba(0, 255, 128, 0.1);
+  background: rgba(82, 168, 255, 0.06);
   color: var(--color-accent);
 }
 
@@ -290,18 +344,16 @@
   text-align: center;
   font-size: 0.85rem;
   color: var(--color-text-muted);
-  border-top: 1px solid rgba(0, 255, 128, 0.08);
-  background: #050607;
-  
+  border-top: 1px solid var(--color-ring);
+  background: var(--color-background);
+
   @media (max-width: 768px) {
     padding: 1rem 1.25rem;
     font-size: 0.8rem;
   }
-  
+
   @media (max-width: 480px) {
     padding: 0.875rem 1rem;
     font-size: 0.75rem;
   }
 }
-
-

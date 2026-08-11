@@ -114,8 +114,46 @@ $bearish: #e5534b;
 .empty-state { color: $text-muted; text-align: center; padding: 40px; }
 
 @media (max-width: 768px) {
-  .alloc-row { grid-template-columns: 120px 1fr 50px; }
+  .analytics-wrapper {
+    padding: 24px 16px;
+    gap: 24px;
+  }
+
+  .page-header h1 { font-size: 24px; }
+
+  .alloc-row { grid-template-columns: 120px 1fr 50px; gap: 12px; }
+
   .table-head, .table-row { grid-template-columns: 1fr 1fr 0.6fr 1fr; }
   .col-num:nth-child(5) { display: none; }
   .col-date { display: none; }
+
+  .trades-table {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 480px) {
+  .analytics-wrapper {
+    padding: 16px 12px;
+    gap: 20px;
+  }
+
+  .page-header h1 { font-size: 22px; }
+
+  .alloc-row {
+    grid-template-columns: 1fr 50px;
+    gap: 8px;
+
+    .alloc-bar-track { display: none; }
+  }
+
+  .allocation-list { padding: 12px 14px; }
+
+  .table-head, .table-row {
+    grid-template-columns: 1fr 0.6fr 1fr;
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+  .col-num:nth-child(4) { display: none; }
 }

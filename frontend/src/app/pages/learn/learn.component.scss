@@ -46,5 +46,29 @@ $accent: #52a8ff;
 }
 
 @media (max-width: 768px) {
+  .learn-wrapper {
+    padding: 24px 16px;
+    gap: 32px;
+  }
+
+  .page-header h1 { font-size: 24px; }
+
   .cards-grid { grid-template-columns: 1fr; }
+
+  .learn-card { padding: 20px; }
+}
+
+@media (max-width: 480px) {
+  .learn-wrapper {
+    padding: 16px 12px;
+    gap: 24px;
+  }
+
+  .page-header h1 { font-size: 22px; }
+
+  .learn-card {
+    padding: 16px;
+    h3 { font-size: 15px; }
+    p { font-size: 13px; }
+  }
 }

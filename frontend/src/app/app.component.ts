@@ -42,6 +42,9 @@ export class AppComponent {
     return [{ label: 'Login', path: '/login' }];
   });
 
+  // Mobile menu
+  readonly mobileMenuOpen = signal(false);
+
   // Search functionality
   readonly searchQuery = signal('');
   readonly isSearchOpen = signal(false);
@@ -91,8 +94,17 @@ export class AppComponent {
     }, 200);
   }
 
+  toggleMobileMenu(): void {
+    this.mobileMenuOpen.update(v => !v);
+  }
+
+  closeMobileMenu(): void {
+    this.mobileMenuOpen.set(false);
+  }
+
   logout(): void {
     this.authService.logout();
+    this.mobileMenuOpen.set(false);
     this.router.navigate(['/login']);
   }
 }
