@@ -1,0 +1,28 @@
+{
+  "name": "stockr",
+  "version": "1.0.0",
+  "description": "A full-stack platform that aggregates real-time stock news and prices, with AI-driven sentiment analysis for actionable market insights. Built with **Angular 17** frontend and **ASP.NET Core 9** backend.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/j-mrles/STOCKR.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/j-mrles/STOCKR/issues"
+  },
+  "homepage": "https://github.com/j-mrles/STOCKR#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.62.1",
+    "playwright": "^1.62.1"
+  }
+}
