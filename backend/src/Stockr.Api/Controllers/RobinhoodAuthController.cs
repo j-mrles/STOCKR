@@ -19,7 +19,11 @@ public class RobinhoodAuthController : ControllerBase
     [HttpGet("login")]
     public async Task<ActionResult> Login(CancellationToken cancellationToken)
     {
-        var callbackUrl = $"{Request.Scheme}://{Request.Host}/api/robinhood/auth/callback";
+        // Use X-Forwarded-Proto header if behind a reverse proxy (Render, etc.)
+        var scheme = Request.Headers["X-Forwarded-Proto"].FirstOrDefault() ?? Request.Scheme;
+        if (scheme == "http" && !Request.Host.Host.Contains("localhost"))
+            scheme = "https";
+        var callbackUrl = $"{scheme}://{Request.Host}/api/robinhood/auth/callback";
         var authUrl = await _oauthService.GetAuthorizationUrlAsync(callbackUrl, cancellationToken);
         return Ok(new { url = authUrl });
     }
