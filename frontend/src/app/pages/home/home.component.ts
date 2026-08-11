@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { interval, Subscription } from 'rxjs';
 import { StockService } from '../../core/stocks/stock.service';
+import { RobinhoodService, RobinhoodPortfolio } from '../../core/robinhood/robinhood.service';
 
 interface TrendSnapshot {
   symbol: string;
@@ -23,6 +24,8 @@ interface TrendSnapshot {
 })
 export class HomeComponent implements OnInit, OnDestroy {
   private readonly stockService = inject(StockService);
+  private readonly robinhoodService = inject(RobinhoodService);
+  readonly accountData = signal<RobinhoodPortfolio | null>(null);
   private refreshSubscription?: Subscription;
   
   readonly isModalOpen = signal(false);
@@ -83,10 +86,15 @@ export class HomeComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     // Fetch real-time prices for all stocks in watchlist
     this.loadStockPrices();
-    
+
     // Refresh prices every 15 seconds
     this.refreshSubscription = interval(15000).subscribe(() => {
       this.loadStockPrices();
+    });
+
+    this.robinhoodService.getPortfolio().subscribe({
+      next: (p) => this.accountData.set(p),
+      error: (err) => console.error('Account data error:', err)
     });
   }
 
@@ -116,6 +124,14 @@ export class HomeComponent implements OnInit, OnDestroy {
         console.error('Failed to load stock prices:', err);
       }
     });
+  }
+
+  formatCurrency(value: number): string {
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
+  }
+
+  formatPercent(value: number): string {
+    return (value >= 0 ? '+' : '') + value.toFixed(2) + '%';
   }
 
   openConfigureModal(): void {
