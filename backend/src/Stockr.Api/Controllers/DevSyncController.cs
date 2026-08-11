@@ -97,6 +97,39 @@ public class DevSyncController : ControllerBase
         return Ok(_syncedTrades);
     }
 
+    [HttpPost("request-sync")]
+    public ActionResult RequestSync()
+    {
+        if (!_env.IsDevelopment())
+            return NotFound();
+
+        _syncRequested = true;
+        _syncRequestedAt = DateTime.UtcNow;
+        return Ok(new { requested = true, message = "Sync requested. Claude Code will pick this up." });
+    }
+
+    [HttpGet("request-sync/pending")]
+    public ActionResult IsSyncPending()
+    {
+        if (!_env.IsDevelopment())
+            return NotFound();
+
+        return Ok(new { pending = _syncRequested, requestedAt = _syncRequestedAt });
+    }
+
+    [HttpPost("request-sync/clear")]
+    public ActionResult ClearSyncRequest()
+    {
+        if (!_env.IsDevelopment())
+            return NotFound();
+
+        _syncRequested = false;
+        return Ok(new { cleared = true });
+    }
+
+    private static bool _syncRequested;
+    private static DateTime? _syncRequestedAt;
+
     // Static accessors for RobinhoodController to read dev sync data
     public static RobinhoodPortfolioDto? GetSyncedPortfolio() => _syncedPortfolio;
     public static List<RobinhoodPositionDto> GetSyncedPositions() => _syncedPositions;

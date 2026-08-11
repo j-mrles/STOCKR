@@ -95,6 +95,30 @@ $bearish: #e5534b;
   margin-top: 8px !important;
 }
 
+.waiting-state {
+  text-align: center;
+  padding: 20px 0;
+  color: $text-muted;
+  .spinner {
+    width: 24px; height: 24px; margin: 0 auto 12px;
+    border: 2px solid $border; border-top-color: $accent;
+    border-radius: 50%; animation: spin 0.8s linear infinite;
+  }
+  p { margin: 0 0 4px; font-size: 14px; }
+}
+
+.dev-connected {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.connected-msg {
+  font-size: 14px;
+  color: $success;
+  margin: 0;
+}
+
 @media (max-width: 768px) {
   .settings-wrapper {
     padding: 24px 16px;

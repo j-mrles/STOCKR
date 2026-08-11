@@ -78,4 +78,8 @@ export class RobinhoodService {
   getDevSyncStatus(): Observable<{ synced: boolean; syncedAt: string | null; positions: number }> {
     return this.http.get<{ synced: boolean; syncedAt: string | null; positions: number }>(`${this.config.apiUrl}/api/dev/sync/status`);
   }
+
+  requestDevSync(): Observable<{ requested: boolean }> {
+    return this.http.post<{ requested: boolean }>(`${this.config.apiUrl}/api/dev/request-sync`, {});
+  }
 }

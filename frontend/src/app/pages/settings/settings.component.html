@@ -35,10 +35,28 @@
         {{ devSynced() ? 'Synced (' + devSyncPositions() + ' positions)' : 'Not Synced' }}
       </span>
     </div>
-    <p class="card-desc">For local development, sync your Robinhood data through Claude Code instead of OAuth. Ask Claude Code:</p>
-    <div class="dev-command">
-      <code>Sync my Robinhood data to STOCKR</code>
+    <p class="card-desc">Connect your Robinhood account through Claude Code for local development. Claude Code fetches your portfolio via the Robinhood MCP and syncs it to your local backend.</p>
+
+    <!-- Waiting state -->
+    <div class="waiting-state" *ngIf="isWaitingForSync()">
+      <div class="spinner"></div>
+      <p>Waiting for Claude Code to sync...</p>
+      <p class="dev-note">Make sure Claude Code is running with the Robinhood MCP connected.</p>
     </div>
-    <p class="card-desc dev-note">Claude Code will fetch your portfolio via the Robinhood MCP and push it to your local backend. This only works in development mode.</p>
+
+    <!-- Connect button -->
+    <button
+      class="action-btn connect"
+      *ngIf="!devSynced() && !isWaitingForSync()"
+      (click)="connectViaClaude()"
+    >
+      Connect via Claude Code
+    </button>
+
+    <!-- Connected state -->
+    <div class="dev-connected" *ngIf="devSynced() && !isWaitingForSync()">
+      <p class="connected-msg">Portfolio data synced via Claude Code.</p>
+      <button class="action-btn connect" (click)="connectViaClaude()">Re-sync</button>
+    </div>
   </div>
 </section>
