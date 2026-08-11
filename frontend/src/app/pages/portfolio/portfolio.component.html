@@ -1,16 +1,90 @@
 <section class="portfolio-wrapper">
   <header class="page-header">
     <h1>Portfolio</h1>
-    <p>Manage your investments and track performance</p>
+    <p>Your Robinhood holdings and activity</p>
   </header>
 
-  <section class="sections-grid">
-    <article class="section-card" *ngFor="let section of sections">
-      <div class="section-icon">{{ section.icon }}</div>
-      <h3>{{ section.title }}</h3>
-      <p>{{ section.description }}</p>
-      <div class="coming-soon">Coming Soon</div>
-    </article>
-  </section>
-</section>
+  <!-- Loading -->
+  <div class="loading-state" *ngIf="isLoading()">
+    <div class="spinner"></div>
+    <p>Loading portfolio...</p>
+  </div>
 
+  <!-- Error -->
+  <div class="error-state" *ngIf="error() && !isLoading()">
+    <p>{{ error() }}</p>
+  </div>
+
+  <ng-container *ngIf="!isLoading() && !error()">
+    <!-- Account Summary -->
+    <div class="account-summary" *ngIf="portfolio() as p">
+      <div class="summary-card">
+        <span class="summary-label">Total Value</span>
+        <span class="summary-value">{{ formatCurrency(p.totalValue) }}</span>
+      </div>
+      <div class="summary-card">
+        <span class="summary-label">Buying Power</span>
+        <span class="summary-value">{{ formatCurrency(p.buyingPower) }}</span>
+      </div>
+      <div class="summary-card">
+        <span class="summary-label">Day Change</span>
+        <span class="summary-value" [class.positive]="p.dayChange >= 0" [class.negative]="p.dayChange < 0">
+          {{ formatCurrency(p.dayChange) }} ({{ formatPercent(p.dayChangePercent) }})
+        </span>
+      </div>
+    </div>
+
+    <!-- Holdings Table -->
+    <div class="holdings-section">
+      <h2>Holdings</h2>
+      <div class="holdings-table" *ngIf="positions().length > 0">
+        <div class="table-head">
+          <span class="col-symbol" (click)="sortBy('symbol')">Symbol</span>
+          <span class="col-num" (click)="sortBy('quantity')">Shares</span>
+          <span class="col-num" (click)="sortBy('averageCost')">Avg Cost</span>
+          <span class="col-num" (click)="sortBy('currentPrice')">Price</span>
+          <span class="col-num" (click)="sortBy('totalValue')">Value</span>
+          <span class="col-num" (click)="sortBy('pnL')">P&amp;L</span>
+          <span class="col-num" (click)="sortBy('pnLPercent')">P&amp;L %</span>
+        </div>
+        <div class="table-row" *ngFor="let pos of sortedPositions()">
+          <span class="col-symbol mono">{{ pos.symbol }}</span>
+          <span class="col-num mono">{{ pos.quantity }}</span>
+          <span class="col-num mono">{{ formatCurrency(pos.averageCost) }}</span>
+          <span class="col-num mono">{{ formatCurrency(pos.currentPrice) }}</span>
+          <span class="col-num mono">{{ formatCurrency(pos.totalValue) }}</span>
+          <span class="col-num mono" [class.positive]="pos.pnL >= 0" [class.negative]="pos.pnL < 0">
+            {{ formatCurrency(pos.pnL) }}
+          </span>
+          <span class="col-num mono" [class.positive]="pos.pnLPercent >= 0" [class.negative]="pos.pnLPercent < 0">
+            {{ formatPercent(pos.pnLPercent) }}
+          </span>
+        </div>
+      </div>
+      <p class="empty-state" *ngIf="positions().length === 0">No positions found.</p>
+    </div>
+
+    <!-- Active Orders -->
+    <div class="orders-section" *ngIf="orders().length > 0">
+      <h2>Active Orders</h2>
+      <div class="orders-table">
+        <div class="table-head">
+          <span class="col-symbol">Symbol</span>
+          <span class="col-side">Side</span>
+          <span class="col-num">Qty</span>
+          <span class="col-num">Type</span>
+          <span class="col-num">Status</span>
+        </div>
+        <div class="table-row" *ngFor="let order of orders()">
+          <span class="col-symbol mono">{{ order.symbol }}</span>
+          <span class="col-side" [class.buy]="order.side === 'buy'" [class.sell]="order.side === 'sell'">
+            {{ order.side | uppercase }}
+          </span>
+          <span class="col-num mono">{{ order.quantity }}</span>
+          <span class="col-num">{{ order.type }}</span>
+          <span class="col-num">{{ order.status }}</span>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+</section>
