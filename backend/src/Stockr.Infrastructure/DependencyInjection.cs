@@ -1,7 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
+using Stockr.Application.Agent.Abstractions;
 using Stockr.Application.Auth.Abstractions;
 using Stockr.Application.Robinhood.Abstractions;
 using Stockr.Application.Stocks.Abstractions;
+using Stockr.Infrastructure.Agent;
 using Stockr.Infrastructure.Authentication;
 using Stockr.Infrastructure.Robinhood;
 using Stockr.Infrastructure.Stocks;
@@ -20,6 +22,8 @@ public static class DependencyInjection
 
         services.AddHttpClient<IRobinhoodService, RobinhoodMcpClient>();
         services.AddHttpClient<IRobinhoodOAuthService, RobinhoodOAuthService>();
+
+        services.AddScoped<ITradingGuardrails, TradingGuardrails>();
 
         return services;
     }

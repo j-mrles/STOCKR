@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Stockr.Domain.Agent;
 using Stockr.Domain.Robinhood;
 using Stockr.Domain.Users;
 
@@ -12,6 +13,7 @@ public class StockrDbContext : DbContext
     }
 
     public DbSet<User> Users { get; set; }
+    public DbSet<TradingDailyLog> TradingDailyLogs { get; set; }
     public DbSet<RobinhoodToken> RobinhoodTokens { get; set; }
     public DbSet<RobinhoodAuthState> RobinhoodAuthStates { get; set; }
     public DbSet<RobinhoodClientRegistration> RobinhoodClientRegistrations { get; set; }
@@ -65,6 +67,13 @@ public class StockrDbContext : DbContext
             entity.HasKey(e => e.Id);
             entity.Property(e => e.ClientId).IsRequired();
             entity.Property(e => e.AuthorizationServerUrl).IsRequired();
+        });
+
+        modelBuilder.Entity<TradingDailyLog>(entity =>
+        {
+            entity.ToTable("TradingDailyLogs");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.UserId, e.Date }).IsUnique();
         });
     }
 }
