@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Stockr.Domain.Robinhood;
 using Stockr.Domain.Users;
 
 namespace Stockr.Infrastructure.Data;
@@ -11,6 +12,9 @@ public class StockrDbContext : DbContext
     }
 
     public DbSet<User> Users { get; set; }
+    public DbSet<RobinhoodToken> RobinhoodTokens { get; set; }
+    public DbSet<RobinhoodAuthState> RobinhoodAuthStates { get; set; }
+    public DbSet<RobinhoodClientRegistration> RobinhoodClientRegistrations { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -23,18 +27,44 @@ public class StockrDbContext : DbContext
             entity.HasKey(e => e.Id);
             entity.HasIndex(e => e.Username).IsUnique();
             entity.HasIndex(e => e.Email).IsUnique();
-            
+
             entity.Property(e => e.Username)
                 .IsRequired()
                 .HasMaxLength(100);
-            
+
             entity.Property(e => e.PasswordHash)
                 .IsRequired()
                 .HasMaxLength(255);
-            
+
             entity.Property(e => e.Email)
                 .IsRequired()
                 .HasMaxLength(255);
+        });
+
+        modelBuilder.Entity<RobinhoodToken>(entity =>
+        {
+            entity.ToTable("RobinhoodTokens");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.UserId);
+            entity.Property(e => e.AccessToken).IsRequired();
+            entity.Property(e => e.RefreshToken).IsRequired();
+        });
+
+        modelBuilder.Entity<RobinhoodAuthState>(entity =>
+        {
+            entity.ToTable("RobinhoodAuthStates");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.State).IsUnique();
+            entity.Property(e => e.State).IsRequired().HasMaxLength(128);
+            entity.Property(e => e.CodeVerifier).IsRequired().HasMaxLength(128);
+        });
+
+        modelBuilder.Entity<RobinhoodClientRegistration>(entity =>
+        {
+            entity.ToTable("RobinhoodClientRegistrations");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.ClientId).IsRequired();
+            entity.Property(e => e.AuthorizationServerUrl).IsRequired();
         });
     }
 }
