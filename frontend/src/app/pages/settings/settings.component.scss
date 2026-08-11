@@ -1,0 +1,73 @@
+$bg: #000;
+$surface: #0a0a0a;
+$border: rgba(255, 255, 255, 0.08);
+$text: #fff;
+$text-muted: #999;
+$accent: #52a8ff;
+$success: #62c073;
+$bearish: #e5534b;
+
+.settings-wrapper {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 40px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.page-header {
+  h1 { font-size: 28px; font-weight: 600; color: $text; margin: 0; }
+  p { color: $text-muted; margin: 4px 0 0; font-size: 14px; }
+}
+
+.loading-state {
+  text-align: center; padding: 60px 0; color: $text-muted;
+  .spinner {
+    width: 32px; height: 32px; margin: 0 auto 16px;
+    border: 2px solid $border; border-top-color: $accent;
+    border-radius: 50%; animation: spin 0.8s linear infinite;
+  }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.settings-card {
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  h2 { font-size: 18px; font-weight: 600; color: $text; margin: 0; }
+}
+
+.status-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  &.connected { background: rgba($success, 0.15); color: $success; }
+  &.disconnected { background: rgba($text-muted, 0.15); color: $text-muted; }
+}
+
+.card-desc { font-size: 14px; color: $text-muted; margin: 0 0 20px; line-height: 1.5; }
+
+.action-btn {
+  padding: 10px 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: opacity 0.2s;
+  &:hover { opacity: 0.85; }
+  &.connect { background: $accent; color: #fff; }
+  &.disconnect { background: rgba($bearish, 0.15); color: $bearish; }
+}

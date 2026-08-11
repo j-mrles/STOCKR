@@ -1,0 +1,29 @@
+<section class="settings-wrapper">
+  <header class="page-header">
+    <h1>Settings</h1>
+    <p>Manage your account connections</p>
+  </header>
+
+  <div class="loading-state" *ngIf="isLoading()">
+    <div class="spinner"></div>
+    <p>Loading...</p>
+  </div>
+
+  <div class="settings-card" *ngIf="!isLoading()">
+    <div class="card-header">
+      <h2>Robinhood</h2>
+      <span class="status-badge" [class.connected]="isConnected()" [class.disconnected]="!isConnected()">
+        {{ isConnected() ? 'Connected' : 'Not Connected' }}
+      </span>
+    </div>
+    <p class="card-desc">Connect your Robinhood account to view portfolio data, positions, and trade history in STOCKR.</p>
+    <button
+      class="action-btn"
+      [class.connect]="!isConnected()"
+      [class.disconnect]="isConnected()"
+      (click)="isConnected() ? disconnectRobinhood() : connectRobinhood()"
+    >
+      {{ isConnected() ? 'Disconnect' : 'Connect Robinhood' }}
+    </button>
+  </div>
+</section>

@@ -62,4 +62,16 @@ export class RobinhoodService {
   getTradeHistory(): Observable<RobinhoodTrade[]> {
     return this.http.get<RobinhoodTrade[]>(`${this.config.apiUrl}/api/robinhood/history`);
   }
+
+  getAuthStatus(): Observable<{ connected: boolean }> {
+    return this.http.get<{ connected: boolean }>(`${this.config.apiUrl}/api/robinhood/auth/status`);
+  }
+
+  getLoginUrl(): Observable<{ url: string }> {
+    return this.http.get<{ url: string }>(`${this.config.apiUrl}/api/robinhood/auth/login`);
+  }
+
+  disconnect(): Observable<void> {
+    return this.http.delete<void>(`${this.config.apiUrl}/api/robinhood/auth/disconnect`);
+  }
 }

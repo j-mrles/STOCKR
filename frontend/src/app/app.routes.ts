@@ -6,6 +6,7 @@ import { LandingComponent } from './pages/landing/landing.component';
 import { AnalyticsComponent } from './pages/analytics/analytics.component';
 import { NewsComponent } from './pages/news/news.component';
 import { PortfolioComponent } from './pages/portfolio/portfolio.component';
+import { SettingsComponent } from './pages/settings/settings.component';
 import { authGuard } from './core/auth/auth.guard';
 
 export const routes: Routes = [
@@ -36,6 +37,11 @@ export const routes: Routes = [
   {
     path: 'portfolio',
     component: PortfolioComponent,
+    canActivate: [authGuard]
+  },
+  {
+    path: 'settings',
+    component: SettingsComponent,
     canActivate: [authGuard]
   },
   {
