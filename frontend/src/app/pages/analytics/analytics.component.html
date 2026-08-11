@@ -1,16 +1,56 @@
 <section class="analytics-wrapper">
   <header class="page-header">
-    <h1>Analytics Dashboard</h1>
-    <p>Deep insights into market sentiment and trends</p>
+    <h1>Analytics</h1>
+    <p>Trade history and portfolio allocation</p>
   </header>
 
-  <section class="features-grid">
-    <article class="feature-card" *ngFor="let feature of features">
-      <div class="feature-icon">{{ feature.icon }}</div>
-      <h3>{{ feature.title }}</h3>
-      <p>{{ feature.description }}</p>
-      <div class="coming-soon">Coming Soon</div>
-    </article>
-  </section>
-</section>
+  <div class="loading-state" *ngIf="isLoading()">
+    <div class="spinner"></div>
+    <p>Loading analytics...</p>
+  </div>
 
+  <ng-container *ngIf="!isLoading()">
+    <!-- Allocation Breakdown -->
+    <div class="allocation-section" *ngIf="positions().length > 0">
+      <h2>Portfolio Allocation</h2>
+      <div class="allocation-list">
+        <div class="alloc-row" *ngFor="let pos of sortedByAllocation()">
+          <div class="alloc-info">
+            <span class="alloc-symbol mono">{{ pos.symbol }}</span>
+            <span class="alloc-value">{{ formatCurrency(pos.totalValue) }}</span>
+          </div>
+          <div class="alloc-bar-track">
+            <div class="alloc-bar-fill" [style.width.%]="allocationPercent(pos)"></div>
+          </div>
+          <span class="alloc-pct mono">{{ allocationPercent(pos) | number:'1.1-1' }}%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trade History -->
+    <div class="trades-section">
+      <h2>Trade History</h2>
+      <div class="trades-table" *ngIf="trades().length > 0">
+        <div class="table-head">
+          <span class="col-date">Date</span>
+          <span class="col-symbol">Symbol</span>
+          <span class="col-side">Side</span>
+          <span class="col-num">Qty</span>
+          <span class="col-num">Price</span>
+          <span class="col-num">Total</span>
+        </div>
+        <div class="table-row" *ngFor="let trade of trades()">
+          <span class="col-date">{{ formatDate(trade.date) }}</span>
+          <span class="col-symbol mono">{{ trade.symbol }}</span>
+          <span class="col-side" [class.buy]="trade.side === 'buy'" [class.sell]="trade.side === 'sell'">
+            {{ trade.side | uppercase }}
+          </span>
+          <span class="col-num mono">{{ trade.quantity }}</span>
+          <span class="col-num mono">{{ formatCurrency(trade.price) }}</span>
+          <span class="col-num mono">{{ formatCurrency(trade.total) }}</span>
+        </div>
+      </div>
+      <p class="empty-state" *ngIf="trades().length === 0">No trade history found.</p>
+    </div>
+  </ng-container>
+</section>

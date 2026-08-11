@@ -1,78 +1,121 @@
+$bg: #000;
+$surface: #0a0a0a;
+$border: rgba(255, 255, 255, 0.08);
+$text: #fff;
+$text-muted: #999;
+$accent: #52a8ff;
+$success: #62c073;
+$bearish: #e5534b;
+
 .analytics-wrapper {
-  display: grid;
-  gap: 2.5rem;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
 }
 
 .page-header {
-  padding: 2.5rem;
-  border-radius: 1.2rem;
-  background: linear-gradient(135deg, rgba(0, 255, 128, 0.22), rgba(0, 64, 32, 0.65));
-  border: 1px solid rgba(0, 255, 128, 0.25);
-  box-shadow: 0 32px 60px rgba(0, 0, 0, 0.55);
-
-  h1 {
-    margin: 0;
-    font-size: clamp(2rem, 4vw, 3rem);
-    color: var(--color-text-primary);
-  }
-
-  p {
-    margin-top: 0.75rem;
-    color: rgba(255, 255, 255, 0.72);
-    line-height: 1.5;
-  }
+  h1 { font-size: 28px; font-weight: 600; color: $text; margin: 0; }
+  p { color: $text-muted; margin: 4px 0 0; font-size: 14px; }
 }
 
-.features-grid {
-  display: grid;
-  gap: 1.5rem;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+.loading-state {
+  text-align: center; padding: 60px 0; color: $text-muted;
+  .spinner {
+    width: 32px; height: 32px; margin: 0 auto 16px;
+    border: 2px solid $border; border-top-color: $accent;
+    border-radius: 50%; animation: spin 0.8s linear infinite;
+  }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.allocation-section, .trades-section {
+  h2 { font-size: 18px; font-weight: 600; color: $text; margin: 0 0 16px; }
 }
 
-.feature-card {
-  padding: 2rem;
-  border-radius: 1rem;
-  background: rgba(3, 6, 8, 0.95);
-  border: 1px solid rgba(0, 255, 128, 0.14);
+.allocation-list {
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: 12px;
+  padding: 16px 20px;
   display: flex;
   flex-direction: column;
+  gap: 12px;
+}
+
+.alloc-row {
+  display: grid;
+  grid-template-columns: 160px 1fr 60px;
   align-items: center;
-  text-align: center;
-  gap: 1rem;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-
-  &:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 12px 30px rgba(0, 255, 128, 0.15);
-  }
+  gap: 16px;
 }
 
-.feature-icon {
-  font-size: 3rem;
+.alloc-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.alloc-symbol { font-weight: 600; font-size: 14px; color: $text; }
+.alloc-value { font-size: 12px; color: $text-muted; }
+
+.alloc-bar-track {
+  height: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.alloc-bar-fill {
+  height: 100%;
+  background: $accent;
+  border-radius: 4px;
+  transition: width 0.3s ease;
 }
 
-.feature-card h3 {
-  margin: 0;
-  font-size: 1.3rem;
-  color: var(--color-text-primary);
+.alloc-pct { text-align: right; font-size: 13px; color: $text-muted; }
+
+.trades-table {
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: 12px;
+  overflow: hidden;
 }
 
-.feature-card p {
-  margin: 0;
-  color: var(--color-text-muted);
-  line-height: 1.6;
-}
-
-.coming-soon {
-  margin-top: auto;
-  padding: 0.5rem 1rem;
-  background: rgba(0, 255, 128, 0.1);
-  border: 1px solid rgba(0, 255, 128, 0.3);
-  border-radius: 20px;
-  color: var(--color-accent);
-  font-size: 0.85rem;
-  font-weight: 600;
+.table-head {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 0.7fr repeat(3, 1fr);
+  padding: 12px 20px;
+  font-size: 12px;
+  color: $text-muted;
   text-transform: uppercase;
-  letter-spacing: 0.05rem;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid $border;
 }
 
+.table-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 0.7fr repeat(3, 1fr);
+  padding: 14px 20px;
+  font-size: 14px;
+  color: $text;
+  border-bottom: 1px solid $border;
+  &:last-child { border-bottom: none; }
+  &:hover { background: rgba(255, 255, 255, 0.02); }
+}
+
+.col-symbol { font-weight: 600; }
+.col-num { text-align: right; }
+.col-side { text-align: center; font-weight: 600; font-size: 12px; }
+.col-date { font-size: 13px; color: $text-muted; }
+.buy { color: $success; }
+.sell { color: $bearish; }
+.mono { font-family: 'Geist Mono', 'SF Mono', monospace; }
+.empty-state { color: $text-muted; text-align: center; padding: 40px; }
+
+@media (max-width: 768px) {
+  .alloc-row { grid-template-columns: 120px 1fr 50px; }
+  .table-head, .table-row { grid-template-columns: 1fr 1fr 0.6fr 1fr; }
+  .col-num:nth-child(5) { display: none; }
+  .col-date { display: none; }
+}
