@@ -58,7 +58,8 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
             $"&code_challenge={Uri.EscapeDataString(codeChallenge)}" +
             $"&code_challenge_method=S256" +
             $"&state={Uri.EscapeDataString(state)}" +
-            $"&resource={Uri.EscapeDataString(_mcpUrl)}";
+            $"&resource={Uri.EscapeDataString(_mcpUrl)}" +
+            $"&scope=internal";
 
         return url;
     }
