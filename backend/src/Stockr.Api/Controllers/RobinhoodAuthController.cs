@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using Stockr.Application.Robinhood.Abstractions;
+using Stockr.Infrastructure.Robinhood;
 
 namespace Stockr.Api.Controllers;
 
@@ -7,69 +7,66 @@ namespace Stockr.Api.Controllers;
 [Route("api/robinhood/auth")]
 public class RobinhoodAuthController : ControllerBase
 {
-    private readonly IRobinhoodOAuthService _oauthService;
-    private readonly FrontendConfig _frontendConfig;
+    private readonly RobinhoodDirectApiClient _directClient;
 
-    public RobinhoodAuthController(IRobinhoodOAuthService oauthService, FrontendConfig frontendConfig)
+    public RobinhoodAuthController(RobinhoodDirectApiClient directClient)
     {
-        _oauthService = oauthService ?? throw new ArgumentNullException(nameof(oauthService));
-        _frontendConfig = frontendConfig ?? throw new ArgumentNullException(nameof(frontendConfig));
+        _directClient = directClient ?? throw new ArgumentNullException(nameof(directClient));
     }
 
-    [HttpGet("login")]
-    public async Task<ActionResult> Login(CancellationToken cancellationToken)
+    /// <summary>
+    /// Login with Robinhood username and password.
+    /// Returns success or MFA challenge requiring a code.
+    /// </summary>
+    [HttpPost("login")]
+    public async Task<ActionResult> Login([FromBody] RobinhoodLoginRequest request, CancellationToken ct)
     {
-        // Use X-Forwarded-Proto header if behind a reverse proxy (Render, etc.)
-        var scheme = Request.Headers["X-Forwarded-Proto"].FirstOrDefault() ?? Request.Scheme;
-        if (scheme == "http" && !Request.Host.Host.Contains("localhost"))
-            scheme = "https";
-        var callbackUrl = $"{scheme}://{Request.Host}/api/robinhood/auth/callback";
-        var authUrl = await _oauthService.GetAuthorizationUrlAsync(callbackUrl, cancellationToken);
-        return Ok(new { url = authUrl });
+        if (string.IsNullOrWhiteSpace(request.Username) || string.IsNullOrWhiteSpace(request.Password))
+            return BadRequest(new { error = "Username and password are required." });
+
+        var result = await _directClient.LoginAsync(request.Username, request.Password, ct);
+
+        return Ok(new
+        {
+            success = result.Success,
+            challengeType = result.ChallengeType,
+            mfaType = result.MfaType,
+            message = result.Message
+        });
     }
 
-    [HttpGet("callback")]
-    public async Task<ActionResult> Callback(
-        [FromQuery] string? code,
-        [FromQuery] string? state,
-        [FromQuery] string? error,
-        [FromQuery(Name = "error_description")] string? errorDescription,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// Submit MFA code to complete login.
+    /// </summary>
+    [HttpPost("mfa")]
+    public async Task<ActionResult> SubmitMfa([FromBody] RobinhoodMfaRequest request, CancellationToken ct)
     {
-        Console.WriteLine($"OAuth callback hit — code: {(code is not null ? "present" : "null")}, state: {state}, error: {error}, errorDescription: {errorDescription}");
+        if (string.IsNullOrWhiteSpace(request.Username) || string.IsNullOrWhiteSpace(request.Password) || string.IsNullOrWhiteSpace(request.MfaCode))
+            return BadRequest(new { error = "Username, password, and MFA code are required." });
 
-        if (error is not null)
+        var result = await _directClient.SubmitMfaAsync(request.Username, request.Password, request.MfaCode, ct);
+
+        return Ok(new
         {
-            Console.WriteLine($"OAuth error from Robinhood: {error} — {errorDescription}");
-            return Redirect($"{_frontendConfig.Url}/portfolio?robinhood=failed&error={Uri.EscapeDataString(errorDescription ?? error)}");
-        }
-
-        if (code is null || state is null)
-        {
-            Console.WriteLine("OAuth callback missing code or state");
-            return Redirect($"{_frontendConfig.Url}/portfolio?robinhood=failed&error=missing_params");
-        }
-
-        var success = await _oauthService.ExchangeCodeAsync(code, state, cancellationToken);
-        Console.WriteLine($"OAuth token exchange result: {success}");
-
-        var redirectUrl = success
-            ? $"{_frontendConfig.Url}/portfolio?robinhood=connected"
-            : $"{_frontendConfig.Url}/portfolio?robinhood=failed";
-        return Redirect(redirectUrl);
+            success = result.Success,
+            message = result.Message
+        });
     }
 
     [HttpGet("status")]
-    public async Task<ActionResult> Status(CancellationToken cancellationToken)
+    public async Task<ActionResult> Status(CancellationToken ct)
     {
-        var connected = await _oauthService.IsConnectedAsync(cancellationToken);
+        var connected = await _directClient.IsConnectedAsync(ct);
         return Ok(new { connected });
     }
 
     [HttpDelete("disconnect")]
-    public async Task<ActionResult> Disconnect(CancellationToken cancellationToken)
+    public async Task<ActionResult> Disconnect(CancellationToken ct)
     {
-        await _oauthService.DisconnectAsync(cancellationToken);
+        await _directClient.DisconnectAsync(ct);
         return NoContent();
     }
+
+    public record RobinhoodLoginRequest(string Username, string Password);
+    public record RobinhoodMfaRequest(string Username, string Password, string MfaCode);
 }

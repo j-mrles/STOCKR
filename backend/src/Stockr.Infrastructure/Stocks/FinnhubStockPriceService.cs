@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Configuration;
 using Stockr.Application.Stocks.Abstractions;
 
 namespace Stockr.Infrastructure.Stocks;
@@ -14,12 +15,15 @@ namespace Stockr.Infrastructure.Stocks;
 public class FinnhubStockPriceService : IStockPriceService
 {
     private readonly HttpClient _httpClient;
-    private const string MarketStackApiKey = "78f80408061373d9936046aee69ada20";
+    private readonly string _marketStackApiKey;
     private const string MarketStackBaseUrl = "http://api.marketstack.com/v1";
 
-    public FinnhubStockPriceService(HttpClient httpClient)
+    public FinnhubStockPriceService(HttpClient httpClient, IConfiguration configuration)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
+        _marketStackApiKey = configuration["ApiKeys:MarketStack"]
+            ?? Environment.GetEnvironmentVariable("MARKETSTACK_KEY")
+            ?? throw new InvalidOperationException("MarketStack API key is not configured.");
     }
 
     public async Task<StockPriceDto?> GetQuoteAsync(string symbol, CancellationToken cancellationToken = default)
@@ -41,7 +45,7 @@ public class FinnhubStockPriceService : IStockPriceService
     {
         try
         {
-            var url = $"{MarketStackBaseUrl}/eod/latest?access_key={MarketStackApiKey}&symbols={symbol}&limit=1";
+            var url = $"{MarketStackBaseUrl}/eod/latest?access_key={_marketStackApiKey}&symbols={symbol}&limit=1";
             var response = await _httpClient.GetAsync(url, cancellationToken);
             response.EnsureSuccessStatusCode();
 

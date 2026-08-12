@@ -16,6 +16,7 @@ public class TradingAgentService : ITradingAgentService
     private readonly IRobinhoodService _robinhoodService;
     private readonly IStockPriceService _stockPriceService;
     private readonly string _apiKey;
+    private readonly string _newsApiKey;
     private ChatHistory _chatHistory;
 
     private const string SystemPrompt = """
@@ -42,6 +43,9 @@ public class TradingAgentService : ITradingAgentService
         _apiKey = configuration["GoogleAI:ApiKey"]
             ?? Environment.GetEnvironmentVariable("GOOGLE_AI_API_KEY")
             ?? throw new InvalidOperationException("GOOGLE_AI_API_KEY is not configured.");
+        _newsApiKey = configuration["ApiKeys:TheNewsApi"]
+            ?? Environment.GetEnvironmentVariable("THENEWSAPI_KEY")
+            ?? "";
         _chatHistory = new ChatHistory(SystemPrompt);
     }
 
@@ -115,10 +119,7 @@ public class TradingAgentService : ITradingAgentService
     {
         var builder = Kernel.CreateBuilder();
 
-        var httpClient = new HttpClient(new HttpClientHandler
-        {
-            ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
-        });
+        var httpClient = new HttpClient();
 
 #pragma warning disable SKEXP0070
         builder.AddGoogleAIGeminiChatCompletion(
@@ -129,7 +130,7 @@ public class TradingAgentService : ITradingAgentService
 
         var kernel = builder.Build();
 
-        var tools = new TradingTools(_robinhoodService, _stockPriceService);
+        var tools = new TradingTools(_robinhoodService, _stockPriceService, _newsApiKey);
         kernel.Plugins.AddFromObject(tools, "Trading");
 
         return kernel;

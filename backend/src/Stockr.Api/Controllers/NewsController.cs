@@ -14,12 +14,15 @@ namespace Stockr.Api.Controllers;
 public class NewsController : ControllerBase
 {
     private readonly HttpClient _httpClient;
-    private const string TheNewsApiKey = "AEGLcQ519KsgbCefKfSvU9efvxAF2OA11CoJ4MTS";
+    private readonly string _theNewsApiKey;
     private const string TheNewsApiUrl = "https://api.thenewsapi.com/v1/news/all";
 
-    public NewsController(IHttpClientFactory httpClientFactory)
+    public NewsController(IHttpClientFactory httpClientFactory, IConfiguration configuration)
     {
         _httpClient = httpClientFactory.CreateClient() ?? throw new ArgumentNullException(nameof(httpClientFactory));
+        _theNewsApiKey = configuration["ApiKeys:TheNewsApi"]
+            ?? Environment.GetEnvironmentVariable("THENEWSAPI_KEY")
+            ?? throw new InvalidOperationException("TheNewsApi key is not configured.");
     }
 
     [HttpGet]
@@ -28,9 +31,12 @@ public class NewsController : ControllerBase
         [FromQuery] int limit = 20,
         CancellationToken cancellationToken = default)
     {
+        // Cap limit to prevent abuse
+        limit = Math.Clamp(limit, 1, 50);
+
         try
         {
-            var requestUrl = $"{TheNewsApiUrl}?api_token={TheNewsApiKey}" +
+            var requestUrl = $"{TheNewsApiUrl}?api_token={_theNewsApiKey}" +
                 $"&search={Uri.EscapeDataString("stock market OR finance OR economy OR stocks")}" +
                 $"&categories=finance,business&language=en&limit={limit}&sort=published_at";
 
@@ -71,9 +77,8 @@ public class NewsController : ControllerBase
         catch (Exception ex)
         {
             Console.WriteLine($"Error fetching news from TheNewsAPI: {ex.Message}");
-            Console.WriteLine($"Stack trace: {ex.StackTrace}");
             return Ok(new NewsResponse("error", 0, new List<NewsArticleDto>(),
-                $"{ex.GetType().Name}: {ex.Message}"));
+                "Unable to fetch news at this time."));
         }
     }
 

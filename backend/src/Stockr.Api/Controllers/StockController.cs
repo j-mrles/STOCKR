@@ -36,6 +36,12 @@ public class StockController : ControllerBase
             return BadRequest("Symbol cannot be empty");
         }
 
+        // Validate symbol format: 1-10 alphanumeric chars plus optional dot
+        if (symbol.Length > 10 || !System.Text.RegularExpressions.Regex.IsMatch(symbol, @"^[A-Za-z0-9.]{1,10}$"))
+        {
+            return BadRequest("Invalid symbol format");
+        }
+
         var quote = await _stockPriceService.GetQuoteAsync(symbol, cancellationToken);
 
         if (quote is null)

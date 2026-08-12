@@ -10,11 +10,13 @@ public class TradingTools
 {
     private readonly IRobinhoodService _robinhoodService;
     private readonly IStockPriceService _stockPriceService;
+    private readonly string _newsApiKey;
 
-    public TradingTools(IRobinhoodService robinhoodService, IStockPriceService stockPriceService)
+    public TradingTools(IRobinhoodService robinhoodService, IStockPriceService stockPriceService, string newsApiKey)
     {
         _robinhoodService = robinhoodService;
         _stockPriceService = stockPriceService;
+        _newsApiKey = newsApiKey;
     }
 
     [KernelFunction("get_portfolio")]
@@ -52,8 +54,7 @@ public class TradingTools
         using var httpClient = new HttpClient();
         try
         {
-            var apiKey = "AEGLcQ519KsgbCefKfSvU9efvxAF2OA11CoJ4MTS";
-            var url = $"https://api.thenewsapi.com/v1/news/all?api_token={apiKey}" +
+            var url = $"https://api.thenewsapi.com/v1/news/all?api_token={_newsApiKey}" +
                 $"&search={Uri.EscapeDataString("stock market OR finance OR economy")}" +
                 $"&categories=finance,business&language=en&limit={limit}&sort=published_at";
             var response = await httpClient.GetStringAsync(url);
