@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Stockr.Application.Robinhood.Abstractions;
 using Stockr.Application.Robinhood.Dtos;
+using Stockr.Infrastructure.Robinhood;
 
 namespace Stockr.Api.Controllers;
 
@@ -8,12 +9,14 @@ namespace Stockr.Api.Controllers;
 [Route("api/[controller]")]
 public class RobinhoodController : ControllerBase
 {
-    private readonly IRobinhoodService _robinhoodService;
+    private readonly IRobinhoodService _mcpService;
+    private readonly RobinhoodDirectApiClient _directClient;
     private readonly IWebHostEnvironment _env;
 
-    public RobinhoodController(IRobinhoodService robinhoodService, IWebHostEnvironment env)
+    public RobinhoodController(IRobinhoodService mcpService, RobinhoodDirectApiClient directClient, IWebHostEnvironment env)
     {
-        _robinhoodService = robinhoodService ?? throw new ArgumentNullException(nameof(robinhoodService));
+        _mcpService = mcpService ?? throw new ArgumentNullException(nameof(mcpService));
+        _directClient = directClient ?? throw new ArgumentNullException(nameof(directClient));
         _env = env;
     }
 
@@ -21,14 +24,19 @@ public class RobinhoodController : ControllerBase
     [ProducesResponseType(typeof(RobinhoodPortfolioDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<RobinhoodPortfolioDto>> GetPortfolio(CancellationToken cancellationToken)
     {
-        // In dev mode, try dev sync data first
+        // Dev mode: try dev sync data first
         if (_env.IsDevelopment())
         {
             var devData = DevSyncController.GetSyncedPortfolio();
             if (devData is not null) return Ok(devData);
         }
 
-        var portfolio = await _robinhoodService.GetPortfolioAsync(cancellationToken);
+        // Try direct API (user logged in with credentials)
+        var directPortfolio = await _directClient.GetPortfolioAsync(cancellationToken);
+        if (directPortfolio is not null) return Ok(directPortfolio);
+
+        // Fallback to MCP client
+        var portfolio = await _mcpService.GetPortfolioAsync(cancellationToken);
         if (portfolio is null)
             return Ok(new RobinhoodPortfolioDto(0, 0, 0, 0));
         return Ok(portfolio);
@@ -44,7 +52,10 @@ public class RobinhoodController : ControllerBase
             if (devData.Count > 0) return Ok(devData);
         }
 
-        var positions = await _robinhoodService.GetPositionsAsync(cancellationToken);
+        var directPositions = (await _directClient.GetPositionsAsync(cancellationToken)).ToList();
+        if (directPositions.Count > 0) return Ok(directPositions);
+
+        var positions = await _mcpService.GetPositionsAsync(cancellationToken);
         return Ok(positions);
     }
 
@@ -58,7 +69,7 @@ public class RobinhoodController : ControllerBase
             if (devData.Count > 0) return Ok(devData);
         }
 
-        var orders = await _robinhoodService.GetOrdersAsync(cancellationToken);
+        var orders = await _mcpService.GetOrdersAsync(cancellationToken);
         return Ok(orders);
     }
 
@@ -72,7 +83,7 @@ public class RobinhoodController : ControllerBase
             if (devData.Count > 0) return Ok(devData);
         }
 
-        var history = await _robinhoodService.GetTradeHistoryAsync(cancellationToken);
+        var history = await _mcpService.GetTradeHistoryAsync(cancellationToken);
         return Ok(history);
     }
 }

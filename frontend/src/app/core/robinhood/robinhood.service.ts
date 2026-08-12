@@ -67,8 +67,14 @@ export class RobinhoodService {
     return this.http.get<{ connected: boolean }>(`${this.config.apiUrl}/api/robinhood/auth/status`);
   }
 
-  getLoginUrl(): Observable<{ url: string }> {
-    return this.http.get<{ url: string }>(`${this.config.apiUrl}/api/robinhood/auth/login`);
+  login(username: string, password: string): Observable<{ success: boolean; challengeType: string | null; mfaType: string | null; message: string }> {
+    return this.http.post<{ success: boolean; challengeType: string | null; mfaType: string | null; message: string }>(
+      `${this.config.apiUrl}/api/robinhood/auth/login`, { username, password });
+  }
+
+  submitMfa(username: string, password: string, mfaCode: string): Observable<{ success: boolean; message: string }> {
+    return this.http.post<{ success: boolean; message: string }>(
+      `${this.config.apiUrl}/api/robinhood/auth/mfa`, { username, password, mfaCode });
   }
 
   disconnect(): Observable<void> {

@@ -63,10 +63,7 @@ export class PortfolioComponent implements OnInit, OnDestroy {
   }
 
   connectRobinhood(): void {
-    this.robinhoodService.getLoginUrl().subscribe({
-      next: (response) => { window.location.href = response.url; },
-      error: (err) => console.error('Failed to get login URL:', err)
-    });
+    window.location.href = '/settings';
   }
 
   ngOnDestroy(): void {

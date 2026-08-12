@@ -22,6 +22,7 @@ public static class DependencyInjection
 
         services.AddHttpClient<IRobinhoodService, RobinhoodMcpClient>();
         services.AddHttpClient<IRobinhoodOAuthService, RobinhoodOAuthService>();
+        services.AddHttpClient<RobinhoodDirectApiClient>();
 
         services.AddScoped<ITradingGuardrails, TradingGuardrails>();
         services.AddScoped<ITradingAgentService, TradingAgentService>();
