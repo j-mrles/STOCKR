@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Stockr.Application.Auth.Abstractions;
 using Stockr.Domain.Robinhood;
 using Stockr.Infrastructure.Data;
 
@@ -13,12 +14,14 @@ public class RobinhoodAuthController : ControllerBase
 {
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly StockrDbContext _dbContext;
+    private readonly ICurrentUserService _currentUser;
     private readonly string _authServiceUrl;
 
-    public RobinhoodAuthController(IHttpClientFactory httpClientFactory, StockrDbContext dbContext, IConfiguration configuration)
+    public RobinhoodAuthController(IHttpClientFactory httpClientFactory, StockrDbContext dbContext, ICurrentUserService currentUser, IConfiguration configuration)
     {
         _httpClientFactory = httpClientFactory;
         _dbContext = dbContext;
+        _currentUser = currentUser;
         _authServiceUrl = configuration["RobinhoodAuthService:Url"]
             ?? Environment.GetEnvironmentVariable("ROBINHOOD_AUTH_SERVICE_URL")
             ?? "http://localhost:8000";
@@ -109,15 +112,17 @@ public class RobinhoodAuthController : ControllerBase
     [HttpGet("status")]
     public async Task<ActionResult> Status(CancellationToken ct)
     {
+        var userId = _currentUser.GetUserId();
         var connected = await _dbContext.RobinhoodTokens
-            .AnyAsync(t => t.UserId == "default" && t.ExpiresAt > DateTime.UtcNow, ct);
+            .AnyAsync(t => t.UserId == userId && t.ExpiresAt > DateTime.UtcNow, ct);
         return Ok(new { connected });
     }
 
     [HttpDelete("disconnect")]
     public async Task<ActionResult> Disconnect(CancellationToken ct)
     {
-        var tokens = await _dbContext.RobinhoodTokens.Where(t => t.UserId == "default").ToListAsync(ct);
+        var userId = _currentUser.GetUserId();
+        var tokens = await _dbContext.RobinhoodTokens.Where(t => t.UserId == userId).ToListAsync(ct);
         _dbContext.RobinhoodTokens.RemoveRange(tokens);
         await _dbContext.SaveChangesAsync(ct);
         return NoContent();
@@ -125,7 +130,8 @@ public class RobinhoodAuthController : ControllerBase
 
     private async Task StoreTokenAsync(string accessToken, string refreshToken, int expiresIn, CancellationToken ct)
     {
-        var existing = await _dbContext.RobinhoodTokens.FirstOrDefaultAsync(t => t.UserId == "default", ct);
+        var userId = _currentUser.GetUserId();
+        var existing = await _dbContext.RobinhoodTokens.FirstOrDefaultAsync(t => t.UserId == userId, ct);
         if (existing is not null)
         {
             existing.AccessToken = accessToken;
@@ -137,7 +143,7 @@ public class RobinhoodAuthController : ControllerBase
         {
             _dbContext.RobinhoodTokens.Add(new RobinhoodToken
             {
-                UserId = "default",
+                UserId = userId,
                 AccessToken = accessToken,
                 RefreshToken = refreshToken,
                 ExpiresAt = DateTime.UtcNow.AddSeconds(expiresIn),

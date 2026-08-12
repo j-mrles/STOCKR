@@ -4,6 +4,7 @@ using Stockr.Application.Auth.Abstractions;
 using Stockr.Application.Robinhood.Abstractions;
 using Stockr.Application.Stocks.Abstractions;
 using Stockr.Infrastructure.Agent;
+using Stockr.Infrastructure.Auth;
 using Stockr.Infrastructure.Authentication;
 using Stockr.Infrastructure.Robinhood;
 using Stockr.Infrastructure.Stocks;
@@ -14,6 +15,8 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services)
     {
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IUserCredentialValidator, DatabaseCredentialValidator>();
 
         // Add HttpClient for stock price service and general HTTP calls

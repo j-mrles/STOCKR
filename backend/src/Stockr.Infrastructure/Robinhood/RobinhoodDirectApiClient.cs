@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Stockr.Application.Auth.Abstractions;
 using Stockr.Application.Robinhood.Abstractions;
 using Stockr.Application.Robinhood.Dtos;
 using Stockr.Domain.Robinhood;
@@ -17,14 +18,15 @@ public class RobinhoodDirectApiClient
 {
     private readonly HttpClient _httpClient;
     private readonly StockrDbContext _dbContext;
+    private readonly ICurrentUserService _currentUser;
     private const string BaseUrl = "https://api.robinhood.com";
     private const string ClientId = "c82SH0WZOsabOXGP2sxqcj34FxkvfnWRZBKlBjFS";
-    private const string DefaultUserId = "default";
 
-    public RobinhoodDirectApiClient(HttpClient httpClient, StockrDbContext dbContext)
+    public RobinhoodDirectApiClient(HttpClient httpClient, StockrDbContext dbContext, ICurrentUserService currentUser)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+        _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
         _httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
     }
 
@@ -269,7 +271,7 @@ public class RobinhoodDirectApiClient
     public async Task DisconnectAsync(CancellationToken ct = default)
     {
         var tokens = await _dbContext.RobinhoodTokens
-            .Where(t => t.UserId == DefaultUserId)
+            .Where(t => t.UserId == _currentUser.GetUserId())
             .ToListAsync(ct);
         _dbContext.RobinhoodTokens.RemoveRange(tokens);
         await _dbContext.SaveChangesAsync(ct);
@@ -280,7 +282,7 @@ public class RobinhoodDirectApiClient
     private async Task<string?> GetValidTokenAsync(CancellationToken ct)
     {
         var token = await _dbContext.RobinhoodTokens
-            .FirstOrDefaultAsync(t => t.UserId == DefaultUserId, ct);
+            .FirstOrDefaultAsync(t => t.UserId == _currentUser.GetUserId(), ct);
 
         if (token is null) return null;
 
@@ -290,7 +292,7 @@ public class RobinhoodDirectApiClient
             var refreshed = await RefreshTokenAsync(token, ct);
             if (!refreshed) return null;
             token = await _dbContext.RobinhoodTokens
-                .FirstOrDefaultAsync(t => t.UserId == DefaultUserId, ct);
+                .FirstOrDefaultAsync(t => t.UserId == _currentUser.GetUserId(), ct);
         }
 
         return token?.AccessToken;
@@ -339,7 +341,7 @@ public class RobinhoodDirectApiClient
     private async Task StoreTokenAsync(string accessToken, string refreshToken, int expiresIn, CancellationToken ct)
     {
         var existing = await _dbContext.RobinhoodTokens
-            .FirstOrDefaultAsync(t => t.UserId == DefaultUserId, ct);
+            .FirstOrDefaultAsync(t => t.UserId == _currentUser.GetUserId(), ct);
 
         if (existing is not null)
         {
@@ -352,7 +354,7 @@ public class RobinhoodDirectApiClient
         {
             _dbContext.RobinhoodTokens.Add(new RobinhoodToken
             {
-                UserId = DefaultUserId,
+                UserId = _currentUser.GetUserId(),
                 AccessToken = accessToken,
                 RefreshToken = refreshToken,
                 ExpiresAt = DateTime.UtcNow.AddSeconds(expiresIn),
