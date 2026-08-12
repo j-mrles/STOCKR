@@ -33,7 +33,10 @@ public class RobinhoodDirectApiClient
     /// </summary>
     public async Task<LoginResult> LoginAsync(string username, string password, CancellationToken ct = default)
     {
-        var deviceToken = GenerateDeviceToken();
+        // Reuse stored device token if retrying after device approval
+        var stored = await _dbContext.RobinhoodAuthStates
+            .FirstOrDefaultAsync(s => s.State == $"mfa_{username}" && s.ExpiresAt > DateTime.UtcNow, ct);
+        var deviceToken = stored?.CodeVerifier ?? GenerateDeviceToken();
 
         var payload = new Dictionary<string, string>
         {
@@ -55,12 +58,19 @@ public class RobinhoodDirectApiClient
         var json = await response.Content.ReadAsStringAsync(ct);
         var result = JsonSerializer.Deserialize<JsonElement>(json);
 
-        // Check if we got a token directly (no MFA)
+        // Check if we got a token directly (no MFA, or device already approved on retry)
         if (result.TryGetProperty("access_token", out var accessToken))
         {
             await StoreTokenAsync(accessToken.GetString()!,
                 result.TryGetProperty("refresh_token", out var rt) ? rt.GetString() ?? "" : "",
                 result.TryGetProperty("expires_in", out var ei) ? ei.GetInt32() : 86400, ct);
+
+            // Clean up MFA state if it exists
+            if (stored is not null)
+            {
+                _dbContext.RobinhoodAuthStates.Remove(stored);
+                await _dbContext.SaveChangesAsync(ct);
+            }
 
             return new LoginResult(true, null, null, "Logged in successfully.");
         }
@@ -356,14 +366,28 @@ public class RobinhoodDirectApiClient
 
     private async Task StoreDeviceTokenAsync(string deviceToken, string username, string password, string? workflowId, CancellationToken ct)
     {
-        _dbContext.RobinhoodAuthStates.Add(new RobinhoodAuthState
+        var existing = await _dbContext.RobinhoodAuthStates
+            .FirstOrDefaultAsync(s => s.State == $"mfa_{username}", ct);
+
+        if (existing is not null)
         {
-            State = $"mfa_{username}",
-            CodeVerifier = deviceToken,
-            RedirectUri = workflowId ?? "",
-            CreatedAt = DateTime.UtcNow,
-            ExpiresAt = DateTime.UtcNow.AddMinutes(10)
-        });
+            existing.CodeVerifier = deviceToken;
+            existing.RedirectUri = workflowId ?? "";
+            existing.CreatedAt = DateTime.UtcNow;
+            existing.ExpiresAt = DateTime.UtcNow.AddMinutes(10);
+        }
+        else
+        {
+            _dbContext.RobinhoodAuthStates.Add(new RobinhoodAuthState
+            {
+                State = $"mfa_{username}",
+                CodeVerifier = deviceToken,
+                RedirectUri = workflowId ?? "",
+                CreatedAt = DateTime.UtcNow,
+                ExpiresAt = DateTime.UtcNow.AddMinutes(10)
+            });
+        }
+
         await _dbContext.SaveChangesAsync(ct);
     }
 
