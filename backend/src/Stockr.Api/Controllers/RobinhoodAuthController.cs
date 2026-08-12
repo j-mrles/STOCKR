@@ -33,6 +33,7 @@ public class RobinhoodAuthController : ControllerBase
         try
         {
             var client = _httpClientFactory.CreateClient();
+            client.Timeout = TimeSpan.FromMinutes(3); // robin_stocks may take time for device approval
             var payload = new { username = request.Username, password = request.Password, mfa_code = (string?)null };
             var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
             var response = await client.PostAsync($"{_authServiceUrl}/auth/login", content, ct);
@@ -74,6 +75,7 @@ public class RobinhoodAuthController : ControllerBase
         try
         {
             var client = _httpClientFactory.CreateClient();
+            client.Timeout = TimeSpan.FromMinutes(3);
             var payload = new { username = request.Username, password = request.Password, mfa_code = request.MfaCode };
             var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
             var response = await client.PostAsync($"{_authServiceUrl}/auth/login", content, ct);
