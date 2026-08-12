@@ -50,7 +50,6 @@ export class AppComponent {
   readonly isSearchOpen = signal(false);
   readonly searchResults = signal<string[]>([]);
 
-  // Mock stock database
   private readonly allStocks = [
     'AAPL', 'MSFT', 'GOOGL', 'AMZN', 'NVDA', 'TSLA', 'META', 'BRK.B', 'UNH', 'JNJ',
     'V', 'WMT', 'PG', 'JPM', 'MA', 'DIS', 'HD', 'PYPL', 'BAC', 'CMCSA',
@@ -60,17 +59,14 @@ export class AppComponent {
 
   onSearchInput(value: string): void {
     this.searchQuery.set(value);
-    
     if (!value || value.length < 1) {
       this.searchResults.set([]);
       return;
     }
-
     const query = value.toUpperCase();
     const matches = this.allStocks
       .filter(stock => stock.includes(query))
-      .slice(0, 10); // Top 10 results
-    
+      .slice(0, 10);
     this.searchResults.set(matches);
     this.isSearchOpen.set(matches.length > 0);
   }
@@ -84,11 +80,9 @@ export class AppComponent {
     this.isSearchOpen.set(false);
     this.searchResults.set([]);
     console.log('Selected stock:', symbol);
-    // TODO: Navigate to stock detail page or add to watchlist
   }
 
   onSearchBlur(): void {
-    // Delay closing to allow for click events
     setTimeout(() => {
       this.isSearchOpen.set(false);
     }, 200);
@@ -108,4 +102,3 @@ export class AppComponent {
     this.router.navigate(['/login']);
   }
 }
-

@@ -1,12 +1,3 @@
-$bg: #000;
-$surface: #0a0a0a;
-$border: rgba(255, 255, 255, 0.08);
-$text: #fff;
-$text-muted: #999;
-$accent: #52a8ff;
-$success: #62c073;
-$bearish: #e5534b;
-
 .settings-wrapper {
   max-width: 800px;
   margin: 0 auto;
@@ -17,25 +8,55 @@ $bearish: #e5534b;
 }
 
 .page-header {
-  h1 { font-size: 28px; font-weight: 600; color: $text; margin: 0; }
-  p { color: $text-muted; margin: 4px 0 0; font-size: 14px; }
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 24px;
+
+  h1 {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+    font-family: inherit;
+  }
+  p {
+    color: var(--text-secondary);
+    margin: 4px 0 0;
+    font-size: 14px;
+    font-family: inherit;
+  }
 }
 
 .loading-state {
-  text-align: center; padding: 60px 0; color: $text-muted;
+  text-align: center;
+  padding: 60px 0;
+  color: var(--text-secondary);
   .spinner {
-    width: 32px; height: 32px; margin: 0 auto 16px;
-    border: 2px solid $border; border-top-color: $accent;
-    border-radius: 50%; animation: spin 0.8s linear infinite;
+    width: 32px;
+    height: 32px;
+    margin: 0 auto 16px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
   }
 }
-@keyframes spin { to { transform: rotate(360deg); } }
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes gradientShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
 
 .settings-card {
-  background: $surface;
-  border: 1px solid $border;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
   padding: 24px;
+  box-shadow: var(--card-shadow);
 }
 
 .card-header {
@@ -43,7 +64,13 @@ $bearish: #e5534b;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 12px;
-  h2 { font-size: 18px; font-weight: 600; color: $text; margin: 0; }
+  h2 {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+    font-family: inherit;
+  }
 }
 
 .status-badge {
@@ -53,11 +80,24 @@ $bearish: #e5534b;
   border-radius: 20px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  &.connected { background: rgba($success, 0.15); color: $success; }
-  &.disconnected { background: rgba($text-muted, 0.15); color: $text-muted; }
+  font-family: inherit;
+  &.connected {
+    background: rgba(98, 192, 115, 0.15);
+    color: var(--success);
+  }
+  &.disconnected {
+    background: rgba(153, 153, 153, 0.15);
+    color: var(--text-secondary);
+  }
 }
 
-.card-desc { font-size: 14px; color: $text-muted; margin: 0 0 20px; line-height: 1.5; }
+.card-desc {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin: 0 0 20px;
+  line-height: 1.5;
+  font-family: inherit;
+}
 
 .action-btn {
   padding: 10px 24px;
@@ -66,17 +106,34 @@ $bearish: #e5534b;
   font-weight: 600;
   cursor: pointer;
   border: none;
-  transition: opacity 0.2s;
+  transition: opacity 0.2s, box-shadow 0.2s;
+  font-family: inherit;
+
   &:hover { opacity: 0.85; }
-  &.connect { background: $accent; color: #fff; }
-  &.disconnect { background: rgba($bearish, 0.15); color: $bearish; }
+
+  &.connect {
+    background: var(--gradient);
+    background-size: 200% 200%;
+    animation: gradientShift 3s ease infinite;
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(82, 168, 255, 0.3);
+
+    &:hover {
+      box-shadow: 0 6px 20px rgba(82, 168, 255, 0.45);
+    }
+  }
+
+  &.disconnect {
+    background: rgba(229, 83, 75, 0.15);
+    color: var(--error);
+  }
 }
 
 // Login form
 .login-form {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid $border;
+  border-top: 1px solid var(--border);
 }
 
 .form-field {
@@ -84,21 +141,25 @@ $bearish: #e5534b;
   label {
     display: block;
     font-size: 13px;
-    color: $text-muted;
+    color: var(--text-secondary);
     margin-bottom: 6px;
+    font-family: inherit;
   }
   input {
     width: 100%;
     padding: 10px 14px;
-    background: #111;
-    border: 1px solid $border;
+    background: var(--bg-alt);
+    border: 1px solid var(--border);
     border-radius: 8px;
-    color: $text;
+    color: var(--text-primary);
     font-size: 14px;
+    font-family: inherit;
     outline: none;
     box-sizing: border-box;
-    &:focus { border-color: $accent; }
-    &::placeholder { color: rgba($text-muted, 0.6); }
+    transition: border-color 0.2s;
+
+    &:focus { border-color: var(--accent); }
+    &::placeholder { color: var(--text-secondary); opacity: 0.6; }
     &:disabled { opacity: 0.5; }
   }
 }
@@ -111,9 +172,9 @@ $bearish: #e5534b;
 
 .action-btn.cancel {
   background: transparent;
-  color: $text-muted;
-  border: 1px solid $border;
-  &:hover { border-color: $text-muted; }
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  &:hover { border-color: var(--text-secondary); }
 }
 
 .action-btn:disabled {
@@ -122,50 +183,53 @@ $bearish: #e5534b;
 }
 
 .form-error {
-  background: rgba($bearish, 0.1);
-  color: $bearish;
+  background: rgba(229, 83, 75, 0.1);
+  color: var(--error);
   padding: 10px 14px;
   border-radius: 8px;
   font-size: 13px;
   margin-bottom: 16px;
+  font-family: inherit;
 }
 
 .form-note {
   font-size: 11px;
-  color: $text-muted;
+  color: var(--text-secondary);
   margin: 16px 0 0;
   font-style: italic;
+  font-family: inherit;
 }
 
 .mfa-message {
   font-size: 14px;
-  color: $accent;
+  color: var(--accent);
   margin: 0 0 16px;
+  font-family: inherit;
 }
 
 .success-msg {
-  background: rgba($success, 0.1);
-  color: $success;
+  background: rgba(98, 192, 115, 0.1);
+  color: var(--success);
   padding: 12px 16px;
   border-radius: 8px;
   font-size: 14px;
   font-weight: 500;
+  font-family: inherit;
 }
 
 .dev-card {
-  border-color: rgba($accent, 0.3);
+  border-color: rgba(82, 168, 255, 0.3);
 }
 
 .dev-command {
-  background: #111;
-  border: 1px solid $border;
+  background: var(--bg-alt);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 12px 16px;
   margin: 12px 0;
   code {
-    font-family: 'Geist Mono', 'SF Mono', monospace;
     font-size: 14px;
-    color: $accent;
+    color: var(--accent);
   }
 }
 
@@ -178,13 +242,21 @@ $bearish: #e5534b;
 .waiting-state {
   text-align: center;
   padding: 20px 0;
-  color: $text-muted;
+  color: var(--text-secondary);
   .spinner {
-    width: 24px; height: 24px; margin: 0 auto 12px;
-    border: 2px solid $border; border-top-color: $accent;
-    border-radius: 50%; animation: spin 0.8s linear infinite;
+    width: 24px;
+    height: 24px;
+    margin: 0 auto 12px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
   }
-  p { margin: 0 0 4px; font-size: 14px; }
+  p {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-family: inherit;
+  }
 }
 
 .dev-connected {
@@ -195,8 +267,9 @@ $bearish: #e5534b;
 
 .connected-msg {
   font-size: 14px;
-  color: $success;
+  color: var(--success);
   margin: 0;
+  font-family: inherit;
 }
 
 @media (max-width: 768px) {

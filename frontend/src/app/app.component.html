@@ -1,6 +1,13 @@
 <div class="app-shell" [class.landing]="isLandingPage()">
-  <header class="app-header" *ngIf="!isLandingPage()">
-    <a class="logo" [routerLink]="isAuthenticated() ? '/home' : '/'" (click)="closeMobileMenu()">STOCKR</a>
+  <!-- Utility bar -->
+  <div class="utility-bar" *ngIf="!isLandingPage()">
+    <span>Powering real-time sentiment intelligence</span>
+    <span>Built by <a href="https://galaxylabs.net" target="_blank" rel="noopener">GalaxyLabs</a></span>
+  </div>
+
+  <!-- Main nav -->
+  <header class="main-nav" *ngIf="!isLandingPage()">
+    <a class="nav-logo" [routerLink]="isAuthenticated() ? '/home' : '/'" (click)="closeMobileMenu()">STOCKR</a>
 
     <!-- Desktop nav -->
     <nav class="nav-links desktop-nav">
@@ -10,24 +17,20 @@
         routerLinkActive="active"
         >{{ link.label }}</a
       >
+    </nav>
 
+    <div class="nav-right desktop-nav">
       <!-- Search Box -->
       <div class="search-container" *ngIf="isAuthenticated()">
         <input
           type="text"
-          class="search-input"
+          class="nav-search"
           placeholder="Search stocks..."
           [value]="searchQuery()"
           (input)="onSearchInput($any($event.target).value)"
           (focus)="onSearchClick()"
           (blur)="onSearchBlur()"
         />
-        <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="8"></circle>
-          <path d="m21 21-4.35-4.35"></path>
-        </svg>
-
-        <!-- Search Dropdown -->
         <div class="search-dropdown" [ngClass]="{ 'open': isSearchOpen() }" *ngIf="isSearchOpen() && searchResults().length > 0">
           <div
             class="search-item"
@@ -39,8 +42,8 @@
         </div>
       </div>
 
-      <button *ngIf="isAuthenticated()" class="logout-btn" (click)="logout()">Logout</button>
-    </nav>
+      <button *ngIf="isAuthenticated()" class="btn-logout" (click)="logout()">Logout</button>
+    </div>
 
     <!-- Mobile hamburger -->
     <button class="hamburger" (click)="toggleMobileMenu()" [class.open]="mobileMenuOpen()" aria-label="Toggle menu">
@@ -55,17 +58,13 @@
       <div class="search-container mobile-search" *ngIf="isAuthenticated()">
         <input
           type="text"
-          class="search-input"
+          class="nav-search"
           placeholder="Search stocks..."
           [value]="searchQuery()"
           (input)="onSearchInput($any($event.target).value)"
           (focus)="onSearchClick()"
           (blur)="onSearchBlur()"
         />
-        <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="8"></circle>
-          <path d="m21 21-4.35-4.35"></path>
-        </svg>
         <div class="search-dropdown" [ngClass]="{ 'open': isSearchOpen() }" *ngIf="isSearchOpen() && searchResults().length > 0">
           <div class="search-item" *ngFor="let stock of searchResults()" (click)="selectStock(stock); closeMobileMenu()">
             {{ stock }}
@@ -81,14 +80,45 @@
         class="mobile-link"
         >{{ link.label }}</a
       >
-      <button *ngIf="isAuthenticated()" class="logout-btn" (click)="logout()">Logout</button>
+
+      <button *ngIf="isAuthenticated()" class="btn-logout" (click)="logout()">Logout</button>
     </nav>
   </div>
 
   <main class="app-content">
     <router-outlet />
   </main>
-  <footer class="app-footer" *ngIf="!isLandingPage()">Powering real-time sentiment intelligence</footer>
+
+  <!-- Footer -->
+  <footer class="app-footer" *ngIf="!isLandingPage()">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <h4>STOCKR</h4>
+        <a routerLink="/home">Dashboard</a>
+        <a routerLink="/analytics">Analytics</a>
+        <a routerLink="/news">News</a>
+      </div>
+      <div class="footer-col">
+        <h4>Features</h4>
+        <a routerLink="/trading">Trading</a>
+        <a routerLink="/portfolio">Portfolio</a>
+        <a routerLink="/learn">Learn</a>
+      </div>
+      <div class="footer-col">
+        <h4>Resources</h4>
+        <a routerLink="/settings">Settings</a>
+        <a href="https://galaxylabs.net" target="_blank" rel="noopener">GalaxyLabs</a>
+      </div>
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <a href="#">Privacy Policy</a>
+        <a href="#">Terms of Service</a>
+        <a href="#">Disclaimer</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>Built by <a href="https://galaxylabs.net" target="_blank" rel="noopener">GalaxyLabs</a></span>
+      <span>&copy; 2026 STOCKR. All rights reserved.</span>
+    </div>
+  </footer>
 </div>
-
-

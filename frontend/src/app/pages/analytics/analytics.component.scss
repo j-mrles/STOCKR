@@ -1,48 +1,84 @@
-$bg: #000;
-$surface: #0a0a0a;
-$border: rgba(255, 255, 255, 0.08);
-$text: #fff;
-$text-muted: #999;
-$accent: #52a8ff;
-$success: #62c073;
-$bearish: #e5534b;
-
 .analytics-wrapper {
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 40px 24px;
   display: flex;
   flex-direction: column;
   gap: 32px;
+  font-family: 'Inter', sans-serif;
 }
 
 .page-header {
-  h1 { font-size: 28px; font-weight: 600; color: $text; margin: 0; }
-  p { color: $text-muted; margin: 4px 0 0; font-size: 14px; }
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+
+  h1 {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+    font-family: inherit;
+  }
+
+  p {
+    color: var(--text-secondary);
+    margin: 4px 0 0;
+    font-size: 14px;
+  }
 }
 
 .loading-state {
-  text-align: center; padding: 60px 0; color: $text-muted;
+  text-align: center;
+  padding: 60px 0;
+  color: var(--text-secondary);
+
   .spinner {
-    width: 32px; height: 32px; margin: 0 auto 16px;
-    border: 2px solid $border; border-top-color: $accent;
-    border-radius: 50%; animation: spin 0.8s linear infinite;
+    width: 32px;
+    height: 32px;
+    margin: 0 auto 16px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
   }
 }
-@keyframes spin { to { transform: rotate(360deg); } }
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes gradientFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
 
 .allocation-section, .trades-section {
-  h2 { font-size: 18px; font-weight: 600; color: $text; margin: 0 0 16px; }
+  h2 {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text-secondary);
+    margin: 0 0 16px;
+    font-family: inherit;
+  }
 }
 
 .allocation-list {
-  background: $surface;
-  border: 1px solid $border;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
+  box-shadow: var(--card-shadow);
   padding: 16px 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  transition: box-shadow 0.2s ease;
+
+  &:hover {
+    box-shadow: var(--card-shadow-hover);
+  }
 }
 
 .alloc-row {
@@ -57,29 +93,53 @@ $bearish: #e5534b;
   flex-direction: column;
   gap: 2px;
 }
-.alloc-symbol { font-weight: 600; font-size: 14px; color: $text; }
-.alloc-value { font-size: 12px; color: $text-muted; }
+
+.alloc-symbol {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-primary);
+  font-family: inherit;
+}
+
+.alloc-value {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
 
 .alloc-bar-track {
   height: 8px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--bg-alt);
   border-radius: 4px;
   overflow: hidden;
 }
+
 .alloc-bar-fill {
   height: 100%;
-  background: $accent;
+  background: linear-gradient(90deg, #0ea5e9, #059669, #0ea5e9);
+  background-size: 200% 100%;
+  animation: gradientFlow 3s ease infinite;
   border-radius: 4px;
   transition: width 0.3s ease;
 }
 
-.alloc-pct { text-align: right; font-size: 13px; color: $text-muted; }
+.alloc-pct {
+  text-align: right;
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-family: inherit;
+}
 
 .trades-table {
-  background: $surface;
-  border: 1px solid $border;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
+  box-shadow: var(--card-shadow);
   overflow: hidden;
+  transition: box-shadow 0.2s ease;
+
+  &:hover {
+    box-shadow: var(--card-shadow-hover);
+  }
 }
 
 .table-head {
@@ -87,10 +147,11 @@ $bearish: #e5534b;
   grid-template-columns: 1.2fr 1fr 0.7fr repeat(3, 1fr);
   padding: 12px 20px;
   font-size: 12px;
-  color: $text-muted;
+  color: var(--text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  border-bottom: 1px solid $border;
+  background: var(--table-header-bg);
+  border-bottom: 1px solid var(--border);
 }
 
 .table-row {
@@ -98,20 +159,21 @@ $bearish: #e5534b;
   grid-template-columns: 1.2fr 1fr 0.7fr repeat(3, 1fr);
   padding: 14px 20px;
   font-size: 14px;
-  color: $text;
-  border-bottom: 1px solid $border;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border);
+
   &:last-child { border-bottom: none; }
-  &:hover { background: rgba(255, 255, 255, 0.02); }
+  &:hover { background: var(--hover-bg); }
 }
 
 .col-symbol { font-weight: 600; }
 .col-num { text-align: right; }
 .col-side { text-align: center; font-weight: 600; font-size: 12px; }
-.col-date { font-size: 13px; color: $text-muted; }
-.buy { color: $success; }
-.sell { color: $bearish; }
-.mono { font-family: 'Geist Mono', 'SF Mono', monospace; }
-.empty-state { color: $text-muted; text-align: center; padding: 40px; }
+.col-date { font-size: 13px; color: var(--text-secondary); }
+.buy { color: var(--success); }
+.sell { color: var(--error); }
+.mono { font-family: inherit; }
+.empty-state { color: var(--text-secondary); text-align: center; padding: 40px; }
 
 @media (max-width: 768px) {
   .analytics-wrapper {

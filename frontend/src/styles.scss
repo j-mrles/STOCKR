@@ -1,13 +1,46 @@
+// ── Theme Tokens ──
 :root {
-  --color-background: #000;
-  --color-surface: #0a0a0a;
-  --color-text-primary: #fff;
-  --color-text-muted: #999;
-  --color-accent: #52a8ff;
-  --color-ring: rgba(255, 255, 255, 0.145);
-  --font-family-base: 'Inter', 'Segoe UI', Roboto, sans-serif;
+  --bg: #ffffff;
+  --bg-alt: #f2f3f3;
+  --surface: #ffffff;
+  --text-primary: #16191f;
+  --text-secondary: #545b64;
+  --border: #d5dbdb;
+  --nav-bg: #232f3e;
+  --nav-bg-top: #1a1a2e;
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --card-shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.12);
+  --gradient: linear-gradient(135deg, #0ea5e9, #059669);
+  --gradient-flow: linear-gradient(90deg, #0ea5e9, #059669, #0ea5e9);
+  --gradient-subtle: linear-gradient(135deg, rgba(14, 165, 233, 0.08), rgba(5, 150, 105, 0.08));
+  --accent: #0ea5e9;
+  --accent-green: #059669;
+  --success: #1a8a42;
+  --error: #d13212;
+  --table-header-bg: #f2f3f3;
+  --hover-bg: #f2f3f3;
+  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
+// ── Gradient Animations ──
+@keyframes gradientFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes gradientShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes dotPulse {
+  0%, 100% { box-shadow: 0 0 6px rgba(5, 150, 105, 0.5); }
+  50% { box-shadow: 0 0 14px rgba(14, 165, 233, 0.7); }
+}
+
+// ── Reset ──
 * {
   box-sizing: border-box;
 }
@@ -15,9 +48,12 @@
 body {
   margin: 0;
   min-height: 100vh;
-  font-family: var(--font-family-base);
-  background: var(--color-background);
-  color: var(--color-text-primary);
+  font-family: var(--font-family);
+  background: var(--bg);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.5;
 }
 
 a {
@@ -26,47 +62,145 @@ a {
 
 button,
 input,
-textarea {
+textarea,
+select {
   font-family: inherit;
 }
 
 ::-webkit-scrollbar {
-  width: 0;
-  display: none;
+  width: 6px;
 }
 
-// Mobile optimizations
-@media (max-width: 768px) {
-  ::-webkit-scrollbar {
-    width: 0;
-    display: none;
-  }
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
 
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
+}
+
+// ── Mobile ──
+@media (max-width: 768px) {
   body {
     -webkit-text-size-adjust: 100%;
     -webkit-overflow-scrolling: touch;
   }
 }
 
-// Touch-friendly tap highlights
-* {
-  -webkit-tap-highlight-color: rgba(82, 168, 255, 0.2);
-}
-
-// Improve button touch targets
+// ── Touch targets ──
 button,
 a,
 input[type="button"],
 input[type="submit"] {
-  // Minimum touch target size (44x44px recommended by Apple/Google)
   min-height: 44px;
   min-width: 44px;
-  
+
   @media (max-width: 768px) {
-    // Larger touch targets on mobile
     min-height: 48px;
-    padding: 0.75rem 1rem;
   }
 }
 
+// ── Shared UI Classes ──
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--gradient);
+  background-size: 200% 200%;
+  animation: gradientShift 4s ease infinite;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 28px;
+  font-size: 16px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(14, 165, 233, 0.3);
+  min-height: auto;
+  min-width: auto;
 
+  &:hover {
+    opacity: 0.92;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.35);
+  }
+}
+
+.btn-primary--sm {
+  padding: 8px 20px;
+  font-size: 14px;
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 8px;
+  padding: 12px 28px;
+  font-size: 16px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+  min-height: auto;
+  min-width: auto;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.5);
+  }
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+  min-height: auto;
+  min-width: auto;
+
+  &:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+.gradient-text {
+  background: var(--gradient-flow);
+  background-size: 200% 100%;
+  animation: gradientFlow 3s ease infinite;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: var(--card-shadow);
+  transition: all 0.2s;
+
+  &:hover {
+    box-shadow: var(--card-shadow-hover);
+  }
+}

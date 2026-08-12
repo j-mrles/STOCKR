@@ -1,28 +1,39 @@
-$bg: #000;
-$surface: #0a0a0a;
-$border: rgba(255, 255, 255, 0.08);
-$text: #fff;
-$text-muted: #999;
-$accent: #52a8ff;
-
 .learn-wrapper {
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 40px 24px;
+  padding: 40px 56px;
   display: flex;
   flex-direction: column;
   gap: 40px;
 }
 
 .page-header {
-  h1 { font-size: 28px; font-weight: 600; color: $text; margin: 0; }
-  p { color: $text-muted; margin: 4px 0 0; font-size: 14px; }
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+
+  h1 {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+  }
+
+  p {
+    color: var(--text-secondary);
+    margin: 4px 0 0;
+    font-size: 14px;
+  }
 }
 
 .learn-section {
   h2 {
-    font-size: 20px; font-weight: 600; color: $text; margin: 0 0 20px;
-    padding-bottom: 12px; border-bottom: 1px solid $border;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin: 0 0 20px;
+    padding-bottom: 12px;
   }
 }
 
@@ -33,15 +44,30 @@ $accent: #52a8ff;
 }
 
 .learn-card {
-  background: $surface;
-  border: 1px solid $border;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
   padding: 24px;
-  h3 {
-    font-size: 16px; font-weight: 600; color: $accent; margin: 0 0 10px;
+  box-shadow: var(--card-shadow);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--card-shadow-hover);
   }
+
+  h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--accent);
+    margin: 0 0 10px;
+  }
+
   p {
-    font-size: 14px; color: $text-muted; margin: 0; line-height: 1.6;
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin: 0;
+    line-height: 1.6;
   }
 }
 
@@ -51,11 +77,17 @@ $accent: #52a8ff;
     gap: 32px;
   }
 
-  .page-header h1 { font-size: 24px; }
+  .page-header h1 {
+    font-size: 24px;
+  }
 
-  .cards-grid { grid-template-columns: 1fr; }
+  .cards-grid {
+    grid-template-columns: 1fr;
+  }
 
-  .learn-card { padding: 20px; }
+  .learn-card {
+    padding: 20px;
+  }
 }
 
 @media (max-width: 480px) {
@@ -64,11 +96,19 @@ $accent: #52a8ff;
     gap: 24px;
   }
 
-  .page-header h1 { font-size: 22px; }
+  .page-header h1 {
+    font-size: 22px;
+  }
 
   .learn-card {
     padding: 16px;
-    h3 { font-size: 15px; }
-    p { font-size: 13px; }
+
+    h3 {
+      font-size: 15px;
+    }
+
+    p {
+      font-size: 13px;
+    }
   }
 }

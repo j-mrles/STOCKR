@@ -1,51 +1,51 @@
-<section class="dashboard">
-  <header class="dash-header">
+<div class="page-wrap">
+  <div class="page-header">
     <div>
       <h1>Dashboard</h1>
-      <p class="dash-sub">Real-time watchlist and sentiment overview</p>
+      <p>Real-time watchlist and sentiment overview</p>
     </div>
-    <button class="btn-square" (click)="openConfigureModal()">
+    <button class="btn-primary btn-primary--sm" (click)="openConfigureModal()">
       Configure Watchlist
-      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-        <path d="M6 1V11M1 6H11" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
-      </svg>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
     </button>
-  </header>
+  </div>
 
   <!-- Account Overview -->
-  <div class="account-strip" *ngIf="accountData() as acct">
+  <div class="account-grid" *ngIf="accountData() as acct">
     <div class="acct-card">
       <span class="acct-label">Portfolio Value</span>
-      <span class="acct-value mono">{{ formatCurrency(acct.totalValue) }}</span>
+      <span class="acct-value">{{ formatCurrency(acct.totalValue) }}</span>
     </div>
     <div class="acct-card">
       <span class="acct-label">Buying Power</span>
-      <span class="acct-value mono">{{ formatCurrency(acct.buyingPower) }}</span>
+      <span class="acct-value">{{ formatCurrency(acct.buyingPower) }}</span>
     </div>
     <div class="acct-card">
       <span class="acct-label">Today</span>
-      <span class="acct-value mono" [class.positive]="acct.dayChange >= 0" [class.negative]="acct.dayChange < 0">
+      <span class="acct-value" [class.positive]="acct.dayChange >= 0" [class.negative]="acct.dayChange < 0">
         {{ formatCurrency(acct.dayChange) }} ({{ formatPercent(acct.dayChangePercent) }})
       </span>
     </div>
   </div>
 
-  <section class="metrics-strip">
+  <!-- Highlight Metrics -->
+  <div class="metrics-strip">
     <div class="metric" *ngFor="let stat of highlightStats">
-      <span class="metric-val">{{ stat.value }}</span>
+      <span class="metric-val gradient-text">{{ stat.value }}</span>
       <span class="metric-label">{{ stat.label }}</span>
       <span class="metric-meta">{{ stat.meta }}</span>
     </div>
-  </section>
+  </div>
 
-  <section class="watchlist">
-    <div class="watchlist-header">
+  <!-- Watchlist -->
+  <div class="table-section">
+    <div class="table-header">
       <h2>Watchlist</h2>
-      <span class="watchlist-count">{{ trendSnapshots().length }} stocks</span>
+      <span class="table-count">{{ trendSnapshots().length }} stocks</span>
     </div>
 
-    <div class="watchlist-table">
-      <div class="table-head">
+    <div class="table-card">
+      <div class="tbl-head">
         <span>Symbol</span>
         <span>Price</span>
         <span>Change</span>
@@ -53,53 +53,49 @@
         <span>Score</span>
       </div>
 
-      <div class="table-row" *ngFor="let stock of trendSnapshots()">
+      <div class="tbl-row" *ngFor="let stock of trendSnapshots()">
         <div class="cell-symbol">
           <span class="ticker">{{ stock.symbol }}</span>
           <span class="company">{{ stock.company }}</span>
         </div>
 
         <div class="cell-price">
-          <span class="mono" *ngIf="stock.currentPrice">${{ stock.currentPrice | number: '1.2-2' }}</span>
-          <span class="mono faded" *ngIf="!stock.currentPrice">--</span>
+          <span *ngIf="stock.currentPrice">${{ stock.currentPrice | number: '1.2-2' }}</span>
+          <span class="faded" *ngIf="!stock.currentPrice">--</span>
         </div>
 
         <div class="cell-change"
           [class.up]="stock.priceChangePercent !== undefined ? stock.priceChangePercent >= 0 : stock.change24h >= 0"
           [class.down]="stock.priceChangePercent !== undefined ? stock.priceChangePercent < 0 : stock.change24h < 0">
-          <span class="mono" *ngIf="stock.priceChangePercent !== undefined">
+          <span *ngIf="stock.priceChangePercent !== undefined">
             {{ stock.priceChangePercent >= 0 ? '+' : '' }}{{ stock.priceChangePercent | number: '1.2-2' }}%
           </span>
-          <span class="mono" *ngIf="stock.priceChangePercent === undefined">
+          <span *ngIf="stock.priceChangePercent === undefined">
             {{ stock.change24h >= 0 ? '+' : '' }}{{ stock.change24h | number: '1.1-1' }}%
           </span>
         </div>
 
         <div class="cell-sentiment">
-          <span class="s-chip" [attr.data-sentiment]="stock.sentiment">
+          <span class="sentiment-chip" [attr.data-sentiment]="stock.sentiment">
             <span class="s-dot"></span>
             {{ stock.sentiment }}
           </span>
         </div>
 
         <div class="cell-score">
-          <div class="score-bar-track">
-            <div class="score-bar-fill" [style.width.%]="stock.score * 100"
-              [class.high]="stock.score >= 0.65"
-              [class.mid]="stock.score >= 0.4 && stock.score < 0.65"
-              [class.low]="stock.score < 0.4">
-            </div>
+          <div class="score-track">
+            <div class="score-fill" [style.width.%]="stock.score * 100"></div>
           </div>
-          <span class="mono score-num">{{ stock.score | number: '1.2-2' }}</span>
+          <span class="score-num">{{ stock.score | number: '1.2-2' }}</span>
         </div>
       </div>
     </div>
-  </section>
-</section>
+  </div>
+</div>
 
 <!-- Configure Watchlist Modal -->
 <div class="modal-overlay" *ngIf="isModalOpen()" (click)="closeModal()">
-  <div class="modal-content" (click)="$event.stopPropagation()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
     <div class="modal-head">
       <h2>Configure Watchlist</h2>
       <button class="modal-close" (click)="closeModal()">&times;</button>
@@ -108,9 +104,9 @@
     <div class="modal-body">
       <div class="modal-section">
         <h3>Current Watchlist ({{ trendSnapshots().length }})</h3>
-        <div class="wl-items">
+        <div class="wl-list">
           <div class="wl-item" *ngFor="let stock of trendSnapshots()">
-            <span class="mono wl-sym">{{ stock.symbol }}</span>
+            <span class="wl-sym">{{ stock.symbol }}</span>
             <span class="wl-company">{{ stock.company }}</span>
             <button class="btn-remove" (click)="removeFromWatchlist(stock.symbol)">Remove</button>
           </div>
@@ -119,18 +115,16 @@
 
       <div class="modal-section">
         <h3>Add Stock</h3>
-        <div class="search-wrap">
-          <input
-            type="text"
-            class="search-input"
-            placeholder="Search stocks..."
-            [value]="modalSearchQuery()"
-            (input)="onModalSearchInput($any($event.target).value)"
-          />
-          <div class="search-results" *ngIf="modalSearchResults().length > 0">
-            <div class="search-hit" *ngFor="let symbol of modalSearchResults()" (click)="addStockToWatchlist(symbol)">
-              <span class="mono">{{ symbol }}</span>
-            </div>
+        <input
+          type="text"
+          class="search-input"
+          placeholder="Search stocks..."
+          [value]="modalSearchQuery()"
+          (input)="onModalSearchInput($any($event.target).value)"
+        />
+        <div class="search-results" *ngIf="modalSearchResults().length > 0">
+          <div class="search-hit" *ngFor="let symbol of modalSearchResults()" (click)="addStockToWatchlist(symbol)">
+            {{ symbol }}
           </div>
         </div>
       </div>
