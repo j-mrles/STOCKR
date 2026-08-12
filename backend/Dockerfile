@@ -10,6 +10,7 @@ COPY ["src/Stockr.Api/Stockr.Api.csproj", "src/Stockr.Api/"]
 COPY ["src/Stockr.Application/Stockr.Application.csproj", "src/Stockr.Application/"]
 COPY ["src/Stockr.Domain/Stockr.Domain.csproj", "src/Stockr.Domain/"]
 COPY ["src/Stockr.Infrastructure/Stockr.Infrastructure.csproj", "src/Stockr.Infrastructure/"]
+COPY ["tests/Stockr.Tests/Stockr.Tests.csproj", "tests/Stockr.Tests/"]
 
 # Restore dependencies
 RUN dotnet restore "Stockr.sln"
