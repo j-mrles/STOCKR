@@ -1,5 +1,9 @@
+using System.Text;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
-using Stockr.Infrastructure.Robinhood;
+using Microsoft.EntityFrameworkCore;
+using Stockr.Domain.Robinhood;
+using Stockr.Infrastructure.Data;
 
 namespace Stockr.Api.Controllers;
 
@@ -7,64 +11,139 @@ namespace Stockr.Api.Controllers;
 [Route("api/robinhood/auth")]
 public class RobinhoodAuthController : ControllerBase
 {
-    private readonly RobinhoodDirectApiClient _directClient;
+    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly StockrDbContext _dbContext;
+    private readonly string _authServiceUrl;
 
-    public RobinhoodAuthController(RobinhoodDirectApiClient directClient)
+    public RobinhoodAuthController(IHttpClientFactory httpClientFactory, StockrDbContext dbContext, IConfiguration configuration)
     {
-        _directClient = directClient ?? throw new ArgumentNullException(nameof(directClient));
+        _httpClientFactory = httpClientFactory;
+        _dbContext = dbContext;
+        _authServiceUrl = configuration["RobinhoodAuthService:Url"]
+            ?? Environment.GetEnvironmentVariable("ROBINHOOD_AUTH_SERVICE_URL")
+            ?? "http://localhost:8000";
     }
 
-    /// <summary>
-    /// Login with Robinhood username and password.
-    /// Returns success or MFA challenge requiring a code.
-    /// </summary>
     [HttpPost("login")]
     public async Task<ActionResult> Login([FromBody] RobinhoodLoginRequest request, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(request.Username) || string.IsNullOrWhiteSpace(request.Password))
             return BadRequest(new { error = "Username and password are required." });
 
-        var result = await _directClient.LoginAsync(request.Username, request.Password, ct);
-
-        return Ok(new
+        try
         {
-            success = result.Success,
-            challengeType = result.ChallengeType,
-            mfaType = result.MfaType,
-            message = result.Message
-        });
+            var client = _httpClientFactory.CreateClient();
+            var payload = new { username = request.Username, password = request.Password, mfa_code = (string?)null };
+            var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+            var response = await client.PostAsync($"{_authServiceUrl}/auth/login", content, ct);
+            var json = await response.Content.ReadAsStringAsync(ct);
+            var result = JsonSerializer.Deserialize<JsonElement>(json);
+
+            var success = result.TryGetProperty("success", out var s) && s.GetBoolean();
+
+            if (success)
+            {
+                var accessToken = result.TryGetProperty("access_token", out var at) ? at.GetString() ?? "" : "";
+                var refreshToken = result.TryGetProperty("refresh_token", out var rt) ? rt.GetString() ?? "" : "";
+                var expiresIn = result.TryGetProperty("expires_in", out var ei) ? ei.GetInt32() : 86400;
+
+                await StoreTokenAsync(accessToken, refreshToken, expiresIn, ct);
+            }
+
+            return Ok(new
+            {
+                success,
+                mfaRequired = result.TryGetProperty("mfa_required", out var mfa) && mfa.GetBoolean(),
+                mfaType = result.TryGetProperty("mfa_type", out var mt) ? mt.GetString() : null,
+                message = result.TryGetProperty("message", out var msg) ? msg.GetString() : null
+            });
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Auth service error: {ex.Message}");
+            return Ok(new { success = false, message = "Auth service unavailable. Make sure the auth service is running." });
+        }
     }
 
-    /// <summary>
-    /// Submit MFA code to complete login.
-    /// </summary>
     [HttpPost("mfa")]
     public async Task<ActionResult> SubmitMfa([FromBody] RobinhoodMfaRequest request, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(request.Username) || string.IsNullOrWhiteSpace(request.Password) || string.IsNullOrWhiteSpace(request.MfaCode))
             return BadRequest(new { error = "Username, password, and MFA code are required." });
 
-        var result = await _directClient.SubmitMfaAsync(request.Username, request.Password, request.MfaCode, ct);
-
-        return Ok(new
+        try
         {
-            success = result.Success,
-            message = result.Message
-        });
+            var client = _httpClientFactory.CreateClient();
+            var payload = new { username = request.Username, password = request.Password, mfa_code = request.MfaCode };
+            var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+            var response = await client.PostAsync($"{_authServiceUrl}/auth/login", content, ct);
+            var json = await response.Content.ReadAsStringAsync(ct);
+            var result = JsonSerializer.Deserialize<JsonElement>(json);
+
+            var success = result.TryGetProperty("success", out var s) && s.GetBoolean();
+
+            if (success)
+            {
+                var accessToken = result.TryGetProperty("access_token", out var at) ? at.GetString() ?? "" : "";
+                var refreshToken = result.TryGetProperty("refresh_token", out var rt) ? rt.GetString() ?? "" : "";
+                var expiresIn = result.TryGetProperty("expires_in", out var ei) ? ei.GetInt32() : 86400;
+
+                await StoreTokenAsync(accessToken, refreshToken, expiresIn, ct);
+            }
+
+            return Ok(new
+            {
+                success,
+                message = result.TryGetProperty("message", out var msg) ? msg.GetString() : null
+            });
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Auth service MFA error: {ex.Message}");
+            return Ok(new { success = false, message = "Auth service unavailable." });
+        }
     }
 
     [HttpGet("status")]
     public async Task<ActionResult> Status(CancellationToken ct)
     {
-        var connected = await _directClient.IsConnectedAsync(ct);
+        var connected = await _dbContext.RobinhoodTokens
+            .AnyAsync(t => t.UserId == "default" && t.ExpiresAt > DateTime.UtcNow, ct);
         return Ok(new { connected });
     }
 
     [HttpDelete("disconnect")]
     public async Task<ActionResult> Disconnect(CancellationToken ct)
     {
-        await _directClient.DisconnectAsync(ct);
+        var tokens = await _dbContext.RobinhoodTokens.Where(t => t.UserId == "default").ToListAsync(ct);
+        _dbContext.RobinhoodTokens.RemoveRange(tokens);
+        await _dbContext.SaveChangesAsync(ct);
         return NoContent();
+    }
+
+    private async Task StoreTokenAsync(string accessToken, string refreshToken, int expiresIn, CancellationToken ct)
+    {
+        var existing = await _dbContext.RobinhoodTokens.FirstOrDefaultAsync(t => t.UserId == "default", ct);
+        if (existing is not null)
+        {
+            existing.AccessToken = accessToken;
+            existing.RefreshToken = refreshToken;
+            existing.ExpiresAt = DateTime.UtcNow.AddSeconds(expiresIn);
+            existing.UpdatedAt = DateTime.UtcNow;
+        }
+        else
+        {
+            _dbContext.RobinhoodTokens.Add(new RobinhoodToken
+            {
+                UserId = "default",
+                AccessToken = accessToken,
+                RefreshToken = refreshToken,
+                ExpiresAt = DateTime.UtcNow.AddSeconds(expiresIn),
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            });
+        }
+        await _dbContext.SaveChangesAsync(ct);
     }
 
     public record RobinhoodLoginRequest(string Username, string Password);
