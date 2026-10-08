@@ -2,9 +2,11 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Logging;
 using Stockr.Api.Contracts.Auth;
 using Stockr.Application.Auth.Login;
+using Stockr.Application.Auth.Register;
 using Stockr.Application.Common.Cqrs;
 
 namespace Stockr.Api.Controllers;
@@ -62,6 +64,40 @@ public class AuthController : ControllerBase
             // Return a safe error message (details are in logs)
             return StatusCode(StatusCodes.Status500InternalServerError,
                 new LoginResponse(false, null, "Login service unavailable. Please try again."));
+        }
+    }
+
+    /// <summary>Registers a new user and returns a JWT token</summary>
+    [HttpPost("register")]
+    [EnableRateLimiting("login")]
+    [ProducesResponseType(typeof(RegisterResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RegisterResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RegisterResponse), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<RegisterResponse>> Register(
+        [FromBody] RegisterRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (request is null)
+            return BadRequest(new RegisterResponse(false, null, "Request payload is required."));
+
+        try
+        {
+            var command = new RegisterCommand(
+                request.Username, request.Email, request.Password);
+
+            var result = await _commandDispatcher
+                .DispatchAsync<RegisterCommand, RegisterResult>(command, cancellationToken);
+
+            if (!result.IsSuccess)
+                return Conflict(new RegisterResponse(false, null, result.Message));
+
+            return Ok(new RegisterResponse(true, result.Token, null));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unhandled error during registration.");
+            return StatusCode(StatusCodes.Status500InternalServerError,
+                new RegisterResponse(false, null, "Registration service unavailable. Please try again."));
         }
     }
 }

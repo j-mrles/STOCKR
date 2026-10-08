@@ -6,6 +6,7 @@ using Stockr.Application.Stocks.Abstractions;
 using Stockr.Infrastructure.Agent;
 using Stockr.Infrastructure.Auth;
 using Stockr.Infrastructure.Authentication;
+using Stockr.Infrastructure.Persistence;
 using Stockr.Infrastructure.Robinhood;
 using Stockr.Infrastructure.Stocks;
 
@@ -19,6 +20,7 @@ public static class DependencyInjection
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IUserCredentialValidator, DatabaseCredentialValidator>();
         services.AddScoped<IJwtTokenService, JwtTokenService>();
+        services.AddScoped<IUserRepository, UserRepository>();
 
         // Add HttpClient for stock price service and general HTTP calls
         services.AddHttpClient<IStockPriceService, FinnhubStockPriceService>();
