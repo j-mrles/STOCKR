@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Stockr.Domain.Agent;
 using Stockr.Domain.Robinhood;
 using Stockr.Domain.Users;
+using Stockr.Domain.Watchlist;
 
 namespace Stockr.Infrastructure.Data;
 
@@ -17,6 +18,7 @@ public class StockrDbContext : DbContext
     public DbSet<RobinhoodToken> RobinhoodTokens { get; set; }
     public DbSet<RobinhoodAuthState> RobinhoodAuthStates { get; set; }
     public DbSet<RobinhoodClientRegistration> RobinhoodClientRegistrations { get; set; }
+    public DbSet<WatchlistItem> WatchlistItems { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -74,6 +76,14 @@ public class StockrDbContext : DbContext
             entity.ToTable("TradingDailyLogs");
             entity.HasKey(e => e.Id);
             entity.HasIndex(e => new { e.UserId, e.Date }).IsUnique();
+        });
+
+        modelBuilder.Entity<WatchlistItem>(entity =>
+        {
+            entity.ToTable("WatchlistItems");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.UserId, e.Symbol }).IsUnique();
+            entity.Property(e => e.Symbol).IsRequired().HasMaxLength(10);
         });
     }
 }
