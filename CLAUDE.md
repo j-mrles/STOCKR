@@ -10,6 +10,12 @@
 
 - **Root `package.json`**: Only contains Playwright (for testing). It has NO `build` script. This is correct — the Angular app lives in `frontend/package.json`. Do not add a build script to the root package.json.
 
+## Robinhood Token Migration Note
+
+The `multi-user-auth-watchlist` branch changed `CurrentUserService` to return an integer user ID (e.g., `"1"`) instead of the username string (e.g., `"jmrles"`). `RobinhoodToken.UserId` is a `string` column, so existing tokens stored with the old username-based format are orphaned after this migration.
+
+**Action required after deploying this branch:** Any user with a previously connected Robinhood account must go to **Settings → reconnect Robinhood** to re-link their account under the new numeric UserId format. The API logs a warning at startup if legacy (non-numeric UserId) tokens are detected.
+
 ## Dev Sync: Robinhood via Claude Code
 
 When the user says "sync robinhood", "sync my robinhood", or "sync stockr":

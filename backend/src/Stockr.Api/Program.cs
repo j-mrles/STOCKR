@@ -85,6 +85,7 @@ builder.Services
     .AddAuthentication(Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
+        options.MapInboundClaims = true;
         options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
         {
             ValidateIssuer = true,
@@ -252,6 +253,26 @@ using (var scope = app.Services.CreateScope())
     {
         var logger = services.GetRequiredService<ILogger<Program>>();
         logger.LogError(ex, "An error occurred while seeding the database.");
+    }
+
+    // Warn about legacy Robinhood tokens stored with non-numeric UserId (old username-based format)
+    try
+    {
+        var context = services.GetRequiredService<StockrDbContext>();
+        var legacyTokenCount = await context.RobinhoodTokens
+            .CountAsync(t => !System.Text.RegularExpressions.Regex.IsMatch(t.UserId, @"^\d+$"));
+        if (legacyTokenCount > 0)
+        {
+            var logger = services.GetRequiredService<ILogger<Program>>();
+            logger.LogWarning(
+                "Found {Count} legacy Robinhood tokens with non-numeric UserId — users may need to re-link Robinhood in Settings.",
+                legacyTokenCount);
+        }
+    }
+    catch (Exception ex)
+    {
+        var logger = services.GetRequiredService<ILogger<Program>>();
+        logger.LogError(ex, "An error occurred while checking for legacy Robinhood tokens.");
     }
 }
 
