@@ -259,8 +259,10 @@ using (var scope = app.Services.CreateScope())
     try
     {
         var context = services.GetRequiredService<StockrDbContext>();
-        var legacyTokenCount = await context.RobinhoodTokens
-            .CountAsync(t => !System.Text.RegularExpressions.Regex.IsMatch(t.UserId, @"^\d+$"));
+        var allUserIds = await context.RobinhoodTokens
+            .Select(t => t.UserId)
+            .ToListAsync();
+        var legacyTokenCount = allUserIds.Count(id => !System.Text.RegularExpressions.Regex.IsMatch(id ?? "", @"^\d+$"));
         if (legacyTokenCount > 0)
         {
             var logger = services.GetRequiredService<ILogger<Program>>();
