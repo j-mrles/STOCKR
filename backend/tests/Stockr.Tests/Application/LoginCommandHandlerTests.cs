@@ -6,13 +6,13 @@ namespace Stockr.Tests.Application;
 
 public class LoginCommandHandlerTests
 {
-    private readonly Mock<IUserCredentialValidator> _validatorMock;
+    private readonly Mock<IUserCredentialValidator> _validatorMock = new();
+    private readonly Mock<IJwtTokenService> _jwtMock = new();
     private readonly LoginCommandHandler _handler;
 
     public LoginCommandHandlerTests()
     {
-        _validatorMock = new Mock<IUserCredentialValidator>();
-        _handler = new LoginCommandHandler(_validatorMock.Object);
+        _handler = new LoginCommandHandler(_validatorMock.Object, _jwtMock.Object);
     }
 
     [Fact]
@@ -20,12 +20,15 @@ public class LoginCommandHandlerTests
     {
         _validatorMock
             .Setup(v => v.ValidateAsync("jmrles", "123", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+            .ReturnsAsync(new UserValidationResult(1, "jmrles"));
+        _jwtMock
+            .Setup(j => j.Generate(1, "jmrles"))
+            .Returns("fake.jwt.token");
 
         var result = await _handler.HandleAsync(new LoginCommand("jmrles", "123"));
 
         Assert.True(result.IsAuthenticated);
-        Assert.NotNull(result.Token);
+        Assert.Equal("fake.jwt.token", result.Token);
         Assert.Null(result.Message);
     }
 
@@ -34,27 +37,13 @@ public class LoginCommandHandlerTests
     {
         _validatorMock
             .Setup(v => v.ValidateAsync("wrong", "bad", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
+            .ReturnsAsync((UserValidationResult?)null);
 
         var result = await _handler.HandleAsync(new LoginCommand("wrong", "bad"));
 
         Assert.False(result.IsAuthenticated);
         Assert.Null(result.Token);
         Assert.Equal("Invalid credentials.", result.Message);
-    }
-
-    [Fact]
-    public async Task HandleAsync_TokenIsBase64Encoded()
-    {
-        _validatorMock
-            .Setup(v => v.ValidateAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
-
-        var result = await _handler.HandleAsync(new LoginCommand("testuser", "pass"));
-
-        Assert.NotNull(result.Token);
-        var decoded = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(result.Token));
-        Assert.StartsWith("testuser:", decoded);
     }
 
     [Fact]
@@ -67,6 +56,14 @@ public class LoginCommandHandlerTests
     [Fact]
     public void Constructor_NullValidator_ThrowsArgumentNullException()
     {
-        Assert.Throws<ArgumentNullException>(() => new LoginCommandHandler(null!));
+        Assert.Throws<ArgumentNullException>(
+            () => new LoginCommandHandler(null!, _jwtMock.Object));
+    }
+
+    [Fact]
+    public void Constructor_NullJwtService_ThrowsArgumentNullException()
+    {
+        Assert.Throws<ArgumentNullException>(
+            () => new LoginCommandHandler(_validatorMock.Object, null!));
     }
 }

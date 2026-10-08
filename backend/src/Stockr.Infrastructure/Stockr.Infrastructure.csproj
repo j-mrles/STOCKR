@@ -16,6 +16,7 @@
     <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
     <PackageReference Include="Microsoft.SemanticKernel" Version="1.79.0" />
     <PackageReference Include="Microsoft.SemanticKernel.Connectors.Google" Version="1.79.0-alpha" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
   </ItemGroup>
 
   <ItemGroup>

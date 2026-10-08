@@ -1,4 +1,4 @@
-using System.Text;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Stockr.Application.Auth.Abstractions;
 
@@ -15,19 +15,8 @@ public class CurrentUserService : ICurrentUserService
 
     public string GetUserId()
     {
-        var authHeader = _httpContextAccessor.HttpContext?.Request.Headers.Authorization.FirstOrDefault();
-        if (string.IsNullOrEmpty(authHeader)) return "default";
-
-        var token = authHeader.Replace("Bearer ", "").Replace("bearer ", "");
-        try
-        {
-            var decoded = Encoding.UTF8.GetString(Convert.FromBase64String(token));
-            var parts = decoded.Split(':');
-            return parts.Length > 0 && !string.IsNullOrEmpty(parts[0]) ? parts[0] : "default";
-        }
-        catch
-        {
-            return "default";
-        }
+        var userId = _httpContextAccessor.HttpContext?.User
+            .FindFirstValue(ClaimTypes.NameIdentifier);
+        return userId ?? "0";
     }
 }

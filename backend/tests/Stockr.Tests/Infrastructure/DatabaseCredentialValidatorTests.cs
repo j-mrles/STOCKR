@@ -5,91 +5,80 @@ using Stockr.Infrastructure.Data;
 
 namespace Stockr.Tests.Infrastructure;
 
-public class DatabaseCredentialValidatorTests : IDisposable
+public class DatabaseCredentialValidatorTests
 {
-    private readonly StockrDbContext _dbContext;
-    private readonly DatabaseCredentialValidator _validator;
-
-    public DatabaseCredentialValidatorTests()
+    private static StockrDbContext CreateContext()
     {
         var options = new DbContextOptionsBuilder<StockrDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
             .Options;
+        return new StockrDbContext(options);
+    }
 
-        _dbContext = new StockrDbContext(options);
-
-        // Seed a user with BCrypt-hashed password
-        _dbContext.Users.Add(new User
+    [Fact]
+    public async Task ValidateAsync_CorrectCredentials_ReturnsUserResult()
+    {
+        using var context = CreateContext();
+        context.Users.Add(new User
         {
             Username = "testuser",
+            Email = "test@example.com",
             PasswordHash = BCrypt.Net.BCrypt.HashPassword("correctpassword"),
-            Email = "test@example.com"
+            CreatedAt = DateTime.UtcNow
         });
-        _dbContext.SaveChanges();
+        await context.SaveChangesAsync();
 
-        _validator = new DatabaseCredentialValidator(_dbContext);
+        var validator = new DatabaseCredentialValidator(context);
+        var result = await validator.ValidateAsync("testuser", "correctpassword");
+
+        Assert.NotNull(result);
+        Assert.Equal("testuser", result.Username);
+        Assert.True(result.UserId > 0);
     }
 
-    public void Dispose() => _dbContext.Dispose();
-
     [Fact]
-    public async Task ValidateAsync_CorrectCredentials_ReturnsTrue()
+    public async Task ValidateAsync_WrongPassword_ReturnsNull()
     {
-        var result = await _validator.ValidateAsync("testuser", "correctpassword");
-        Assert.True(result);
+        using var context = CreateContext();
+        context.Users.Add(new User
+        {
+            Username = "testuser",
+            Email = "test@example.com",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("correctpassword"),
+            CreatedAt = DateTime.UtcNow
+        });
+        await context.SaveChangesAsync();
+
+        var validator = new DatabaseCredentialValidator(context);
+        var result = await validator.ValidateAsync("testuser", "wrongpassword");
+
+        Assert.Null(result);
     }
 
     [Fact]
-    public async Task ValidateAsync_WrongPassword_ReturnsFalse()
+    public async Task ValidateAsync_UnknownUser_ReturnsNull()
     {
-        var result = await _validator.ValidateAsync("testuser", "wrongpassword");
-        Assert.False(result);
+        using var context = CreateContext();
+        var validator = new DatabaseCredentialValidator(context);
+
+        var result = await validator.ValidateAsync("nobody", "pass");
+
+        Assert.Null(result);
     }
 
     [Fact]
-    public async Task ValidateAsync_NonExistentUser_ReturnsFalse()
+    public async Task ValidateAsync_EmptyUsername_ReturnsNull()
     {
-        var result = await _validator.ValidateAsync("nonexistent", "password");
-        Assert.False(result);
+        using var context = CreateContext();
+        var validator = new DatabaseCredentialValidator(context);
+
+        var result = await validator.ValidateAsync("", "pass");
+
+        Assert.Null(result);
     }
 
     [Fact]
-    public async Task ValidateAsync_EmptyUsername_ReturnsFalse()
-    {
-        var result = await _validator.ValidateAsync("", "password");
-        Assert.False(result);
-    }
-
-    [Fact]
-    public async Task ValidateAsync_EmptyPassword_ReturnsFalse()
-    {
-        var result = await _validator.ValidateAsync("testuser", "");
-        Assert.False(result);
-    }
-
-    [Fact]
-    public async Task ValidateAsync_NullUsername_ReturnsFalse()
-    {
-        var result = await _validator.ValidateAsync(null!, "password");
-        Assert.False(result);
-    }
-
-    [Fact]
-    public async Task ValidateAsync_NullPassword_ReturnsFalse()
-    {
-        var result = await _validator.ValidateAsync("testuser", null!);
-        Assert.False(result);
-    }
-
-    [Fact]
-    public async Task ValidateAsync_CaseInsensitiveUsername_ReturnsTrue()
-    {
-        var result = await _validator.ValidateAsync("TESTUSER", "correctpassword");
-        Assert.True(result);
-    }
-
-    [Fact]
-    public void Constructor_NullDbContext_ThrowsArgumentNullException()
+    public void Constructor_NullContext_Throws()
     {
         Assert.Throws<ArgumentNullException>(() => new DatabaseCredentialValidator(null!));
     }

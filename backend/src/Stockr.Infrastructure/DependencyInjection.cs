@@ -18,6 +18,7 @@ public static class DependencyInjection
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IUserCredentialValidator, DatabaseCredentialValidator>();
+        services.AddScoped<IJwtTokenService, JwtTokenService>();
 
         // Add HttpClient for stock price service and general HTTP calls
         services.AddHttpClient<IStockPriceService, FinnhubStockPriceService>();
