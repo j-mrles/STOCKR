@@ -14,6 +14,18 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface RegisterRequest {
+  username: string;
+  email: string;
+  password: string;
+}
+
+export interface RegisterResponse {
+  isSuccess: boolean;
+  token: string | null;
+  message: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
@@ -32,6 +44,11 @@ export class AuthService {
   login(request: LoginRequest): Observable<LoginResponse> {
     const url = `${this.config.apiUrl}/api/auth/login`;
     return this.http.post<LoginResponse>(url, request);
+  }
+
+  register(request: RegisterRequest): Observable<RegisterResponse> {
+    const url = `${this.config.apiUrl}/api/auth/register`;
+    return this.http.post<RegisterResponse>(url, request);
   }
 
   getToken(): string | null {
