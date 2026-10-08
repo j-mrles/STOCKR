@@ -3,6 +3,7 @@ using Stockr.Application.Agent.Abstractions;
 using Stockr.Application.Auth.Abstractions;
 using Stockr.Application.Robinhood.Abstractions;
 using Stockr.Application.Stocks.Abstractions;
+using Stockr.Application.Watchlist.Abstractions;
 using Stockr.Infrastructure.Agent;
 using Stockr.Infrastructure.Auth;
 using Stockr.Infrastructure.Authentication;
@@ -32,6 +33,7 @@ public static class DependencyInjection
 
         services.AddScoped<ITradingGuardrails, TradingGuardrails>();
         services.AddScoped<ITradingAgentService, TradingAgentService>();
+        services.AddScoped<IWatchlistRepository, WatchlistRepository>();
 
         return services;
     }
