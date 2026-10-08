@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { interval, Subscription } from 'rxjs';
 import { StockService } from '../../core/stocks/stock.service';
+import { WatchlistService } from '../../core/watchlist/watchlist.service';
 import { RobinhoodService, RobinhoodPortfolio } from '../../core/robinhood/robinhood.service';
 
 interface TrendSnapshot {
@@ -24,21 +25,21 @@ interface TrendSnapshot {
 })
 export class HomeComponent implements OnInit, OnDestroy {
   private readonly stockService = inject(StockService);
+  private readonly watchlistService = inject(WatchlistService);
   private readonly robinhoodService = inject(RobinhoodService);
   readonly accountData = signal<RobinhoodPortfolio | null>(null);
   private refreshSubscription?: Subscription;
-  
+
   readonly isModalOpen = signal(false);
   readonly modalSearchQuery = signal('');
   readonly modalSearchResults = signal<string[]>([]);
-  
+
   readonly sentimentPalette: Record<TrendSnapshot['sentiment'], string> = {
     Bullish: 'var(--color-accent)',
     Neutral: '#bfbfbf',
     Bearish: '#ff6a8a'
   };
-  
-  // Available stocks for search
+
   private readonly availableStocks = [
     'AAPL', 'MSFT', 'GOOGL', 'AMZN', 'NVDA', 'TSLA', 'META', 'BRK.B', 'UNH', 'JNJ',
     'V', 'WMT', 'PG', 'JPM', 'MA', 'DIS', 'HD', 'PYPL', 'BAC', 'CMCSA',
@@ -52,42 +53,11 @@ export class HomeComponent implements OnInit, OnDestroy {
     { label: 'AI Confidence', value: '91%', meta: 'Weighted ensemble score' }
   ];
 
-  readonly trendSnapshots = signal<TrendSnapshot[]>([
-    {
-      symbol: 'NVDA',
-      company: 'NVIDIA Corp.',
-      sentiment: 'Bullish',
-      score: 0.82,
-      change24h: 4.5
-    },
-    {
-      symbol: 'TSLA',
-      company: 'Tesla Inc.',
-      sentiment: 'Neutral',
-      score: 0.51,
-      change24h: -1.2
-    },
-    {
-      symbol: 'AAPL',
-      company: 'Apple Inc.',
-      sentiment: 'Bullish',
-      score: 0.74,
-      change24h: 2.1
-    },
-    {
-      symbol: 'MSFT',
-      company: 'Microsoft Corp.',
-      sentiment: 'Bearish',
-      score: 0.38,
-      change24h: -3.4
-    }
-  ]);
+  readonly trendSnapshots = signal<TrendSnapshot[]>([]);
 
   ngOnInit(): void {
-    // Fetch real-time prices for all stocks in watchlist
-    this.loadStockPrices();
+    this.loadWatchlist();
 
-    // Refresh prices every 15 seconds
     this.refreshSubscription = interval(15000).subscribe(() => {
       this.loadStockPrices();
     });
@@ -102,9 +72,27 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.refreshSubscription?.unsubscribe();
   }
 
+  private loadWatchlist(): void {
+    this.watchlistService.getSymbols().subscribe({
+      next: (symbols) => {
+        const snapshots: TrendSnapshot[] = symbols.map(symbol => ({
+          symbol,
+          company: `${symbol} Inc.`,
+          sentiment: 'Neutral' as const,
+          score: 0.5,
+          change24h: 0
+        }));
+        this.trendSnapshots.set(snapshots);
+        if (snapshots.length > 0) this.loadStockPrices();
+      },
+      error: (err) => console.error('Failed to load watchlist:', err)
+    });
+  }
+
   private loadStockPrices(): void {
     const symbols = this.trendSnapshots().map(t => t.symbol);
-    
+    if (symbols.length === 0) return;
+
     this.stockService.getMultipleQuotes(symbols).subscribe({
       next: (prices) => {
         const updatedSnapshots = this.trendSnapshots().map(snapshot => {
@@ -120,9 +108,7 @@ export class HomeComponent implements OnInit, OnDestroy {
         });
         this.trendSnapshots.set(updatedSnapshots);
       },
-      error: (err) => {
-        console.error('Failed to load stock prices:', err);
-      }
+      error: (err) => console.error('Failed to load stock prices:', err)
     });
   }
 
@@ -134,9 +120,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     return (value >= 0 ? '+' : '') + value.toFixed(2) + '%';
   }
 
-  openConfigureModal(): void {
-    this.isModalOpen.set(true);
-  }
+  openConfigureModal(): void { this.isModalOpen.set(true); }
 
   closeModal(): void {
     this.isModalOpen.set(false);
@@ -146,48 +130,44 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   onModalSearchInput(value: string): void {
     this.modalSearchQuery.set(value);
-    
     if (!value || value.length < 1) {
       this.modalSearchResults.set([]);
       return;
     }
-
     const query = value.toUpperCase();
-    const matches = this.availableStocks
-      .filter(stock => stock.includes(query))
-      .slice(0, 10);
-    
+    const matches = this.availableStocks.filter(s => s.includes(query)).slice(0, 10);
     this.modalSearchResults.set(matches);
   }
 
   addStockToWatchlist(symbol: string): void {
-    // Check if already exists
     const exists = this.trendSnapshots().some(t => t.symbol === symbol);
-    if (exists) {
-      return;
-    }
+    if (exists) return;
 
-    // Add with mock sentiment data (will be replaced with real data later)
-    const newStock: TrendSnapshot = {
-      symbol: symbol,
-      company: `${symbol} Inc.`, // Placeholder company name
-      sentiment: 'Neutral',
-      score: 0.5,
-      change24h: 0
-    };
+    this.watchlistService.addSymbol(symbol).subscribe({
+      next: () => {
+        const newStock: TrendSnapshot = {
+          symbol,
+          company: `${symbol} Inc.`,
+          sentiment: 'Neutral',
+          score: 0.5,
+          change24h: 0
+        };
+        this.trendSnapshots.update(stocks => [...stocks, newStock]);
+        this.loadStockPrices();
+      },
+      error: (err) => console.error('Failed to add stock:', err)
+    });
 
-    this.trendSnapshots.update(stocks => [...stocks, newStock]);
     this.modalSearchQuery.set('');
     this.modalSearchResults.set([]);
-    
-    // Reload prices to get real data for the new stock
-    this.loadStockPrices();
   }
 
   removeFromWatchlist(symbol: string): void {
-    this.trendSnapshots.update(stocks => stocks.filter(s => s.symbol !== symbol));
-    this.loadStockPrices();
+    this.watchlistService.removeSymbol(symbol).subscribe({
+      next: () => {
+        this.trendSnapshots.update(stocks => stocks.filter(s => s.symbol !== symbol));
+      },
+      error: (err) => console.error('Failed to remove stock:', err)
+    });
   }
 }
-
-
