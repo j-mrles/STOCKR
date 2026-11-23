@@ -105,7 +105,7 @@ public class AgentController : ControllerBase
             await _dbContext.SaveChangesAsync(cancellationToken);
 
             // Record the trade amount in daily guardrails log
-            await _guardrails.RecordTradeAsync(userId, estimatedAmount, cancellationToken);
+            await _guardrails.RecordTradeAsync(estimatedAmount, cancellationToken);
 
             return Ok(new
             {

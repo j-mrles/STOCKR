@@ -44,8 +44,9 @@ public class TradingGuardrails : ITradingGuardrails
         return new GuardrailResult(true, null);
     }
 
-    public async Task RecordTradeAsync(string userId, double amount, CancellationToken cancellationToken = default)
+    public async Task RecordTradeAsync(double amount, CancellationToken cancellationToken = default)
     {
+        var userId = _currentUser.GetUserId();
         var today = DateTime.UtcNow.Date;
         var dailyLog = await _dbContext.TradingDailyLogs
             .FirstOrDefaultAsync(l => l.UserId == userId && l.Date == today, cancellationToken);
