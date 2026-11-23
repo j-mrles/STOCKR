@@ -31,12 +31,13 @@ The AI analyzes your watchlist and tells you when and why to trade — you stay 
 - ✓ User can connect their Robinhood account via auth service
 - ✓ User can sync Robinhood portfolio data via Claude Code MCP bridge
 - ✓ AI agent can analyze a trade and return a recommendation (Semantic Kernel + Gemini)
+- ✓ ML signal engine computes technical indicators + sentiment per watchlist stock (Validated in Phase 2: Signal Engine)
 
 ### Active
 
 <!-- Current scope. Building toward these. -->
 
-- [ ] ML signal engine computes technical indicators + sentiment per watchlist stock
+- [ ] Gemini produces structured Buy/Hold/Sell recommendation with reasoning from ML signals
 - [ ] Gemini produces structured Buy/Hold/Sell recommendation with reasoning from ML signals
 - [ ] User sees pending trade recommendations in an approval dashboard
 - [ ] User can approve or reject a recommendation before any order executes
@@ -61,7 +62,7 @@ The AI analyzes your watchlist and tells you when and why to trade — you stay 
 - ExecuteTrade endpoint in AgentController currently logs trades but does NOT place orders (known TODO)
 - RobinhoodOAuthService has a hardcoded "default" UserId bug — tokens stored with wrong user ID
 - Three overlapping Robinhood auth paths exist (DirectApiClient, OAuthService, FastAPI service) — needs consolidation
-- ML signal computation will be added to the Python service (already has market data access via robin_stocks)
+- ML signal computation complete — `POST /signals/compute` in Python auth service returns indicators, sentiment, and composite score (Phase 2 complete)
 - Gemini 2.5 Flash connected via Semantic Kernel in backend — ready to extend
 - MarketStack API available for price history needed by technical indicators
 - TheNewsAPI available for news sentiment per ticker
