@@ -30,7 +30,10 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. RobinhoodOAuthService stores and retrieves tokens under the authenticated user's numeric ID — connecting Robinhood as user "1" does not leave a token under "default"
   3. Calling the ExecuteTrade endpoint with a valid symbol creates a Pending recommendation record in the database instead of returning a fake success with no DB write
   4. All caught exceptions in AgentController, RobinhoodOAuthService, and RobinhoodAuthController emit structured log entries via ILogger<T> that appear in Render's log stream
-**Plans**: TBD
+**Plans:** 2 plans
+Plans:
+- [ ] 01-01-PLAN.md — Fix TradingGuardrails user isolation + create TradeRecommendation entity + rewrite ExecuteTrade
+- [ ] 01-02-PLAN.md — Fix RobinhoodOAuthService user isolation + replace Console.WriteLine with ILogger<T>
 
 ### Phase 2: Signal Engine
 **Goal**: The Python auth service computes a full set of technical indicators and a news sentiment score for every symbol on the user's watchlist and returns a structured signal payload.
@@ -97,7 +100,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Bug Fixes | 0/TBD | Not started | - |
+| 1. Bug Fixes | 0/2 | Planning complete | - |
 | 2. Signal Engine | 0/TBD | Not started | - |
 | 3. Recommendation & Reasoning | 0/TBD | Not started | - |
 | 4. Approval Dashboard | 0/TBD | Not started | - |
