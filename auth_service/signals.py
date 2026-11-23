@@ -65,9 +65,16 @@ def fetch_ohlcv(symbol: str, api_key: str, bars: int = 250) -> pd.DataFrame | No
         df = df.set_index("date").sort_index()
         time.sleep(0.5)
         return df
-    except Exception:
+    except requests.exceptions.HTTPError as e:
         # T-02-01: Never log params (would expose access_key)
-        logger.error("MarketStack request failed for %s", symbol)
+        logger.error(
+            "MarketStack HTTP error for %s: status=%s",
+            symbol, e.response.status_code if e.response else "unknown"
+        )
+        return None
+    except Exception as e:
+        # T-02-01: Never log params (would expose access_key)
+        logger.error("MarketStack request failed for %s: %s", symbol, type(e).__name__)
         return None
 
 
