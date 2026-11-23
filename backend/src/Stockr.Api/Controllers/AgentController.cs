@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Stockr.Application.Agent.Abstractions;
 using Stockr.Application.Agent.Dtos;
 using Stockr.Application.Auth.Abstractions;
@@ -17,19 +18,22 @@ public class AgentController : ControllerBase
     private readonly IRobinhoodService _robinhoodService;
     private readonly StockrDbContext _dbContext;
     private readonly ICurrentUserService _currentUser;
+    private readonly ILogger<AgentController> _logger;
 
     public AgentController(
         ITradingAgentService agentService,
         ITradingGuardrails guardrails,
         IRobinhoodService robinhoodService,
         StockrDbContext dbContext,
-        ICurrentUserService currentUser)
+        ICurrentUserService currentUser,
+        ILogger<AgentController> logger)
     {
         _agentService = agentService ?? throw new ArgumentNullException(nameof(agentService));
         _guardrails = guardrails ?? throw new ArgumentNullException(nameof(guardrails));
         _robinhoodService = robinhoodService ?? throw new ArgumentNullException(nameof(robinhoodService));
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     [HttpPost("chat")]
@@ -48,7 +52,7 @@ public class AgentController : ControllerBase
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Agent chat error: {ex.Message}");
+            _logger.LogError(ex, "Agent chat error for message: {MessagePrefix}", request.Message[..Math.Min(request.Message.Length, 50)]);
             return Ok(new AgentResponse("Sorry, I encountered an error processing your request. Please try again.", null));
         }
     }
@@ -110,7 +114,7 @@ public class AgentController : ControllerBase
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Trade execution error: {ex.Message}");
+            _logger.LogError(ex, "Trade recommendation creation failed for {Symbol}", request.Symbol);
             return BadRequest(new { error = "Failed to create trade recommendation. Please try again." });
         }
     }
@@ -126,7 +130,7 @@ public class AgentController : ControllerBase
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Suggestions error: {ex.Message}");
+            _logger.LogError(ex, "Failed to retrieve trade suggestions");
             return Ok(new List<TradeSuggestion>());
         }
     }

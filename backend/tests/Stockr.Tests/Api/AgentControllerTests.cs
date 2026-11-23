@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Stockr.Api.Controllers;
 using Stockr.Application.Agent.Abstractions;
@@ -38,7 +39,8 @@ public class AgentControllerTests : IDisposable
             _guardrailsMock.Object,
             _robinhoodMock.Object,
             _dbContext,
-            _currentUserMock.Object);
+            _currentUserMock.Object,
+            NullLogger<AgentController>.Instance);
     }
 
     public void Dispose() => _dbContext.Dispose();

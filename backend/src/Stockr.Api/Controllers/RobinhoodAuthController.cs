@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Stockr.Application.Auth.Abstractions;
 using Stockr.Domain.Robinhood;
 using Stockr.Infrastructure.Data;
@@ -16,8 +17,9 @@ public class RobinhoodAuthController : ControllerBase
     private readonly StockrDbContext _dbContext;
     private readonly ICurrentUserService _currentUser;
     private readonly string _authServiceUrl;
+    private readonly ILogger<RobinhoodAuthController> _logger;
 
-    public RobinhoodAuthController(IHttpClientFactory httpClientFactory, StockrDbContext dbContext, ICurrentUserService currentUser, IConfiguration configuration)
+    public RobinhoodAuthController(IHttpClientFactory httpClientFactory, StockrDbContext dbContext, ICurrentUserService currentUser, IConfiguration configuration, ILogger<RobinhoodAuthController> logger)
     {
         _httpClientFactory = httpClientFactory;
         _dbContext = dbContext;
@@ -25,6 +27,7 @@ public class RobinhoodAuthController : ControllerBase
         _authServiceUrl = configuration["RobinhoodAuthService:Url"]
             ?? Environment.GetEnvironmentVariable("ROBINHOOD_AUTH_SERVICE_URL")
             ?? "http://localhost:8000";
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     [HttpPost("login")]
@@ -64,7 +67,7 @@ public class RobinhoodAuthController : ControllerBase
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Auth service error: {ex.Message}");
+            _logger.LogError(ex, "Robinhood auth service login error");
             return Ok(new { success = false, message = "Auth service unavailable. Make sure the auth service is running." });
         }
     }
@@ -104,7 +107,7 @@ public class RobinhoodAuthController : ControllerBase
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Auth service MFA error: {ex.Message}");
+            _logger.LogError(ex, "Robinhood auth service MFA submission error");
             return Ok(new { success = false, message = "Auth service unavailable." });
         }
     }
