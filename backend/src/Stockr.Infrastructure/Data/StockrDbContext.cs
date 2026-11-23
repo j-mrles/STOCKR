@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Stockr.Domain.Agent;
 using Stockr.Domain.Robinhood;
+using Stockr.Domain.Trading;
 using Stockr.Domain.Users;
 using Stockr.Domain.Watchlist;
 
@@ -19,6 +20,7 @@ public class StockrDbContext : DbContext
     public DbSet<RobinhoodAuthState> RobinhoodAuthStates { get; set; }
     public DbSet<RobinhoodClientRegistration> RobinhoodClientRegistrations { get; set; }
     public DbSet<WatchlistItem> WatchlistItems { get; set; }
+    public DbSet<TradeRecommendation> TradeRecommendations { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -84,6 +86,16 @@ public class StockrDbContext : DbContext
             entity.HasKey(e => e.Id);
             entity.HasIndex(e => new { e.UserId, e.Symbol }).IsUnique();
             entity.Property(e => e.Symbol).IsRequired().HasMaxLength(10);
+        });
+
+        modelBuilder.Entity<TradeRecommendation>(entity =>
+        {
+            entity.ToTable("TradeRecommendations");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.UserId, e.Status });
+            entity.Property(e => e.Symbol).IsRequired().HasMaxLength(10);
+            entity.Property(e => e.Side).IsRequired().HasMaxLength(10);
+            entity.Property(e => e.Status).IsRequired().HasMaxLength(20);
         });
     }
 }

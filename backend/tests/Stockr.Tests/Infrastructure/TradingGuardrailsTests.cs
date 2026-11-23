@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Moq;
+using Stockr.Application.Auth.Abstractions;
 using Stockr.Domain.Agent;
 using Stockr.Infrastructure.Agent;
 using Stockr.Infrastructure.Data;
@@ -10,6 +12,7 @@ public class TradingGuardrailsTests : IDisposable
 {
     private readonly StockrDbContext _dbContext;
     private readonly TradingGuardrails _guardrails;
+    private readonly Mock<ICurrentUserService> _mockCurrentUser;
 
     public TradingGuardrailsTests()
     {
@@ -27,7 +30,10 @@ public class TradingGuardrailsTests : IDisposable
             })
             .Build();
 
-        _guardrails = new TradingGuardrails(_dbContext, config);
+        _mockCurrentUser = new Mock<ICurrentUserService>();
+        _mockCurrentUser.Setup(x => x.GetUserId()).Returns("testuser1");
+
+        _guardrails = new TradingGuardrails(_dbContext, config, _mockCurrentUser.Object);
     }
 
     public void Dispose() => _dbContext.Dispose();
@@ -101,10 +107,10 @@ public class TradingGuardrailsTests : IDisposable
     {
         var watchlist = new List<string> { "AAPL" };
 
-        // Pre-seed a daily log near the limit
+        // Pre-seed a daily log near the limit for the authenticated user
         _dbContext.TradingDailyLogs.Add(new TradingDailyLog
         {
-            UserId = "default",
+            UserId = "testuser1",
             Date = DateTime.UtcNow.Date,
             TotalAmount = 1800,
             TradeCount = 5
@@ -124,7 +130,7 @@ public class TradingGuardrailsTests : IDisposable
 
         _dbContext.TradingDailyLogs.Add(new TradingDailyLog
         {
-            UserId = "default",
+            UserId = "testuser1",
             Date = DateTime.UtcNow.Date,
             TotalAmount = 1500,
             TradeCount = 3
@@ -180,7 +186,9 @@ public class TradingGuardrailsTests : IDisposable
         using var db = new StockrDbContext(options);
 
         var emptyConfig = new ConfigurationBuilder().Build();
-        var guardrails = new TradingGuardrails(db, emptyConfig);
+        var mockUser = new Mock<ICurrentUserService>();
+        mockUser.Setup(x => x.GetUserId()).Returns("testuser1");
+        var guardrails = new TradingGuardrails(db, emptyConfig, mockUser.Object);
 
         var watchlist = new List<string> { "AAPL" };
 
