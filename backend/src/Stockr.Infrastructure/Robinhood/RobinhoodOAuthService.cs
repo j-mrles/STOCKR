@@ -220,7 +220,7 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
     {
         var userId = _currentUser.GetUserId();
         return await _dbContext.RobinhoodTokens
-            .AnyAsync(t => t.UserId == userId, cancellationToken);
+            .AnyAsync(t => t.UserId == userId && t.ExpiresAt > DateTime.UtcNow, cancellationToken);
     }
 
     public async Task DisconnectAsync(CancellationToken cancellationToken = default)
