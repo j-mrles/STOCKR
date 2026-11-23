@@ -67,7 +67,10 @@ public class AgentController : ControllerBase
         if (string.IsNullOrWhiteSpace(request.Symbol) || request.Quantity <= 0)
             return BadRequest(new { error = "Invalid trade request." });
 
-        var estimatedAmount = request.Quantity * (request.LimitPrice ?? 0);
+        if (request.LimitPrice is null or <= 0)
+            return BadRequest(new { error = "A limit price (or estimated price) is required for guardrail evaluation." });
+
+        var estimatedAmount = request.Quantity * request.LimitPrice.Value;
 
         // Get watchlist symbols (from current positions + hardcoded watchlist)
         var positions = await _robinhoodService.GetPositionsAsync(cancellationToken);
