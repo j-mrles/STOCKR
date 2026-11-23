@@ -32,8 +32,8 @@ Decimal phases appear between their surrounding integers in numeric order.
   4. All caught exceptions in AgentController, RobinhoodOAuthService, and RobinhoodAuthController emit structured log entries via ILogger<T> that appear in Render's log stream
 **Plans:** 2 plans
 Plans:
-- [ ] 01-01-PLAN.md — Fix TradingGuardrails user isolation + create TradeRecommendation entity + rewrite ExecuteTrade
-- [ ] 01-02-PLAN.md — Fix RobinhoodOAuthService user isolation + replace Console.WriteLine with ILogger<T>
+- [x] 01-01-PLAN.md — Fix TradingGuardrails user isolation + create TradeRecommendation entity + rewrite ExecuteTrade
+- [x] 01-02-PLAN.md — Fix RobinhoodOAuthService user isolation + replace Console.WriteLine with ILogger<T>
 
 ### Phase 2: Signal Engine
 **Goal**: The Python auth service computes a full set of technical indicators and a news sentiment score for every symbol on the user's watchlist and returns a structured signal payload.
