@@ -1,0 +1,249 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using Microsoft.SemanticKernel;
+using Stockr.Application.Recommendations.Abstractions;
+using Stockr.Application.Recommendations.Dtos;
+using Stockr.Application.Watchlist.Abstractions;
+using Stockr.Domain.Trading;
+
+namespace Stockr.Infrastructure.Recommendations;
+
+public class RecommendationService : IRecommendationService
+{
+    private readonly ISignalServiceClient _signalClient;
+    private readonly IRecommendationRepository _repository;
+    private readonly IWatchlistRepository _watchlistRepository;
+    private readonly ILogger<RecommendationService> _logger;
+    private readonly string _apiKey;
+
+    private const string SystemPrompt = """
+        You are a financial signal analyst. Given technical indicator data for a stock,
+        return ONLY a valid JSON object — no markdown, no explanation, no code fences.
+
+        Required JSON structure:
+        {
+          "action": "Buy" | "Hold" | "Sell",
+          "strength": "Strong" | "Moderate" | "Weak",
+          "evidence": "string quoting at least one specific numeric indicator value",
+          "reasoning": "one sentence plain-English explanation for a non-technical investor",
+          "risk_level": "Low" | "Medium" | "High"
+        }
+
+        Rules:
+        - action MUST be exactly one of: Buy, Hold, Sell
+        - strength MUST be exactly one of: Strong, Moderate, Weak
+        - risk_level MUST be exactly one of: Low, Medium, High
+        - evidence MUST quote at least one specific number from the input (e.g., "RSI at 34.2")
+        - reasoning MUST be a single sentence with no line breaks
+        """;
+
+    private const string EvidenceCorrectionHint =
+        "\n\nIMPORTANT: Your previous evidence field contained no numeric values. " +
+        "You MUST quote at least one specific number from the indicator data above (e.g., \"RSI at 34.2\" or \"MACD at -0.0123\").";
+
+    public RecommendationService(
+        ISignalServiceClient signalClient,
+        IRecommendationRepository repository,
+        IWatchlistRepository watchlistRepository,
+        IConfiguration configuration,
+        ILogger<RecommendationService> logger)
+    {
+        _signalClient = signalClient;
+        _repository = repository;
+        _watchlistRepository = watchlistRepository;
+        _logger = logger;
+        _apiKey = configuration["GoogleAI:ApiKey"]
+            ?? Environment.GetEnvironmentVariable("GOOGLE_AI_API_KEY")
+            ?? throw new InvalidOperationException("GOOGLE_AI_API_KEY is not configured.");
+    }
+
+    public async Task<IReadOnlyList<TradeRecommendation>> AnalyzeAsync(int userId, CancellationToken ct = default)
+    {
+        var symbols = await _watchlistRepository.GetSymbolsAsync(userId, ct);
+
+        if (symbols.Count == 0)
+        {
+            _logger.LogInformation("No symbols in watchlist for user {UserId}, skipping analysis", userId);
+            return Array.Empty<TradeRecommendation>();
+        }
+
+        if (symbols.Count > 50)
+        {
+            throw new ArgumentException("Maximum 50 symbols supported");
+        }
+
+        var signalResponse = await _signalClient.ComputeSignalsAsync(symbols, ct);
+
+        var validSignals = signalResponse.Symbols.Where(s => s.Signal == "ok").ToList();
+        var skippedCount = signalResponse.Symbols.Count - validSignals.Count;
+
+        _logger.LogInformation("Skipped {Count} symbols with insufficient data", skippedCount);
+
+        if (validSignals.Count == 0)
+        {
+            return Array.Empty<TradeRecommendation>();
+        }
+
+        var kernel = BuildKernel();
+        var recommendations = new List<TradeRecommendation>();
+
+        foreach (var signal in validSignals)
+        {
+            var geminiResult = await InvokeGeminiAsync(kernel, signal, ct);
+            if (geminiResult is null)
+            {
+                _logger.LogWarning("Skipping symbol {Symbol} — Gemini returned invalid or null response", signal.Symbol);
+                continue;
+            }
+
+            var side = geminiResult.Action switch
+            {
+                "Buy" => "buy",
+                "Sell" => "sell",
+                _ => "hold"
+            };
+
+            var now = DateTime.UtcNow;
+            var rec = new TradeRecommendation
+            {
+                UserId = userId,
+                Symbol = signal.Symbol,
+                Side = side,
+                Quantity = 0,
+                Status = "Active",
+                Action = geminiResult.Action!,
+                Strength = geminiResult.Strength!,
+                Evidence = geminiResult.Evidence!,
+                Reasoning = geminiResult.Reasoning!,
+                RiskLevel = geminiResult.RiskLevel!,
+                CompositeScore = signal.CompositeScore,
+                GeneratedAt = now,
+                ExpiresAt = TradeRecommendation.GetExpiresAt(now),
+                CreatedAt = now,
+                UpdatedAt = now
+            };
+
+            await _repository.AddAsync(rec, ct);
+            recommendations.Add(rec);
+        }
+
+        return recommendations;
+    }
+
+    public async Task<IReadOnlyList<RecommendationResponse>> GetActiveRecommendationsAsync(int userId, CancellationToken ct = default)
+    {
+        var entities = await _repository.GetActiveAsync(userId, ct);
+        return entities.Select(RecommendationResponse.FromEntity).ToList();
+    }
+
+    private async Task<GeminiRecommendation?> InvokeGeminiAsync(Kernel kernel, SymbolSignalDto signal, CancellationToken ct)
+    {
+        var indicators = signal.Indicators;
+        var userPrompt = $"""
+            Symbol: {signal.Symbol}
+            Composite Score: {signal.CompositeScore:F3}
+            RSI: {indicators?.Rsi:F2}
+            MACD: {indicators?.Macd:F4} (histogram: {indicators?.MacdHistogram:F4}, signal: {indicators?.MacdSignal:F4})
+            Bollinger Bands: Upper {indicators?.BbUpper:F2}, Middle {indicators?.BbMiddle:F2}, Lower {indicators?.BbLower:F2}
+            EMA-20: {indicators?.Ema20:F2}, EMA-50: {indicators?.Ema50:F2}
+            SMA-50: {indicators?.Sma50:F2}, SMA-200: {indicators?.Sma200:F2}
+            Volume Z-Score: {indicators?.VolumeZscore:F2}
+            Momentum 5-day: {indicators?.Momentum5d:F4}, 20-day: {indicators?.Momentum20d:F4}
+            Sentiment Score: {indicators?.SentimentScore:F3}
+            """;
+
+        var geminiRec = await CallGeminiAsync(kernel, SystemPrompt + "\n\n" + userPrompt, ct);
+        if (geminiRec is null)
+        {
+            return null;
+        }
+
+        // Check evidence quality — retry once if no numeric values
+        if (!TradeRecommendation.HasNumericEvidence(geminiRec.Evidence ?? string.Empty))
+        {
+            _logger.LogWarning("Symbol {Symbol}: evidence lacks numeric values, retrying with correction hint", signal.Symbol);
+            var retryPrompt = SystemPrompt + "\n\n" + userPrompt + EvidenceCorrectionHint;
+            geminiRec = await CallGeminiAsync(kernel, retryPrompt, ct);
+            if (geminiRec is null)
+            {
+                return null;
+            }
+        }
+
+        // Validate all enum fields
+        if (!TradeRecommendation.IsValidAction(geminiRec.Action ?? string.Empty))
+        {
+            _logger.LogWarning("Symbol {Symbol}: invalid Action '{Action}' from Gemini, skipping", signal.Symbol, geminiRec.Action);
+            return null;
+        }
+
+        if (!TradeRecommendation.IsValidStrength(geminiRec.Strength ?? string.Empty))
+        {
+            _logger.LogWarning("Symbol {Symbol}: invalid Strength '{Strength}' from Gemini, skipping", signal.Symbol, geminiRec.Strength);
+            return null;
+        }
+
+        if (!TradeRecommendation.IsValidRiskLevel(geminiRec.RiskLevel ?? string.Empty))
+        {
+            _logger.LogWarning("Symbol {Symbol}: invalid RiskLevel '{RiskLevel}' from Gemini, skipping", signal.Symbol, geminiRec.RiskLevel);
+            return null;
+        }
+
+        if (!TradeRecommendation.IsValidReasoning(geminiRec.Reasoning ?? string.Empty))
+        {
+            _logger.LogWarning("Symbol {Symbol}: invalid Reasoning from Gemini (null/empty/multiline), skipping", signal.Symbol);
+            return null;
+        }
+
+        return geminiRec;
+    }
+
+    private async Task<GeminiRecommendation?> CallGeminiAsync(Kernel kernel, string prompt, CancellationToken ct)
+    {
+        try
+        {
+            var result = await kernel.InvokePromptAsync(prompt, cancellationToken: ct);
+            var raw = result?.GetValue<string>();
+
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                return null;
+            }
+
+            // Strip markdown fences
+            raw = Regex.Replace(raw, @"```[a-z]*\n?|```", "").Trim();
+
+            var geminiRec = JsonSerializer.Deserialize<GeminiRecommendation>(
+                raw,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+            return geminiRec;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Gemini invocation failed");
+            return null;
+        }
+    }
+
+    private Kernel BuildKernel()
+    {
+        var builder = Kernel.CreateBuilder();
+#pragma warning disable SKEXP0070
+        builder.AddGoogleAIGeminiChatCompletion(
+            modelId: "gemini-2.5-flash",
+            apiKey: _apiKey);
+#pragma warning restore SKEXP0070
+        return builder.Build();
+    }
+
+    private record GeminiRecommendation(
+        string? Action,
+        string? Strength,
+        string? Evidence,
+        string? Reasoning,
+        [property: JsonPropertyName("risk_level")] string? RiskLevel);
+}
