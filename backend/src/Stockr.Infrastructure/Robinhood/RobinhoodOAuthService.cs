@@ -249,9 +249,9 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
                 return await FetchJsonAsync(wellKnownUrl, cancellationToken);
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException)
         {
-            _logger.LogInformation(ex, "RFC 9728 discovery failed, trying WWW-Authenticate fallback");
+            _logger.LogWarning(ex, "RFC 9728 discovery failed, trying WWW-Authenticate fallback");
         }
 
         // Step 2: Try sending an unauthenticated request and parsing WWW-Authenticate
@@ -280,9 +280,9 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
                 }
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException)
         {
-            _logger.LogInformation(ex, "WWW-Authenticate discovery failed, trying direct well-known fallback");
+            _logger.LogWarning(ex, "WWW-Authenticate discovery failed, trying direct well-known fallback");
         }
 
         // Step 3: Fallback — try well-known on the MCP host directly
