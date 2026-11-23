@@ -2,11 +2,33 @@
 Robinhood Auth Service — uses robin_stocks to handle the full login flow
 including device approval and MFA. Returns bearer tokens to the C# backend.
 """
-from fastapi import FastAPI
+import os
+import re
+import logging
+
+import pandas as pd
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import robin_stocks.robinhood as rh
-import os
+
+from signals import (
+    fetch_ohlcv,
+    compute_indicators,
+    compute_volume_zscore,
+    compute_momentum,
+    fetch_news_headlines,
+    compute_sentiment,
+    normalize_rsi,
+    normalize_macd,
+    normalize_volume_zscore,
+    normalize_momentum,
+    normalize_sentiment,
+    compute_composite,
+    has_sufficient_data,
+)
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="STOCKR Auth Service")
 
@@ -32,6 +54,42 @@ class LoginResponse(BaseModel):
     mfa_required: bool = False
     mfa_type: str | None = None
     message: str | None = None
+
+
+# --- Signal endpoint models ---
+
+class SignalRequest(BaseModel):
+    symbols: list[str]
+
+
+class IndicatorData(BaseModel):
+    rsi: float | None
+    macd: float | None
+    macd_histogram: float | None
+    macd_signal: float | None
+    bb_upper: float | None
+    bb_middle: float | None
+    bb_lower: float | None
+    ema_20: float | None
+    ema_50: float | None
+    sma_50: float | None
+    sma_200: float | None
+    volume_zscore: float | None
+    momentum_5d: float | None
+    momentum_20d: float | None
+    sentiment_score: float | None
+
+
+class SymbolSignal(BaseModel):
+    symbol: str
+    signal: str              # "ok" or "insufficient_data"
+    composite_score: float | None
+    indicators: IndicatorData | None
+    reason: str | None
+
+
+class SignalResponse(BaseModel):
+    symbols: list[SymbolSignal]
 
 
 @app.get("/health")
@@ -182,3 +240,138 @@ def get_positions():
         return result
     except Exception as e:
         return {"error": str(e)}
+
+
+# --- Signal computation endpoint ---
+
+SYMBOL_PATTERN = re.compile(r"^[A-Z]{1,10}$")
+
+
+@app.post("/signals/compute", response_model=SignalResponse)
+def compute_signals(request: SignalRequest):
+    """
+    Compute ML signals for a list of stock symbols.
+
+    Returns each symbol's composite opportunity score plus individual indicator values,
+    ordered by composite_score descending. Symbols with insufficient data are included
+    as first-class response objects with signal="insufficient_data".
+
+    Security mitigations:
+      T-02-08: Symbol format validated with SYMBOL_PATTERN before any external call.
+      T-02-09: List capped at 50 symbols.
+      T-02-10: Error responses use generic messages; stack traces go to logger only.
+    """
+    # Input validation (T-02-08, T-02-09)
+    if not request.symbols:
+        raise HTTPException(status_code=400, detail="symbols list must not be empty")
+    if len(request.symbols) > 50:
+        raise HTTPException(status_code=400, detail="symbols list must not exceed 50")
+    for symbol in request.symbols:
+        if not SYMBOL_PATTERN.match(symbol):
+            raise HTTPException(status_code=400, detail=f"invalid symbol format: {symbol}")
+
+    # API key check
+    marketstack_key = os.environ.get("MARKETSTACK_KEY")
+    news_key = os.environ.get("THENEWSAPI_KEY", "")
+    if not marketstack_key:
+        raise HTTPException(status_code=500, detail="MARKETSTACK_KEY not configured")
+
+    results = []
+    for symbol in request.symbols:
+        try:
+            # Fetch OHLCV
+            df = fetch_ohlcv(symbol, marketstack_key)
+
+            # Check data sufficiency (also computes indicators if needed)
+            sufficient, reason = has_sufficient_data(df)
+            if not sufficient:
+                results.append(SymbolSignal(
+                    symbol=symbol,
+                    signal="insufficient_data",
+                    composite_score=None,
+                    indicators=None,
+                    reason=reason,
+                ))
+                continue
+
+            # Ensure indicators are computed
+            if "RSI_14" not in df.columns:
+                compute_indicators(df)
+
+            # Extract latest bar values
+            last = df.iloc[-1]
+
+            def _safe_float(col):
+                val = last.get(col)
+                return float(val) if val is not None and not pd.isna(val) else None
+
+            rsi = _safe_float("RSI_14")
+            macd_val = _safe_float("MACD_12_26_9")
+            macd_hist = _safe_float("MACDh_12_26_9")
+            macd_sig = _safe_float("MACDs_12_26_9")
+            bb_upper = _safe_float("BBU_20_2.0")
+            bb_middle = _safe_float("BBM_20_2.0")
+            bb_lower = _safe_float("BBL_20_2.0")
+            ema_20 = _safe_float("EMA_20")
+            ema_50 = _safe_float("EMA_50")
+            sma_50 = _safe_float("SMA_50")
+            sma_200 = _safe_float("SMA_200")
+
+            # Volume + Momentum
+            vol_z = compute_volume_zscore(df)
+            mom_5, mom_20 = compute_momentum(df)
+
+            # Sentiment
+            headlines = fetch_news_headlines(symbol, news_key) if news_key else []
+            sentiment = compute_sentiment(headlines)
+
+            # Composite score
+            rsi_score = normalize_rsi(rsi if rsi is not None else 50.0, macd_hist if macd_hist is not None else 0.0)
+            macd_score = normalize_macd(macd_hist if macd_hist is not None else 0.0)
+            vol_score = normalize_volume_zscore(vol_z)
+            mom_score = normalize_momentum(mom_20)
+            sent_score = normalize_sentiment(sentiment)
+            composite = compute_composite(rsi_score, macd_score, vol_score, mom_score, sent_score)
+
+            results.append(SymbolSignal(
+                symbol=symbol,
+                signal="ok",
+                composite_score=round(composite, 4),
+                indicators=IndicatorData(
+                    rsi=round(rsi, 4) if rsi is not None else None,
+                    macd=round(macd_val, 4) if macd_val is not None else None,
+                    macd_histogram=round(macd_hist, 4) if macd_hist is not None else None,
+                    macd_signal=round(macd_sig, 4) if macd_sig is not None else None,
+                    bb_upper=round(bb_upper, 4) if bb_upper is not None else None,
+                    bb_middle=round(bb_middle, 4) if bb_middle is not None else None,
+                    bb_lower=round(bb_lower, 4) if bb_lower is not None else None,
+                    ema_20=round(ema_20, 4) if ema_20 is not None else None,
+                    ema_50=round(ema_50, 4) if ema_50 is not None else None,
+                    sma_50=round(sma_50, 4) if sma_50 is not None else None,
+                    sma_200=round(sma_200, 4) if sma_200 is not None else None,
+                    volume_zscore=round(vol_z, 4),
+                    momentum_5d=round(mom_5, 4),
+                    momentum_20d=round(mom_20, 4),
+                    sentiment_score=round(sentiment, 4),
+                ),
+                reason=None,
+            ))
+        except HTTPException:
+            raise
+        except Exception as e:
+            # T-02-10: Use generic message in response; full error goes to logger only
+            logger.error("Error processing symbol %s: %s", symbol, str(e))
+            results.append(SymbolSignal(
+                symbol=symbol,
+                signal="insufficient_data",
+                composite_score=None,
+                indicators=None,
+                reason="processing error",
+            ))
+
+    # Order by composite_score descending; insufficient_data symbols go last
+    results.sort(
+        key=lambda r: r.composite_score if r.composite_score is not None else -1.0,
+        reverse=True,
+    )
+    return SignalResponse(symbols=results)
