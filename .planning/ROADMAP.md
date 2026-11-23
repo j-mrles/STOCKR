@@ -47,9 +47,9 @@ Plans:
   5. Any symbol for which the 250-bar minimum or NaN guard fails is returned with signal: "insufficient_data" rather than silently producing zeroed indicators
 **Plans:** 3 plans
 Plans:
-- [ ] 02-01-PLAN.md — Core signal functions: test infrastructure, indicators, volume z-score, momentum, data guards
-- [ ] 02-02-PLAN.md — Sentiment scoring (VADER + TheNewsAPI) and composite signal scoring with normalization
-- [ ] 02-03-PLAN.md — POST /signals/compute endpoint wire-up, integration tests, Dockerfile update
+- [x] 02-01-PLAN.md — Core signal functions: test infrastructure, indicators, volume z-score, momentum, data guards
+- [x] 02-02-PLAN.md — Sentiment scoring (VADER + TheNewsAPI) and composite signal scoring with normalization
+- [x] 02-03-PLAN.md — POST /signals/compute endpoint wire-up, integration tests, Dockerfile update
 **UI hint**: no
 
 ### Phase 3: Recommendation & Reasoning
