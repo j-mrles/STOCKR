@@ -1,7 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using Moq;
-using Stockr.Application.Auth.Abstractions;
 using Stockr.Domain.Agent;
 using Stockr.Infrastructure.Agent;
 using Stockr.Infrastructure.Data;
@@ -12,7 +10,6 @@ public class TradingGuardrailsTests : IDisposable
 {
     private readonly StockrDbContext _dbContext;
     private readonly TradingGuardrails _guardrails;
-    private readonly Mock<ICurrentUserService> _mockCurrentUser;
 
     public TradingGuardrailsTests()
     {
@@ -30,10 +27,7 @@ public class TradingGuardrailsTests : IDisposable
             })
             .Build();
 
-        _mockCurrentUser = new Mock<ICurrentUserService>();
-        _mockCurrentUser.Setup(x => x.GetUserId()).Returns("testuser1");
-
-        _guardrails = new TradingGuardrails(_dbContext, config, _mockCurrentUser.Object);
+        _guardrails = new TradingGuardrails(_dbContext, config);
     }
 
     public void Dispose() => _dbContext.Dispose();
@@ -107,10 +101,10 @@ public class TradingGuardrailsTests : IDisposable
     {
         var watchlist = new List<string> { "AAPL" };
 
-        // Pre-seed a daily log near the limit for the authenticated user
+        // Pre-seed a daily log near the limit
         _dbContext.TradingDailyLogs.Add(new TradingDailyLog
         {
-            UserId = "testuser1",
+            UserId = "default",
             Date = DateTime.UtcNow.Date,
             TotalAmount = 1800,
             TradeCount = 5
@@ -130,7 +124,7 @@ public class TradingGuardrailsTests : IDisposable
 
         _dbContext.TradingDailyLogs.Add(new TradingDailyLog
         {
-            UserId = "testuser1",
+            UserId = "default",
             Date = DateTime.UtcNow.Date,
             TotalAmount = 1500,
             TradeCount = 3
@@ -145,10 +139,10 @@ public class TradingGuardrailsTests : IDisposable
     [Fact]
     public async Task RecordTradeAsync_NewDay_CreatesNewLog()
     {
-        await _guardrails.RecordTradeAsync(250);
+        await _guardrails.RecordTradeAsync("user1", 250);
 
         var log = await _dbContext.TradingDailyLogs
-            .FirstOrDefaultAsync(l => l.UserId == "testuser1");
+            .FirstOrDefaultAsync(l => l.UserId == "user1");
 
         Assert.NotNull(log);
         Assert.Equal(250, log.TotalAmount);
@@ -160,17 +154,17 @@ public class TradingGuardrailsTests : IDisposable
     {
         _dbContext.TradingDailyLogs.Add(new TradingDailyLog
         {
-            UserId = "testuser1",
+            UserId = "user1",
             Date = DateTime.UtcNow.Date,
             TotalAmount = 300,
             TradeCount = 2
         });
         await _dbContext.SaveChangesAsync();
 
-        await _guardrails.RecordTradeAsync(150);
+        await _guardrails.RecordTradeAsync("user1", 150);
 
         var log = await _dbContext.TradingDailyLogs
-            .FirstOrDefaultAsync(l => l.UserId == "testuser1");
+            .FirstOrDefaultAsync(l => l.UserId == "user1");
 
         Assert.NotNull(log);
         Assert.Equal(450, log.TotalAmount);
@@ -186,9 +180,7 @@ public class TradingGuardrailsTests : IDisposable
         using var db = new StockrDbContext(options);
 
         var emptyConfig = new ConfigurationBuilder().Build();
-        var mockUser = new Mock<ICurrentUserService>();
-        mockUser.Setup(x => x.GetUserId()).Returns("testuser1");
-        var guardrails = new TradingGuardrails(db, emptyConfig, mockUser.Object);
+        var guardrails = new TradingGuardrails(db, emptyConfig);
 
         var watchlist = new List<string> { "AAPL" };
 

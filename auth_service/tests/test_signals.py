@@ -7,6 +7,14 @@ from signals import (
     compute_momentum,
     compute_volume_zscore,
     has_sufficient_data,
+    compute_sentiment,
+    fetch_news_headlines,
+    compute_composite,
+    normalize_rsi,
+    normalize_macd,
+    normalize_volume_zscore,
+    normalize_momentum,
+    normalize_sentiment,
 )
 
 INDICATOR_COLUMNS = [
@@ -93,3 +101,109 @@ def test_has_sufficient_data_false_nan(sample_ohlcv_df):
     ok, reason = has_sufficient_data(df)
     assert ok is False
     assert len(reason) > 0
+
+
+# --- Plan 02 tests: sentiment and composite scoring ---
+
+
+def test_compute_sentiment_positive(sample_headlines):
+    result = compute_sentiment(sample_headlines)
+    assert isinstance(result, float)
+    assert result > 0.0
+
+
+def test_compute_sentiment_negative(negative_headlines):
+    result = compute_sentiment(negative_headlines)
+    assert isinstance(result, float)
+    assert result < 0.0
+
+
+def test_compute_sentiment_empty():
+    result = compute_sentiment([])
+    assert result == 0.0
+
+
+def test_compute_sentiment_range(sample_headlines):
+    result = compute_sentiment(sample_headlines)
+    assert -1.0 <= result <= 1.0
+
+
+def test_normalize_rsi_bullish():
+    # RSI 30-50 and MACD hist positive -> 0.75
+    result = normalize_rsi(40.0, 0.5)
+    assert result == 0.75
+
+
+def test_normalize_rsi_bearish():
+    # RSI > 70 -> 0.1
+    result = normalize_rsi(75.0, 0.5)
+    assert result == 0.1
+
+
+def test_normalize_rsi_neutral():
+    # RSI 55 (not in 30-50 range) -> 0.5
+    result = normalize_rsi(55.0, 0.5)
+    assert result == 0.5
+
+
+def test_normalize_rsi_oversold():
+    # RSI < 30 -> 0.3
+    result = normalize_rsi(25.0, 0.5)
+    assert result == 0.3
+
+
+def test_normalize_macd_positive():
+    result = normalize_macd(0.5)
+    assert result > 0.5
+
+
+def test_normalize_macd_negative():
+    result = normalize_macd(-0.5)
+    assert result < 0.5
+
+
+def test_normalize_macd_zero():
+    result = normalize_macd(0.0)
+    assert result == 0.5
+
+
+def test_normalize_volume_zscore_high():
+    result = normalize_volume_zscore(2.0)
+    assert result > 0.5
+
+
+def test_normalize_volume_zscore_zero():
+    result = normalize_volume_zscore(0.0)
+    assert result == 0.5
+
+
+def test_normalize_momentum_positive():
+    result = normalize_momentum(0.05)
+    assert result > 0.5
+
+
+def test_normalize_momentum_negative():
+    result = normalize_momentum(-0.05)
+    assert result < 0.5
+
+
+def test_normalize_sentiment_positive():
+    result = normalize_sentiment(0.5)
+    assert result == 0.75
+
+
+def test_normalize_sentiment_zero():
+    result = normalize_sentiment(0.0)
+    assert result == 0.5
+
+
+def test_composite_score_range():
+    result = compute_composite(0.75, 0.6, 0.8, 0.7, 0.5)
+    assert isinstance(result, float)
+    assert 0.0 <= result <= 1.0
+
+
+def test_composite_score_weights():
+    result = compute_composite(0.75, 0.6, 0.8, 0.7, 0.5)
+    expected = 0.25 * 0.75 + 0.25 * 0.6 + 0.20 * 0.8 + 0.20 * 0.7 + 0.10 * 0.5
+    assert abs(result - expected) < 1e-9

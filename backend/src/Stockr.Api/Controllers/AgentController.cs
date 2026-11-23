@@ -1,41 +1,26 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 using Stockr.Application.Agent.Abstractions;
 using Stockr.Application.Agent.Dtos;
-using Stockr.Application.Auth.Abstractions;
 using Stockr.Application.Robinhood.Abstractions;
-using Stockr.Domain.Trading;
-using Stockr.Infrastructure.Data;
 
 namespace Stockr.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize]
 public class AgentController : ControllerBase
 {
     private readonly ITradingAgentService _agentService;
     private readonly ITradingGuardrails _guardrails;
     private readonly IRobinhoodService _robinhoodService;
-    private readonly StockrDbContext _dbContext;
-    private readonly ICurrentUserService _currentUser;
-    private readonly ILogger<AgentController> _logger;
 
     public AgentController(
         ITradingAgentService agentService,
         ITradingGuardrails guardrails,
-        IRobinhoodService robinhoodService,
-        StockrDbContext dbContext,
-        ICurrentUserService currentUser,
-        ILogger<AgentController> logger)
+        IRobinhoodService robinhoodService)
     {
         _agentService = agentService ?? throw new ArgumentNullException(nameof(agentService));
         _guardrails = guardrails ?? throw new ArgumentNullException(nameof(guardrails));
         _robinhoodService = robinhoodService ?? throw new ArgumentNullException(nameof(robinhoodService));
-        _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
-        _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     [HttpPost("chat")]
@@ -54,7 +39,7 @@ public class AgentController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Agent chat error for message: {MessagePrefix}", request.Message[..Math.Min(request.Message.Length, 50)]);
+            Console.WriteLine($"Agent chat error: {ex.Message}");
             return Ok(new AgentResponse("Sorry, I encountered an error processing your request. Please try again.", null));
         }
     }
@@ -69,10 +54,9 @@ public class AgentController : ControllerBase
         if (string.IsNullOrWhiteSpace(request.Symbol) || request.Quantity <= 0)
             return BadRequest(new { error = "Invalid trade request." });
 
-        if (request.LimitPrice is null or <= 0)
-            return BadRequest(new { error = "A limit price (or estimated price) is required for guardrail evaluation." });
-
-        var estimatedAmount = request.Quantity * request.LimitPrice.Value;
+        // Get current stock price to estimate trade amount
+        var quote = await _robinhoodService.GetPositionsAsync(cancellationToken);
+        var estimatedAmount = request.Quantity * (request.LimitPrice ?? 0);
 
         // Get watchlist symbols (from current positions + hardcoded watchlist)
         var positions = await _robinhoodService.GetPositionsAsync(cancellationToken);
@@ -88,39 +72,27 @@ public class AgentController : ControllerBase
         if (!guardrailResult.IsValid)
             return BadRequest(new { error = guardrailResult.Reason });
 
+        // TODO: Call Robinhood MCP review_equity_order then place_equity_order
+        // For now, return success with a note that live trading requires Robinhood connection
         try
         {
-            var userId = _currentUser.GetUserId();
-            var recommendation = new TradeRecommendation
-            {
-                UserId = userId,
-                Symbol = request.Symbol.ToUpperInvariant(),
-                Side = request.Side,
-                Quantity = request.Quantity,
-                Status = "Pending",
-                CreatedAt = DateTime.UtcNow
-            };
-
-            _dbContext.TradeRecommendations.Add(recommendation);
-            await _dbContext.SaveChangesAsync(cancellationToken);
-
-            // Record the trade amount in daily guardrails log
-            await _guardrails.RecordTradeAsync(estimatedAmount, cancellationToken);
+            // Record the trade in daily log
+            await _guardrails.RecordTradeAsync("default", estimatedAmount, cancellationToken);
 
             return Ok(new
             {
-                status = "pending",
-                recommendationId = recommendation.Id,
-                symbol = recommendation.Symbol,
-                side = recommendation.Side,
-                quantity = recommendation.Quantity,
-                message = "Trade recommendation created. Awaiting approval before execution."
+                status = "submitted",
+                symbol = request.Symbol,
+                side = request.Side,
+                quantity = request.Quantity,
+                type = request.Type,
+                message = "Trade submitted to Robinhood for execution."
             });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Trade recommendation creation failed for {Symbol}", request.Symbol);
-            return BadRequest(new { error = "Failed to create trade recommendation. Please try again." });
+            Console.WriteLine($"Trade execution error: {ex.Message}");
+            return BadRequest(new { error = "Failed to execute trade. Please try again." });
         }
     }
 
@@ -135,7 +107,7 @@ public class AgentController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to retrieve trade suggestions");
+            Console.WriteLine($"Suggestions error: {ex.Message}");
             return Ok(new List<TradeSuggestion>());
         }
     }

@@ -43,6 +43,26 @@ def short_ohlcv_df():
 
 
 @pytest.fixture
+def sample_headlines():
+    """Positive headlines about Apple for sentiment testing."""
+    return [
+        "Apple beats Q4 earnings expectations with record iPhone sales",
+        "AAPL stock surges on strong revenue guidance",
+        "Market analysts upgrade Apple to buy rating",
+    ]
+
+
+@pytest.fixture
+def negative_headlines():
+    """Negative headlines for sentiment testing."""
+    return [
+        "Company faces massive lawsuit over data breach",
+        "Stock plummets after earnings miss",
+        "CEO resigns amid accounting scandal",
+    ]
+
+
+@pytest.fixture
 def mock_marketstack_response():
     """Dict matching MarketStack API shape with 250+ records."""
     base_date = datetime(2023, 1, 1)

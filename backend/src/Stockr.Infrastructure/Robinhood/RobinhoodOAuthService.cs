@@ -4,8 +4,6 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
-using Stockr.Application.Auth.Abstractions;
 using Stockr.Application.Robinhood.Abstractions;
 using Stockr.Domain.Robinhood;
 using Stockr.Infrastructure.Data;
@@ -16,16 +14,13 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
 {
     private readonly HttpClient _httpClient;
     private readonly StockrDbContext _dbContext;
-    private readonly ICurrentUserService _currentUser;
-    private readonly ILogger<RobinhoodOAuthService> _logger;
     private readonly string _mcpUrl;
+    private const string DefaultUserId = "default";
 
-    public RobinhoodOAuthService(HttpClient httpClient, StockrDbContext dbContext, ICurrentUserService currentUser, ILogger<RobinhoodOAuthService> logger)
+    public RobinhoodOAuthService(HttpClient httpClient, StockrDbContext dbContext)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
-        _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _mcpUrl = "https://agent.robinhood.com/mcp/trading";
     }
 
@@ -80,13 +75,7 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
 
         var authServerMeta = await DiscoverAuthServerAsync(cancellationToken);
         var tokenEndpoint = authServerMeta.GetProperty("token_endpoint").GetString()!;
-        var registration = await _dbContext.RobinhoodClientRegistrations.FirstOrDefaultAsync(cancellationToken);
-
-        if (registration is null)
-        {
-            _logger.LogWarning("No Robinhood client registration found during code exchange");
-            return false;
-        }
+        var registration = await _dbContext.RobinhoodClientRegistrations.FirstAsync(cancellationToken);
 
         // Exchange code for tokens
         var tokenRequest = new Dictionary<string, string>
@@ -104,7 +93,7 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
 
         if (!response.IsSuccessStatusCode)
         {
-            _logger.LogWarning("Robinhood token exchange failed with status {StatusCode}", response.StatusCode);
+            Console.WriteLine($"Token exchange failed: {response.StatusCode} — {await response.Content.ReadAsStringAsync(cancellationToken)}");
             return false;
         }
 
@@ -115,10 +104,9 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
         var refreshToken = tokenResponse.TryGetProperty("refresh_token", out var rt) ? rt.GetString() ?? "" : "";
         var expiresIn = tokenResponse.TryGetProperty("expires_in", out var ei) ? ei.GetInt32() : 3600;
 
-        // Store tokens (upsert for the authenticated user)
-        var userId = _currentUser.GetUserId();
+        // Store tokens (upsert for the default user)
         var existing = await _dbContext.RobinhoodTokens
-            .FirstOrDefaultAsync(t => t.UserId == userId, cancellationToken);
+            .FirstOrDefaultAsync(t => t.UserId == DefaultUserId, cancellationToken);
 
         if (existing is not null)
         {
@@ -131,7 +119,7 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
         {
             _dbContext.RobinhoodTokens.Add(new RobinhoodToken
             {
-                UserId = userId,
+                UserId = DefaultUserId,
                 AccessToken = accessToken,
                 RefreshToken = refreshToken,
                 ExpiresAt = DateTime.UtcNow.AddSeconds(expiresIn),
@@ -149,9 +137,8 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
 
     public async Task<bool> RefreshTokenAsync(CancellationToken cancellationToken = default)
     {
-        var userId = _currentUser.GetUserId();
         var token = await _dbContext.RobinhoodTokens
-            .FirstOrDefaultAsync(t => t.UserId == userId, cancellationToken);
+            .FirstOrDefaultAsync(t => t.UserId == DefaultUserId, cancellationToken);
 
         if (token is null || string.IsNullOrEmpty(token.RefreshToken))
             return false;
@@ -176,7 +163,7 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
 
         if (!response.IsSuccessStatusCode)
         {
-            _logger.LogWarning("Robinhood token refresh failed with status {StatusCode}", response.StatusCode);
+            Console.WriteLine($"Token refresh failed: {response.StatusCode}");
             return false;
         }
 
@@ -196,9 +183,8 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
 
     public async Task<string?> GetValidTokenAsync(CancellationToken cancellationToken = default)
     {
-        var userId = _currentUser.GetUserId();
         var token = await _dbContext.RobinhoodTokens
-            .FirstOrDefaultAsync(t => t.UserId == userId, cancellationToken);
+            .FirstOrDefaultAsync(t => t.UserId == DefaultUserId, cancellationToken);
 
         if (token is null)
             return null;
@@ -210,7 +196,7 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
             if (!refreshed) return null;
             // Re-read after refresh
             token = await _dbContext.RobinhoodTokens
-                .FirstOrDefaultAsync(t => t.UserId == userId, cancellationToken);
+                .FirstOrDefaultAsync(t => t.UserId == DefaultUserId, cancellationToken);
         }
 
         return token?.AccessToken;
@@ -218,16 +204,14 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
 
     public async Task<bool> IsConnectedAsync(CancellationToken cancellationToken = default)
     {
-        var userId = _currentUser.GetUserId();
         return await _dbContext.RobinhoodTokens
-            .AnyAsync(t => t.UserId == userId && t.ExpiresAt > DateTime.UtcNow, cancellationToken);
+            .AnyAsync(t => t.UserId == DefaultUserId, cancellationToken);
     }
 
     public async Task DisconnectAsync(CancellationToken cancellationToken = default)
     {
-        var userId = _currentUser.GetUserId();
         var tokens = await _dbContext.RobinhoodTokens
-            .Where(t => t.UserId == userId)
+            .Where(t => t.UserId == DefaultUserId)
             .ToListAsync(cancellationToken);
         _dbContext.RobinhoodTokens.RemoveRange(tokens);
         await _dbContext.SaveChangesAsync(cancellationToken);
@@ -249,9 +233,9 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
                 return await FetchJsonAsync(wellKnownUrl, cancellationToken);
             }
         }
-        catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException)
+        catch (Exception ex)
         {
-            _logger.LogWarning(ex, "RFC 9728 discovery failed, trying WWW-Authenticate fallback");
+            Console.WriteLine($"RFC 9728 discovery failed, trying fallback: {ex.Message}");
         }
 
         // Step 2: Try sending an unauthenticated request and parsing WWW-Authenticate
@@ -280,9 +264,9 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
                 }
             }
         }
-        catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException)
+        catch (Exception ex)
         {
-            _logger.LogWarning(ex, "WWW-Authenticate discovery failed, trying direct well-known fallback");
+            Console.WriteLine($"WWW-Authenticate discovery failed: {ex.Message}");
         }
 
         // Step 3: Fallback — try well-known on the MCP host directly

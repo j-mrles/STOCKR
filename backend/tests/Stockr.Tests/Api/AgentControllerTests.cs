@@ -1,24 +1,18 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Stockr.Api.Controllers;
 using Stockr.Application.Agent.Abstractions;
 using Stockr.Application.Agent.Dtos;
-using Stockr.Application.Auth.Abstractions;
 using Stockr.Application.Robinhood.Abstractions;
 using Stockr.Application.Robinhood.Dtos;
-using Stockr.Infrastructure.Data;
 
 namespace Stockr.Tests.Api;
 
-public class AgentControllerTests : IDisposable
+public class AgentControllerTests
 {
     private readonly Mock<ITradingAgentService> _agentMock;
     private readonly Mock<ITradingGuardrails> _guardrailsMock;
     private readonly Mock<IRobinhoodService> _robinhoodMock;
-    private readonly Mock<ICurrentUserService> _currentUserMock;
-    private readonly StockrDbContext _dbContext;
     private readonly AgentController _controller;
 
     public AgentControllerTests()
@@ -26,24 +20,8 @@ public class AgentControllerTests : IDisposable
         _agentMock = new Mock<ITradingAgentService>();
         _guardrailsMock = new Mock<ITradingGuardrails>();
         _robinhoodMock = new Mock<IRobinhoodService>();
-        _currentUserMock = new Mock<ICurrentUserService>();
-        _currentUserMock.Setup(u => u.GetUserId()).Returns("testuser1");
-
-        var options = new DbContextOptionsBuilder<StockrDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .Options;
-        _dbContext = new StockrDbContext(options);
-
-        _controller = new AgentController(
-            _agentMock.Object,
-            _guardrailsMock.Object,
-            _robinhoodMock.Object,
-            _dbContext,
-            _currentUserMock.Object,
-            NullLogger<AgentController>.Instance);
+        _controller = new AgentController(_agentMock.Object, _guardrailsMock.Object, _robinhoodMock.Object);
     }
-
-    public void Dispose() => _dbContext.Dispose();
 
     [Fact]
     public async Task Chat_ValidMessage_ReturnsOk()
@@ -172,7 +150,7 @@ public class AgentControllerTests : IDisposable
             .ReturnsAsync(new GuardrailResult(true, null));
 
         _guardrailsMock
-            .Setup(g => g.RecordTradeAsync(It.IsAny<double>(), It.IsAny<CancellationToken>()))
+            .Setup(g => g.RecordTradeAsync(It.IsAny<string>(), It.IsAny<double>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
         var request = new TradeExecutionRequest("AAPL", "buy", 5, "market", 50.0);
@@ -180,70 +158,5 @@ public class AgentControllerTests : IDisposable
         var result = await _controller.ExecuteTrade(request, CancellationToken.None);
 
         Assert.IsType<OkObjectResult>(result);
-    }
-
-    [Fact]
-    public async Task ExecuteTrade_ValidTrade_CreatesPendingRecommendationInDb()
-    {
-        _robinhoodMock
-            .Setup(r => r.GetPositionsAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Enumerable.Empty<RobinhoodPositionDto>());
-
-        _guardrailsMock
-            .Setup(g => g.ValidateTradeAsync(It.IsAny<string>(), It.IsAny<double>(),
-                It.IsAny<List<string>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new GuardrailResult(true, null));
-
-        _guardrailsMock
-            .Setup(g => g.RecordTradeAsync(It.IsAny<double>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-
-        var request = new TradeExecutionRequest("AAPL", "buy", 5, "market", 50.0);
-
-        var result = await _controller.ExecuteTrade(request, CancellationToken.None);
-
-        // Verify OK response with pending status and recommendationId
-        var okResult = Assert.IsType<OkObjectResult>(result);
-        var json = System.Text.Json.JsonSerializer.Serialize(okResult.Value);
-        var doc = System.Text.Json.JsonDocument.Parse(json);
-        Assert.Equal("pending", doc.RootElement.GetProperty("status").GetString());
-        Assert.True(doc.RootElement.GetProperty("recommendationId").GetInt32() > 0);
-
-        // Verify TradeRecommendation persisted in DB with correct values
-        var recommendation = await _dbContext.TradeRecommendations
-            .FirstOrDefaultAsync(r => r.UserId == "testuser1");
-        Assert.NotNull(recommendation);
-        Assert.Equal("AAPL", recommendation.Symbol);
-        Assert.Equal("buy", recommendation.Side);
-        Assert.Equal(5, recommendation.Quantity);
-        Assert.Equal("Pending", recommendation.Status);
-    }
-
-    [Fact]
-    public async Task ExecuteTrade_ValidTrade_UsesAuthenticatedUserIdForRecordTrade()
-    {
-        _robinhoodMock
-            .Setup(r => r.GetPositionsAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Enumerable.Empty<RobinhoodPositionDto>());
-
-        _guardrailsMock
-            .Setup(g => g.ValidateTradeAsync(It.IsAny<string>(), It.IsAny<double>(),
-                It.IsAny<List<string>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new GuardrailResult(true, null));
-
-        _guardrailsMock
-            .Setup(g => g.RecordTradeAsync(It.IsAny<double>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-
-        var request = new TradeExecutionRequest("AAPL", "buy", 5, "market", 50.0);
-
-        await _controller.ExecuteTrade(request, CancellationToken.None);
-
-        // Verify RecordTradeAsync was called with the correct amount (user ID is now resolved internally)
-        _guardrailsMock.Verify(
-            g => g.RecordTradeAsync(250.0, It.IsAny<CancellationToken>()),
-            Times.Once);
-        // Verify the current user service was consulted (user ID resolved inside guardrails)
-        _currentUserMock.Verify(u => u.GetUserId(), Times.AtLeastOnce);
     }
 }

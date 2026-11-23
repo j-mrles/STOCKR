@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Stockr.Application.Agent.Abstractions;
-using Stockr.Application.Auth.Abstractions;
 using Stockr.Domain.Agent;
 using Stockr.Infrastructure.Data;
 
@@ -12,14 +11,12 @@ public class TradingGuardrails : ITradingGuardrails
     private readonly StockrDbContext _dbContext;
     private readonly double _maxTradeAmount;
     private readonly double _maxDailyAmount;
-    private readonly ICurrentUserService _currentUser;
 
-    public TradingGuardrails(StockrDbContext dbContext, IConfiguration configuration, ICurrentUserService currentUser)
+    public TradingGuardrails(StockrDbContext dbContext, IConfiguration configuration)
     {
         _dbContext = dbContext;
         _maxTradeAmount = double.TryParse(configuration["TradingGuardrails:MaxTradeAmount"], out var mta) ? mta : 500;
         _maxDailyAmount = double.TryParse(configuration["TradingGuardrails:MaxDailyAmount"], out var mda) ? mda : 2000;
-        _currentUser = currentUser;
     }
 
     public async Task<GuardrailResult> ValidateTradeAsync(string symbol, double amount, List<string> watchlistSymbols, CancellationToken cancellationToken = default)
@@ -35,7 +32,7 @@ public class TradingGuardrails : ITradingGuardrails
 
         var today = DateTime.UtcNow.Date;
         var dailyLog = await _dbContext.TradingDailyLogs
-            .FirstOrDefaultAsync(l => l.UserId == _currentUser.GetUserId() && l.Date == today, cancellationToken);
+            .FirstOrDefaultAsync(l => l.UserId == "default" && l.Date == today, cancellationToken);
 
         var dailyTotal = (dailyLog?.TotalAmount ?? 0) + amount;
         if (dailyTotal > _maxDailyAmount)
@@ -44,9 +41,8 @@ public class TradingGuardrails : ITradingGuardrails
         return new GuardrailResult(true, null);
     }
 
-    public async Task RecordTradeAsync(double amount, CancellationToken cancellationToken = default)
+    public async Task RecordTradeAsync(string userId, double amount, CancellationToken cancellationToken = default)
     {
-        var userId = _currentUser.GetUserId();
         var today = DateTime.UtcNow.Date;
         var dailyLog = await _dbContext.TradingDailyLogs
             .FirstOrDefaultAsync(l => l.UserId == userId && l.Date == today, cancellationToken);
