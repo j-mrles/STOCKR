@@ -1,3 +1,12 @@
 fastapi
 uvicorn
 robin_stocks
+pandas>=2.0
+numpy>=1.26
+pandas-ta-classic>=0.9.0
+vaderSentiment==3.3.2
+requests>=2.31
+pytest
+pytest-mock
+requests-mock
+httpx
