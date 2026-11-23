@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Stockr.Application.Agent.Abstractions;
 using Stockr.Application.Auth.Abstractions;
+using Stockr.Application.Recommendations.Abstractions;
 using Stockr.Application.Robinhood.Abstractions;
 using Stockr.Application.Stocks.Abstractions;
 using Stockr.Application.Watchlist.Abstractions;
@@ -8,6 +9,7 @@ using Stockr.Infrastructure.Agent;
 using Stockr.Infrastructure.Auth;
 using Stockr.Infrastructure.Authentication;
 using Stockr.Infrastructure.Persistence;
+using Stockr.Infrastructure.Recommendations;
 using Stockr.Infrastructure.Robinhood;
 using Stockr.Infrastructure.Stocks;
 
@@ -34,6 +36,11 @@ public static class DependencyInjection
         services.AddScoped<ITradingGuardrails, TradingGuardrails>();
         services.AddScoped<ITradingAgentService, TradingAgentService>();
         services.AddScoped<IWatchlistRepository, WatchlistRepository>();
+
+        // Phase 3: Recommendation & Reasoning
+        services.AddHttpClient<ISignalServiceClient, SignalServiceClient>();
+        services.AddScoped<IRecommendationRepository, RecommendationRepository>();
+        services.AddScoped<IRecommendationService, RecommendationService>();
 
         return services;
     }
