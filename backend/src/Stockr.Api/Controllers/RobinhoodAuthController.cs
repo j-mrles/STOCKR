@@ -57,7 +57,14 @@ public class RobinhoodAuthController : ControllerBase
                 var refreshToken = result.TryGetProperty("refresh_token", out var rt) ? rt.GetString() ?? "" : "";
                 var expiresIn = result.TryGetProperty("expires_in", out var ei) ? ei.GetInt32() : 86400;
 
-                await StoreTokenAsync(accessToken, refreshToken, expiresIn, ct);
+                if (string.IsNullOrEmpty(accessToken))
+                {
+                    success = false;
+                }
+                else
+                {
+                    await StoreTokenAsync(accessToken, refreshToken, expiresIn, ct);
+                }
             }
 
             return Ok(new
@@ -100,7 +107,14 @@ public class RobinhoodAuthController : ControllerBase
                 var refreshToken = result.TryGetProperty("refresh_token", out var rt) ? rt.GetString() ?? "" : "";
                 var expiresIn = result.TryGetProperty("expires_in", out var ei) ? ei.GetInt32() : 86400;
 
-                await StoreTokenAsync(accessToken, refreshToken, expiresIn, ct);
+                if (string.IsNullOrEmpty(accessToken))
+                {
+                    success = false;
+                }
+                else
+                {
+                    await StoreTokenAsync(accessToken, refreshToken, expiresIn, ct);
+                }
             }
 
             return Ok(new
