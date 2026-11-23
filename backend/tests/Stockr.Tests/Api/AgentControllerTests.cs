@@ -172,7 +172,7 @@ public class AgentControllerTests : IDisposable
             .ReturnsAsync(new GuardrailResult(true, null));
 
         _guardrailsMock
-            .Setup(g => g.RecordTradeAsync(It.IsAny<string>(), It.IsAny<double>(), It.IsAny<CancellationToken>()))
+            .Setup(g => g.RecordTradeAsync(It.IsAny<double>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
         var request = new TradeExecutionRequest("AAPL", "buy", 5, "market", 50.0);
@@ -195,7 +195,7 @@ public class AgentControllerTests : IDisposable
             .ReturnsAsync(new GuardrailResult(true, null));
 
         _guardrailsMock
-            .Setup(g => g.RecordTradeAsync(It.IsAny<string>(), It.IsAny<double>(), It.IsAny<CancellationToken>()))
+            .Setup(g => g.RecordTradeAsync(It.IsAny<double>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
         var request = new TradeExecutionRequest("AAPL", "buy", 5, "market", 50.0);
@@ -232,16 +232,18 @@ public class AgentControllerTests : IDisposable
             .ReturnsAsync(new GuardrailResult(true, null));
 
         _guardrailsMock
-            .Setup(g => g.RecordTradeAsync(It.IsAny<string>(), It.IsAny<double>(), It.IsAny<CancellationToken>()))
+            .Setup(g => g.RecordTradeAsync(It.IsAny<double>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
         var request = new TradeExecutionRequest("AAPL", "buy", 5, "market", 50.0);
 
         await _controller.ExecuteTrade(request, CancellationToken.None);
 
-        // Verify RecordTradeAsync was called with the authenticated user ID, not "default"
+        // Verify RecordTradeAsync was called with the correct amount (user ID is now resolved internally)
         _guardrailsMock.Verify(
-            g => g.RecordTradeAsync("testuser1", It.IsAny<double>(), It.IsAny<CancellationToken>()),
+            g => g.RecordTradeAsync(250.0, It.IsAny<CancellationToken>()),
             Times.Once);
+        // Verify the current user service was consulted (user ID resolved inside guardrails)
+        _currentUserMock.Verify(u => u.GetUserId(), Times.AtLeastOnce);
     }
 }
