@@ -643,27 +643,19 @@ class SignalResponse(BaseModel):
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **MarketStack v1 vs v2 for existing API key**
-   - What we know: v1 was sunset June 2025; v2 is current
-   - What's unclear: Whether the user's existing `MARKETSTACK_KEY` works with v1 (legacy grace) or requires v2 URL
-   - Recommendation: Wave 0 task — test `GET /v1/eod?access_key=...&symbols=AAPL&limit=1` and `GET /v2/eod?...` with real key; use whichever responds with data
+   - RESOLVED: Base URL stored as env-overridable constant `MARKETSTACK_BASE` (default `https://api.marketstack.com/v1`). Wave 0 test task validates the live URL with the real key; operator can override to v2 via env var if v1 returns errors.
 
 2. **TheNewsAPI ticker search quality for obscure symbols**
-   - What we know: `search=AAPL` will match articles mentioning "AAPL"; `search=F` for Ford will match many non-Ford articles
-   - What's unclear: Whether the signal quality degrades significantly for 1-3 character ticker symbols
-   - Recommendation: Acceptable for MVP; Phase 3 (Gemini) can weight sentiment lower for symbols where ticker is ambiguous
+   - RESOLVED: Accepted risk for MVP. Short ticker ambiguity (e.g., "F" for Ford) is documented. Phase 3 (Gemini) can contextually weight sentiment lower for ambiguous tickers. No plan changes required.
 
 3. **MarketStack free tier request budget with watchlist**
-   - What we know: Free tier = 100 requests/month; each symbol = 1 request
-   - What's unclear: What tier the user is on; whether the 10 request/watchlist-analysis budget is acceptable
-   - Recommendation: Document clearly in endpoint implementation; add a header or response field showing remaining API quota if MarketStack exposes it
+   - RESOLVED: Documented risk accepted. Sequential processing already limits burst usage. Quota monitoring is out of scope for Phase 2; user must monitor their MarketStack dashboard.
 
 4. **pandas-ta 0.4.71b0 is a beta release**
-   - What we know: Latest release is 0.4.71b0 (pre-release); 0.3.x was last stable
-   - What's unclear: Whether the beta has breaking changes vs 0.3.x
-   - Recommendation: Pin to `pandas-ta==0.4.71b0` explicitly; test locally before Render deploy. Alternatively pin to `pandas-ta==0.3.14b0` (last 0.3.x) if beta proves unstable.
+   - RESOLVED: Plan 02-01 pins to `pandas-ta>=0.3.14b0` in requirements.txt. If 0.3.x proves incompatible with Python 3.12, upgrade to 0.4.71b0 by changing the version pin. No blocking issue.
 
 ---
 
