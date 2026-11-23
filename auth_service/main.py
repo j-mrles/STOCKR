@@ -300,11 +300,8 @@ def compute_signals(request: SignalRequest):
                 ))
                 continue
 
-            # Ensure indicators are computed
-            if "RSI_14" not in df.columns:
-                compute_indicators(df)
-
-            # Extract latest bar values
+            # has_sufficient_data() computes indicators as a side-effect; they are
+            # guaranteed present in df after a True return.
             last = df.iloc[-1]
 
             def _safe_float(col):
