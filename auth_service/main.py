@@ -152,9 +152,10 @@ def login(request: LoginRequest):
                 message="MFA code required. Check your phone."
             )
 
+        logger.error("Login failed for user %s: %s", request.username, error_msg)
         return LoginResponse(
             success=False,
-            message=f"Login error: {error_msg}"
+            message="Login failed. Please check your credentials and try again."
         )
 
 
