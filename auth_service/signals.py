@@ -4,11 +4,14 @@ Signal computation module for STOCKR.
 Provides pure functions for OHLCV fetching, technical indicator computation,
 volume z-score, price momentum, and data sufficiency guards.
 """
+import math
 import os
 import re
 import time
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+
+from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
 import pandas as pd
 import numpy as np
@@ -18,6 +21,8 @@ import requests
 logger = logging.getLogger(__name__)
 
 MARKETSTACK_BASE = os.environ.get("MARKETSTACK_BASE", "https://api.marketstack.com/v1")
+THENEWSAPI_BASE = "https://api.thenewsapi.com/v1"
+_analyzer = SentimentIntensityAnalyzer()  # Create once — lexicon loaded at construction
 
 # T-02-02: Validate symbol matches ^[A-Z]{1,10}$ before passing to external APIs
 _SYMBOL_RE = re.compile(r"^[A-Z]{1,10}$")
@@ -129,3 +134,137 @@ def has_sufficient_data(df: pd.DataFrame | None, min_bars: int = 250) -> tuple[b
             return False, "required indicators contain NaN in latest bar"
 
     return True, ""
+
+
+def fetch_news_headlines(symbol: str, api_key: str) -> list[str]:
+    """
+    Fetch recent news headlines from TheNewsAPI for the given symbol.
+
+    Returns a list of headline+description strings, or empty list on any error.
+    T-02-04: Never log the api_token value; log only symbol name and article count.
+    T-02-07: Return empty list if api_key is missing rather than sending unauthenticated request.
+    """
+    # T-02-07: Validate api_key is non-empty before making request
+    if not api_key:
+        logger.warning("THENEWSAPI_KEY missing; skipping news fetch for %s", symbol)
+        return []
+
+    since = (datetime.now(timezone.utc) - timedelta(hours=48)).strftime("%Y-%m-%dT%H:%M:%S")
+    params = {
+        "api_token": api_key,
+        "search": symbol,
+        "categories": "business",
+        "language": "en",
+        "published_after": since,
+        "limit": 50,
+    }
+    try:
+        resp = requests.get(f"{THENEWSAPI_BASE}/news/all", params=params, timeout=10)
+        resp.raise_for_status()
+        articles = resp.json().get("data", [])
+        # T-02-04: Log only symbol name and article count — never the api_token
+        logger.info("TheNewsAPI returned %d articles for %s", len(articles), symbol)
+        return [
+            f"{a.get('title', '')} {a.get('description', '')}".strip()
+            for a in articles
+        ]
+    except Exception:
+        # T-02-04: Never log params (would expose api_token)
+        logger.warning("TheNewsAPI request failed for %s; using empty headlines", symbol)
+        return []
+
+
+def compute_sentiment(headlines: list[str]) -> float:
+    """
+    Return average VADER compound sentiment score for the given headlines.
+
+    Returns 0.0 (neutral) for an empty list.
+    Compound score range: -1.0 (most negative) to +1.0 (most positive).
+    """
+    if not headlines:
+        return 0.0
+    scores = [_analyzer.polarity_scores(h)["compound"] for h in headlines]
+    return sum(scores) / len(scores)
+
+
+def normalize_rsi(rsi: float, macd_hist: float) -> float:
+    """
+    Map RSI + MACD histogram to a [0, 1] opportunity score.
+
+    Zone logic (locked decision):
+      - RSI 30-50 AND MACD hist positive -> 0.75 (recovering with momentum = bullish)
+      - RSI > 70                          -> 0.1  (overbought = bearish)
+      - RSI < 30                          -> 0.3  (oversold, risky)
+      - else                              -> 0.5  (neutral)
+    """
+    if pd.isna(rsi):
+        return 0.5
+    if 30 <= rsi <= 50 and macd_hist > 0:
+        return 0.75
+    if rsi > 70:
+        return 0.1
+    if rsi < 30:
+        return 0.3
+    return 0.5
+
+
+def normalize_macd(macd_hist: float) -> float:
+    """
+    Map MACD histogram to [0, 1] using tanh scaling.
+
+    0 = most bearish, 0.5 = neutral, 1 = most bullish.
+    """
+    if pd.isna(macd_hist):
+        return 0.5
+    return (math.tanh(macd_hist / 0.5) + 1) / 2
+
+
+def normalize_volume_zscore(z: float) -> float:
+    """
+    Map volume z-score to [0, 1] by clamping to [-3, 3] and scaling.
+
+    0 = very low volume, 0.5 = average, 1 = very high volume.
+    """
+    clamped = max(-3.0, min(3.0, z))
+    return (clamped + 3.0) / 6.0
+
+
+def normalize_momentum(mom_20: float) -> float:
+    """
+    Map 20-day momentum (rate of change) to [0, 1] by clamping to [-10%, +10%].
+
+    0 = strong downtrend, 0.5 = flat, 1 = strong uptrend.
+    """
+    clamped = max(-0.10, min(0.10, mom_20))
+    return (clamped + 0.10) / 0.20
+
+
+def normalize_sentiment(compound: float) -> float:
+    """
+    Map VADER compound score [-1, 1] to [0, 1].
+
+    0 = most negative, 0.5 = neutral, 1 = most positive.
+    """
+    return (compound + 1.0) / 2.0
+
+
+def compute_composite(
+    rsi_score: float,
+    macd_score: float,
+    vol_score: float,
+    mom_score: float,
+    sent_score: float,
+) -> float:
+    """
+    Compute weighted composite opportunity score in [0.0, 1.0].
+
+    Weights (locked decision):
+      RSI(25%) + MACD(25%) + volume z-score(20%) + 20d momentum(20%) + sentiment(10%)
+    """
+    return (
+        0.25 * rsi_score
+        + 0.25 * macd_score
+        + 0.20 * vol_score
+        + 0.20 * mom_score
+        + 0.10 * sent_score
+    )
