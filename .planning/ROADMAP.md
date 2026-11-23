@@ -64,9 +64,9 @@ Plans:
   5. Every recommendation record has a GeneratedAt timestamp and an ExpiresAt timestamp set to GeneratedAt + 4 hours or the next market close, whichever is sooner — the GET /api/recommendations endpoint returns only non-expired records
 **Plans:** 3 plans
 Plans:
-- [ ] 03-01-PLAN.md — Domain entity, DTOs, interfaces, repository, signal client, expiry helper, EF migration, unit tests
-- [ ] 03-02-PLAN.md — RecommendationService with Gemini integration, validation, evidence retry
-- [ ] 03-03-PLAN.md — RecommendationsController endpoints, DI wiring, full build verification
+- [x] 03-01-PLAN.md — Domain entity, DTOs, interfaces, repository, signal client, expiry helper, EF migration, unit tests
+- [x] 03-02-PLAN.md — RecommendationService with Gemini integration, validation, evidence retry
+- [x] 03-03-PLAN.md — RecommendationsController endpoints, DI wiring, full build verification
 
 ### Phase 4: Approval Dashboard
 **Goal**: Users can see all pending trade recommendations as expandable cards, review the full signal breakdown and Gemini's reasoning, and approve or reject before any order is placed.
