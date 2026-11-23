@@ -80,7 +80,13 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
 
         var authServerMeta = await DiscoverAuthServerAsync(cancellationToken);
         var tokenEndpoint = authServerMeta.GetProperty("token_endpoint").GetString()!;
-        var registration = await _dbContext.RobinhoodClientRegistrations.FirstAsync(cancellationToken);
+        var registration = await _dbContext.RobinhoodClientRegistrations.FirstOrDefaultAsync(cancellationToken);
+
+        if (registration is null)
+        {
+            _logger.LogWarning("No Robinhood client registration found during code exchange");
+            return false;
+        }
 
         // Exchange code for tokens
         var tokenRequest = new Dictionary<string, string>
