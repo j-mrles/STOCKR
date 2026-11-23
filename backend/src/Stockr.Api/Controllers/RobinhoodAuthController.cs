@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -11,6 +12,7 @@ namespace Stockr.Api.Controllers;
 
 [ApiController]
 [Route("api/robinhood/auth")]
+[Authorize]
 public class RobinhoodAuthController : ControllerBase
 {
     private readonly IHttpClientFactory _httpClientFactory;
@@ -31,6 +33,7 @@ public class RobinhoodAuthController : ControllerBase
     }
 
     [HttpPost("login")]
+    [AllowAnonymous]
     public async Task<ActionResult> Login([FromBody] RobinhoodLoginRequest request, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(request.Username) || string.IsNullOrWhiteSpace(request.Password))
@@ -73,6 +76,7 @@ public class RobinhoodAuthController : ControllerBase
     }
 
     [HttpPost("mfa")]
+    [AllowAnonymous]
     public async Task<ActionResult> SubmitMfa([FromBody] RobinhoodMfaRequest request, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(request.Username) || string.IsNullOrWhiteSpace(request.Password) || string.IsNullOrWhiteSpace(request.MfaCode))
