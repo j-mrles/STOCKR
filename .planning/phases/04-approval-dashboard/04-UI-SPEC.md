@@ -53,15 +53,17 @@ Exceptions:
 | Role | Size | Weight | Line Height |
 |------|------|--------|-------------|
 | Body | 14px | 400 | 1.5 |
-| Label | 12px | 500 | 1.4 |
+| Label | 12px | 400 | 1.4 |
 | Heading | 20px | 600 | 1.2 |
-| Display | 32px | 700 | 1.0 |
+| Display | 32px | 600 | 1.0 |
 
 Notes:
 - Body (14px/400): recommendation reasoning text, signal values, confirmation copy
-- Label (12px/500): badge text (verdict, strength, risk), section headers (uppercase + letter-spacing: 1px), expiry chip text, timestamps, signal breakdown keys
+- Label (12px/400): badge text (verdict, strength, risk), section headers (uppercase + letter-spacing: 1px), expiry chip text, timestamps, signal breakdown keys
 - Heading (20px/600): card symbol name, section headings within expanded card; replaces 16px panel headers from trading component pattern
-- Display (32px/700): page `h1` ("Approvals") — matches `.page-header h1` pattern from home component
+- Display (32px/600): page `h1` ("Approvals") — matches `.page-header h1` pattern from home component
+
+Two weights only: 400 (body, reasoning text, secondary labels, badge text) and 600 (all emphasis — badges, headings, buttons, display). No weight 500 or 700 anywhere in this phase.
 
 Source: `styles.scss` body default + `.page-header h1` font-size, `home.component.scss` metric patterns, `trading.component.scss` symbol/reasoning sizes.
 
@@ -86,10 +88,10 @@ Verdict badge palette (from CONTEXT.md decisions, reusing existing sentiment pal
 - Sell: `rgba(209, 50, 18, 0.1)` background, `var(--error)` (#d13212) text — matches `[data-sentiment="Bearish"]`
 - Hold: `rgba(191, 191, 191, 0.12)` background, `var(--text-secondary)` (#545b64) text — matches `[data-sentiment="Neutral"]`
 
-Strength badge (secondary semantic layer on top of verdict):
-- Strong: `font-weight: 700`
-- Moderate: `font-weight: 600`
-- Weak: `font-weight: 500`, `opacity: 0.8`
+Strength badge (secondary semantic layer on top of verdict, differentiated by opacity and letter-spacing — not by weight):
+- Strong: `opacity: 1`, `letter-spacing: 0.5px`
+- Moderate: `opacity: 0.85`, `letter-spacing: 0`
+- Weak: `opacity: 0.65`, `letter-spacing: 0`
 
 Risk level badge:
 - Low: same palette as Buy (green)
@@ -128,19 +130,19 @@ Each card is a standalone accordion unit. Two visual states:
 
 **Collapsed state:**
 - Border: `1px solid var(--border)`, border-radius: `12px`, background: `var(--surface)`, padding: `20px 24px`
-- Left column: symbol (20px/700) + verdict badge + strength badge
+- Left column: symbol (20px/600) + verdict badge + strength badge
 - Center column: one-sentence reasoning (14px/400, `var(--text-secondary)`)
-- Right column: risk badge + expiry chip + age text (12px/500)
+- Right column: risk badge + expiry chip + age text (12px/400)
 - Expand toggle: chevron icon text ("›" rotated 90deg when expanded), positioned far right, `color: var(--text-secondary)`
 
 **Expanded state (adds below the summary row):**
 - Separator: `border-top: 1px solid var(--border)`, `margin-top: 16px`, `padding-top: 16px`
 - Signal breakdown grid: 2-column responsive grid on desktop, 1-column on mobile
-  - Each cell: label (12px/500/uppercase/`var(--text-secondary)`) + value (14px/600/`var(--text-primary)`)
+  - Each cell: label (12px/400/uppercase/`var(--text-secondary)`) + value (14px/600/`var(--text-primary)`)
   - Signal labels: RSI, MACD, BB Position, EMA-20, EMA-50, SMA-50, SMA-200, Volume Z-Score, Momentum 5d, Momentum 20d, Sentiment
   - Signal value formatting: "RSI: 64.2", "MACD: 0.43 / Signal: 0.38", "BB Position: Upper band", "Sentiment: 0.72 (Positive)"
 - Action row (shown when `pendingConfirm = false`): Approve button + Reject button, equal visual weight
-- Confirmation row (shown when `pendingConfirm = true`): confirmation text + Confirm button + Cancel button
+- Confirmation row (shown when `pendingConfirm = true`): confirmation text + Confirm button + Go Back button
 
 **Approve/Reject button specification (equal visual weight, from CONTEXT.md):**
 - Approve: `background: transparent`, `border: 1px solid var(--success)`, `color: var(--success)`, padding: `8px 20px`, border-radius: `8px`, font-size: `14px`, font-weight: `600`
@@ -150,7 +152,7 @@ Each card is a standalone accordion unit. Two visual states:
 
 **Confirmation row specification:**
 - Confirm button: `.btn-primary--sm` (gradient, 14px/600, padding: `8px 20px`)
-- Cancel button: `.btn-ghost` (transparent, border, 14px/500, padding: `8px 20px`)
+- Go Back button: `.btn-ghost` (transparent, border, 14px/400, padding: `8px 20px`)
 
 **Expired card treatment:**
 - Card wrapper: `opacity: 0.5`, `pointer-events: none` on action area
@@ -186,7 +188,7 @@ Each card is a standalone accordion unit. Two visual states:
 3. User clicks Confirm → buttons disabled, loading state, POST to `/api/recommendations/{id}/approve`
    - On success: action area replaced with outcome badge "Approved"
    - On error (501 from backend in Phase 4): show inline error "Approval unavailable — order execution is not yet configured."
-4. User clicks Cancel → confirmation row fades out, action row fades in (returns to Approve/Reject state)
+4. User clicks "Go Back" → confirmation row fades out, action row fades in (returns to Approve/Reject state)
 
 For Reject flow:
 - Confirmation text: "Reject this recommendation for AAPL?"
@@ -230,7 +232,7 @@ Source: Spinner pattern from `trading.component.scss` `.loading-state`.
 | Buy confirmation | "You are about to place a market buy order for {SYMBOL}. Confirm?" |
 | Sell confirmation | "You are about to place a market sell order for {SYMBOL}. Confirm?" |
 | Reject confirmation | "Reject this recommendation for {SYMBOL}?" |
-| Cancel label | "Cancel" |
+| Go Back label | "Go Back" |
 | Confirm label | "Confirm" |
 | Approved outcome badge | "Approved" |
 | Rejected outcome badge | "Rejected" |
@@ -272,7 +274,7 @@ This is an Angular project with hand-rolled SCSS components. No component regist
 - Verdict badges: `role="status"` not needed — decorative; verdict is also conveyed in confirmation text
 - Expired cards: `aria-disabled="true"` on hidden action area; `aria-label="Expired recommendation"` on card
 - Accordion trigger: `aria-expanded="true|false"`, `aria-controls="{card-id}-details"`
-- Keyboard: accordion toggle on Enter/Space; Approve/Reject/Confirm/Cancel on Tab + Enter
+- Keyboard: accordion toggle on Enter/Space; Approve/Reject/Confirm/Go Back on Tab + Enter
 
 ---
 
