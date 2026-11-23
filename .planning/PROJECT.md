@@ -37,8 +37,7 @@ The AI analyzes your watchlist and tells you when and why to trade — you stay 
 
 <!-- Current scope. Building toward these. -->
 
-- [ ] Gemini produces structured Buy/Hold/Sell recommendation with reasoning from ML signals
-- [ ] Gemini produces structured Buy/Hold/Sell recommendation with reasoning from ML signals
+- ✓ Gemini produces structured Buy/Hold/Sell recommendation with reasoning from ML signals (Validated in Phase 3: Recommendation & Reasoning)
 - [ ] User sees pending trade recommendations in an approval dashboard
 - [ ] User can approve or reject a recommendation before any order executes
 - [ ] System runs analysis on a daily pre-market schedule
@@ -63,7 +62,8 @@ The AI analyzes your watchlist and tells you when and why to trade — you stay 
 - RobinhoodOAuthService has a hardcoded "default" UserId bug — tokens stored with wrong user ID
 - Three overlapping Robinhood auth paths exist (DirectApiClient, OAuthService, FastAPI service) — needs consolidation
 - ML signal computation complete — `POST /signals/compute` in Python auth service returns indicators, sentiment, and composite score (Phase 2 complete)
-- Gemini 2.5 Flash connected via Semantic Kernel in backend — ready to extend
+- Recommendation & Reasoning complete — `.NET` backend calls signal engine, invokes Gemini 2.5 Flash via Semantic Kernel, persists structured Buy/Hold/Sell recommendations with expiry (Phase 3 complete)
+- `POST /api/recommendations/analyze` and `GET /api/recommendations` endpoints live; evidence retry, enum validation, and market-close expiry calculation in place
 - MarketStack API available for price history needed by technical indicators
 - TheNewsAPI available for news sentiment per ticker
 
