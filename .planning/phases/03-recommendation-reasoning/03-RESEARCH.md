@@ -517,22 +517,16 @@ services.AddScoped<IRecommendationService, RecommendationService>();
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Snake_case deserialization for signal engine response**
-   - What we know: Python FastAPI returns `snake_case` JSON (`composite_score`, `macd_histogram`, `bb_upper`, etc.)
-   - What's unclear: Whether to use `JsonNamingPolicy.SnakeCaseLower` globally (affects other HTTP responses) or per-call `JsonSerializerOptions`
-   - Recommendation: Use per-call `JsonSerializerOptions` with `PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower` in `SignalServiceClient` only — do not change global settings.
+   - RESOLVED: Use `[JsonPropertyName]` attributes on DTOs in `SignalServiceClient` with `PropertyNameCaseInsensitive = true` — explicit and self-documenting. Do not change global serializer settings.
 
 2. **Gemini prompt: per-symbol or batch**
-   - What we know: Processing each symbol independently (N calls) is slower but simpler to validate; a single batch prompt is faster but harder to map errors back to individual symbols
-   - What's unclear: Gemini 2.5 Flash rate limits at the GOOGLE_AI_API_KEY tier level — could N sequential calls hit limits for a 10-symbol watchlist?
-   - Recommendation: Sequential per-symbol calls for Phase 3. Rate limiting and batching are Phase 6 / optimization concerns.
+   - RESOLVED: Sequential per-symbol calls for Phase 3 — simpler to validate and map errors. Rate limiting and batching are Phase 6 optimization concerns.
 
 3. **Status field value for new recommendations**
-   - What we know: Phase 1 created the entity with a `Status` field; the allowed values were never explicitly documented
-   - What's unclear: Whether Phase 5 (order execution) expects a specific Status transition workflow
-   - Recommendation: Use `"Active"` as the initial Status for Gemini-generated recommendations. Phase 5 can change to `"Approved"` or `"Rejected"`. Document the value in a code comment.
+   - RESOLVED: Use `"Active"` as the initial Status for Gemini-generated recommendations. Phase 5 transitions to `"Approved"` or `"Rejected"`. Document the value in a code comment.
 
 ---
 
