@@ -62,7 +62,11 @@ Plans:
   3. The stored recommendation contains a one-sentence plain-English reasoning field that a non-technical user can read and understand
   4. The stored recommendation contains a risk_level field that is exactly one of Low, Medium, or High
   5. Every recommendation record has a GeneratedAt timestamp and an ExpiresAt timestamp set to GeneratedAt + 4 hours or the next market close, whichever is sooner — the GET /api/recommendations endpoint returns only non-expired records
-**Plans**: TBD
+**Plans:** 3 plans
+Plans:
+- [ ] 03-01-PLAN.md — Domain entity, DTOs, interfaces, repository, signal client, expiry helper, EF migration, unit tests
+- [ ] 03-02-PLAN.md — RecommendationService with Gemini integration, validation, evidence retry
+- [ ] 03-03-PLAN.md — RecommendationsController endpoints, DI wiring, full build verification
 
 ### Phase 4: Approval Dashboard
 **Goal**: Users can see all pending trade recommendations as expandable cards, review the full signal breakdown and Gemini's reasoning, and approve or reject before any order is placed.
@@ -106,7 +110,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 |-------|----------------|--------|-----------|
 | 1. Bug Fixes | 0/2 | Planning complete | - |
 | 2. Signal Engine | 0/3 | Planning complete | - |
-| 3. Recommendation & Reasoning | 0/TBD | Not started | - |
+| 3. Recommendation & Reasoning | 0/3 | Planning complete | - |
 | 4. Approval Dashboard | 0/TBD | Not started | - |
 | 5. Order Execution | 0/TBD | Not started | - |
 | 6. Scheduler & Automation | 0/TBD | Not started | - |
