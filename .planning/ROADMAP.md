@@ -45,7 +45,11 @@ Plans:
   3. The response includes a VADER-based sentiment score for each symbol derived from TheNewsAPI headlines with a 48-hour lookback window
   4. Each symbol in the response carries a composite signal score; the payload is ordered from highest to lowest composite score
   5. Any symbol for which the 250-bar minimum or NaN guard fails is returned with signal: "insufficient_data" rather than silently producing zeroed indicators
-**Plans**: TBD
+**Plans:** 3 plans
+Plans:
+- [ ] 02-01-PLAN.md — Core signal functions: test infrastructure, indicators, volume z-score, momentum, data guards
+- [ ] 02-02-PLAN.md — Sentiment scoring (VADER + TheNewsAPI) and composite signal scoring with normalization
+- [ ] 02-03-PLAN.md — POST /signals/compute endpoint wire-up, integration tests, Dockerfile update
 **UI hint**: no
 
 ### Phase 3: Recommendation & Reasoning
@@ -101,7 +105,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Bug Fixes | 0/2 | Planning complete | - |
-| 2. Signal Engine | 0/TBD | Not started | - |
+| 2. Signal Engine | 0/3 | Planning complete | - |
 | 3. Recommendation & Reasoning | 0/TBD | Not started | - |
 | 4. Approval Dashboard | 0/TBD | Not started | - |
 | 5. Order Execution | 0/TBD | Not started | - |
