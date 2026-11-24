@@ -171,11 +171,11 @@ def execute_order(request: ExecuteOrderRequest):
         )
 
     return ExecuteOrderResponse(
-        order_id=result.get("id"),
-        status=result.get("state"),
-        symbol=result.get("symbol"),
+        order_id=result.get("id") or "",
+        status=result.get("state") or "unknown",
+        symbol=result.get("symbol") or sym,
         quantity=float(result.get("quantity") or request.quantity),
-        created_at=result.get("created_at"),
+        created_at=result.get("created_at") or "",
     )
 
 
