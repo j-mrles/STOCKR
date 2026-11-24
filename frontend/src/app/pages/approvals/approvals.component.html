@@ -24,6 +24,11 @@
     {{ analyzeError() }}
   </div>
 
+  <!-- Load Error -->
+  <div class="analyze-error" *ngIf="loadError()" role="alert">
+    {{ loadError() }}
+  </div>
+
   <!-- Loading State -->
   <div class="loading-state" *ngIf="loading()">
     <div class="spinner spinner--lg" aria-hidden="true"></div>

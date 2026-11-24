@@ -25,6 +25,7 @@ export class ApprovalsComponent implements OnInit, OnDestroy {
   readonly loading = signal(false);
   readonly analyzing = signal(false);
   readonly analyzeError = signal<string | null>(null);
+  readonly loadError = signal<string | null>(null);
   readonly lastRunAt = signal<Date | null>(null);
   readonly cardState = signal<Map<number, CardUiState>>(new Map());
 
@@ -43,6 +44,7 @@ export class ApprovalsComponent implements OnInit, OnDestroy {
       next: (recs) => {
         this.recommendations.set(recs);
         this.loading.set(false);
+        this.loadError.set(null);
         const map = new Map<number, CardUiState>();
         recs.forEach(r => {
           const existing = this.cardState().get(r.id);
@@ -53,6 +55,7 @@ export class ApprovalsComponent implements OnInit, OnDestroy {
       error: (err) => {
         console.error('Failed to load recommendations:', err);
         this.loading.set(false);
+        this.loadError.set('Failed to load recommendations. Please refresh the page.');
       }
     });
   }
