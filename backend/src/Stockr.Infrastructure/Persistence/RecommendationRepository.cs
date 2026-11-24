@@ -17,7 +17,9 @@ public sealed class RecommendationRepository : IRecommendationRepository
     public async Task<IReadOnlyList<TradeRecommendation>> GetActiveAsync(int userId, CancellationToken ct = default)
     {
         return await _dbContext.TradeRecommendations
-            .Where(r => r.UserId == userId && r.ExpiresAt > DateTime.UtcNow)
+            .Where(r => r.UserId == userId
+                     && r.ExpiresAt > DateTime.UtcNow
+                     && r.Status == "Active")
             .OrderByDescending(r => r.CompositeScore)
             .ToListAsync(ct);
     }
