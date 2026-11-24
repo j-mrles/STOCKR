@@ -80,8 +80,8 @@ Plans:
   5. An "Analyze now" button on the dashboard triggers a new analysis run, is debounced to prevent rapid re-triggering, and shows the timestamp of the last completed run
 **Plans:** 3 plans
 Plans:
-- [ ] 04-01-PLAN.md — Backend: IndicatorsJson persistence, enriched DTO, approve/reject stub endpoints, tests
-- [ ] 04-02-PLAN.md — Frontend: RecommendationsService, ApprovalsComponent with accordion cards, signal breakdown, confirmation flow, Analyze Now
+- [x] 04-01-PLAN.md — Backend: IndicatorsJson persistence, enriched DTO, approve/reject stub endpoints, tests
+- [x] 04-02-PLAN.md — Frontend: RecommendationsService, ApprovalsComponent with accordion cards, signal breakdown, confirmation flow, Analyze Now
 - [ ] 04-03-PLAN.md — Human verification checkpoint for visual and functional correctness
 **UI hint**: yes
 
