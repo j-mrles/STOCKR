@@ -78,7 +78,11 @@ Plans:
   3. Each card displays how long ago the recommendation was generated and when it expires; cards for expired recommendations are visually distinct and cannot be approved
   4. Each card has Approve and Reject buttons with equal visual weight and no pre-selected default; clicking either requires an explicit confirmation step ("You are about to place a market buy order for AAPL. Confirm?") before any action is taken
   5. An "Analyze now" button on the dashboard triggers a new analysis run, is debounced to prevent rapid re-triggering, and shows the timestamp of the last completed run
-**Plans**: TBD
+**Plans:** 3 plans
+Plans:
+- [ ] 04-01-PLAN.md — Backend: IndicatorsJson persistence, enriched DTO, approve/reject stub endpoints, tests
+- [ ] 04-02-PLAN.md — Frontend: RecommendationsService, ApprovalsComponent with accordion cards, signal breakdown, confirmation flow, Analyze Now
+- [ ] 04-03-PLAN.md — Human verification checkpoint for visual and functional correctness
 **UI hint**: yes
 
 ### Phase 5: Order Execution
@@ -111,6 +115,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 1. Bug Fixes | 0/2 | Planning complete | - |
 | 2. Signal Engine | 0/3 | Planning complete | - |
 | 3. Recommendation & Reasoning | 0/3 | Planning complete | - |
-| 4. Approval Dashboard | 0/TBD | Not started | - |
+| 4. Approval Dashboard | 0/3 | Planning complete | - |
 | 5. Order Execution | 0/TBD | Not started | - |
 | 6. Scheduler & Automation | 0/TBD | Not started | - |
