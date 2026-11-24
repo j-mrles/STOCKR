@@ -142,12 +142,16 @@ public class RecommendationService : IRecommendationService
 
     public async Task<bool> SetStatusAsync(int id, int userId, string status, CancellationToken ct)
     {
-        var allowed = new[] { "Active", "Approved", "Rejected" };
+        var allowed = new[] { "Approved", "Rejected" };
         if (!allowed.Contains(status))
             throw new ArgumentException($"Invalid status: '{status}'", nameof(status));
 
         var rec = await _repository.GetByIdAndUserAsync(id, userId, ct);
         if (rec == null) return false;
+
+        // Only allow transitioning from Active; ignore re-submissions on already-actioned records.
+        if (rec.Status != "Active") return false;
+
         rec.Status = status;
         await _repository.SaveChangesAsync(ct);
         return true;
