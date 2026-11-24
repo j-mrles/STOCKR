@@ -1,5 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 import {
   RecommendationsService,
   RecommendationResponse,
@@ -14,8 +16,9 @@ import {
   styleUrls: ['./approvals.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ApprovalsComponent implements OnInit {
+export class ApprovalsComponent implements OnInit, OnDestroy {
   private readonly recommendationsService = inject(RecommendationsService);
+  private readonly destroy$ = new Subject<void>();
 
   readonly recommendations = signal<RecommendationResponse[]>([]);
   readonly loading = signal(false);
@@ -28,9 +31,14 @@ export class ApprovalsComponent implements OnInit {
     this.loadRecommendations();
   }
 
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
   loadRecommendations(): void {
     this.loading.set(true);
-    this.recommendationsService.getRecommendations().subscribe({
+    this.recommendationsService.getRecommendations().pipe(takeUntil(this.destroy$)).subscribe({
       next: (recs) => {
         this.recommendations.set(recs);
         this.loading.set(false);
@@ -53,7 +61,7 @@ export class ApprovalsComponent implements OnInit {
     this.analyzing.set(true);
     this.analyzeError.set(null);
 
-    this.recommendationsService.triggerAnalysis().subscribe({
+    this.recommendationsService.triggerAnalysis().pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.analyzing.set(false);
         this.lastRunAt.set(new Date());
@@ -97,7 +105,7 @@ export class ApprovalsComponent implements OnInit {
       ? this.recommendationsService.approve(id)
       : this.recommendationsService.reject(id);
 
-    obs.subscribe({
+    obs.pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         const newMap = new Map(this.cardState());
         newMap.set(id, {
