@@ -184,8 +184,9 @@ public class RecommendationService : IRecommendationService
         if (rec.OrderId != null)
             return new ApproveResult(Success: false, NotFound: false, AlreadyExecuted: true, OrderId: rec.OrderId, ErrorMessage: null);
 
-        // Call Python order service
-        var result = await _orderService.ExecuteOrderAsync(rec.Symbol, 1m, userId, ct);
+        // Call Python order service — use the recommendation's quantity, floor of 1
+        var qty = rec.Quantity > 0 ? rec.Quantity : 1m;
+        var result = await _orderService.ExecuteOrderAsync(rec.Symbol, qty, userId, ct);
 
         // Build audit attempt
         var attempt = new OrderAttempt
