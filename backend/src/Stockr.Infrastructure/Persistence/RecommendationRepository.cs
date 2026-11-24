@@ -24,10 +24,10 @@ public sealed class RecommendationRepository : IRecommendationRepository
             .ToListAsync(ct);
     }
 
-    public async Task AddAsync(TradeRecommendation recommendation, CancellationToken ct = default)
+    public Task AddAsync(TradeRecommendation recommendation, CancellationToken ct = default)
     {
         _dbContext.TradeRecommendations.Add(recommendation);
-        await _dbContext.SaveChangesAsync(ct);
+        return Task.CompletedTask;
     }
 
     public async Task SaveChangesAsync(CancellationToken ct = default)

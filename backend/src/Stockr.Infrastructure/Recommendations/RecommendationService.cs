@@ -131,6 +131,7 @@ public class RecommendationService : IRecommendationService
             recommendations.Add(rec);
         }
 
+        await _repository.SaveChangesAsync(ct);
         return recommendations;
     }
 
