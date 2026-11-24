@@ -144,7 +144,7 @@
         </ng-template>
 
         <!-- Action / Confirmation Row -->
-        <ng-container *ngIf="!isExpired(rec.expiresAt) && getCardState(rec.id).outcome === null">
+        <ng-container *ngIf="!isExpired(rec.expiresAt) && getCardState(rec.id).outcome === null && !getCardState(rec.id).submitting">
           <!-- Action Row: Approve + Reject buttons -->
           <div class="action-row" *ngIf="getCardState(rec.id).pendingConfirm === null">
             <button
@@ -168,7 +168,11 @@
             <span class="confirm-text">
               {{ getConfirmText(rec, getCardState(rec.id).pendingConfirm!) }}
             </span>
-            <button class="btn-primary btn-primary--sm" (click)="confirmAction(rec.id)">
+            <button
+              class="btn-primary btn-primary--sm"
+              (click)="confirmAction(rec.id)"
+              [disabled]="getCardState(rec.id).submitting || getCardState(rec.id).outcome !== null || isExpired(rec.expiresAt)"
+            >
               Confirm
             </button>
             <button class="btn-ghost" (click)="cancelConfirm(rec.id)">
@@ -176,6 +180,12 @@
             </button>
           </div>
         </ng-container>
+
+        <!-- Submitting indicator -->
+        <div class="action-row" *ngIf="getCardState(rec.id).submitting">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Placing order...</span>
+        </div>
 
         <!-- Outcome Badge -->
         <div class="outcome-row" *ngIf="getCardState(rec.id).outcome !== null">
@@ -185,6 +195,17 @@
           >
             {{ getCardState(rec.id).outcome === 'approved' ? 'Approved' : 'Rejected' }}
           </span>
+        </div>
+
+        <!-- Success Zone: order ID when approved -->
+        <div class="order-success" *ngIf="getCardState(rec.id).outcome === 'approved' && getCardState(rec.id).orderId">
+          <span class="order-label">Order placed</span>
+          <span class="order-id">ID: {{ getCardState(rec.id).orderId }}</span>
+        </div>
+
+        <!-- Error Zone: inline error message -->
+        <div class="order-error" *ngIf="getCardState(rec.id).errorMessage" role="alert">
+          {{ getCardState(rec.id).errorMessage }}
         </div>
       </div>
     </div>

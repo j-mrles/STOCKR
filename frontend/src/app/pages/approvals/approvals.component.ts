@@ -5,7 +5,8 @@ import { takeUntil } from 'rxjs/operators';
 import {
   RecommendationsService,
   RecommendationResponse,
-  CardUiState
+  CardUiState,
+  ApproveResponse
 } from '../../core/recommendations/recommendations.service';
 
 @Component({
@@ -101,25 +102,55 @@ export class ApprovalsComponent implements OnInit, OnDestroy {
     if (!state.pendingConfirm) return;
 
     const action = state.pendingConfirm;
-    const obs = action === 'approve'
-      ? this.recommendationsService.approve(id)
-      : this.recommendationsService.reject(id);
 
-    obs.pipe(takeUntil(this.destroy$)).subscribe({
-      next: () => {
-        const newMap = new Map(this.cardState());
-        newMap.set(id, {
-          ...this.getCardState(id),
-          pendingConfirm: null,
-          outcome: action === 'approve' ? 'approved' : 'rejected'
-        });
-        this.cardState.set(newMap);
-      },
-      error: (err) => {
-        console.error('Action failed:', err);
-        this.analyzeError.set('Approval unavailable \u2014 order execution is not yet configured.');
-      }
-    });
+    if (action === 'approve') {
+      const newMap = new Map(this.cardState());
+      newMap.set(id, { ...this.getCardState(id), submitting: true });
+      this.cardState.set(newMap);
+
+      this.recommendationsService.approve(id).pipe(takeUntil(this.destroy$)).subscribe({
+        next: (response: ApproveResponse) => {
+          const m = new Map(this.cardState());
+          m.set(id, {
+            ...this.getCardState(id),
+            pendingConfirm: null,
+            outcome: 'approved',
+            orderId: response.orderId ?? null,
+            submitting: false,
+            errorMessage: null
+          });
+          this.cardState.set(m);
+        },
+        error: (err) => {
+          console.error('Approve failed:', err);
+          const errorMessage: string = err?.error?.error ?? 'Order could not be placed. Please try again.';
+          const m = new Map(this.cardState());
+          m.set(id, {
+            ...this.getCardState(id),
+            pendingConfirm: null,
+            submitting: false,
+            errorMessage
+          });
+          this.cardState.set(m);
+        }
+      });
+    } else {
+      this.recommendationsService.reject(id).pipe(takeUntil(this.destroy$)).subscribe({
+        next: () => {
+          const newMap = new Map(this.cardState());
+          newMap.set(id, {
+            ...this.getCardState(id),
+            pendingConfirm: null,
+            outcome: 'rejected'
+          });
+          this.cardState.set(newMap);
+        },
+        error: (err) => {
+          console.error('Reject failed:', err);
+          this.analyzeError.set('Rejection failed. Please try again.');
+        }
+      });
+    }
   }
 
   getAge(generatedAt: string): string {
@@ -144,7 +175,7 @@ export class ApprovalsComponent implements OnInit, OnDestroy {
   }
 
   getCardState(id: number): CardUiState {
-    return this.cardState().get(id) ?? { expanded: false, pendingConfirm: null, outcome: null };
+    return this.cardState().get(id) ?? { expanded: false, pendingConfirm: null, outcome: null, orderId: null, errorMessage: null, submitting: false };
   }
 
   getConfirmText(rec: RecommendationResponse, action: 'approve' | 'reject'): string {

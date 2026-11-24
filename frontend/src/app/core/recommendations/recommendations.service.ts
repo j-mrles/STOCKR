@@ -39,6 +39,14 @@ export interface CardUiState {
   expanded: boolean;
   pendingConfirm: 'approve' | 'reject' | null;
   outcome: 'approved' | 'rejected' | null;
+  orderId?: string | null;
+  errorMessage?: string | null;
+  submitting?: boolean;
+}
+
+export interface ApproveResponse {
+  orderId: string | null;
+  idempotent?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -59,8 +67,8 @@ export class RecommendationsService {
     );
   }
 
-  approve(id: number): Observable<void> {
-    return this.http.post<void>(
+  approve(id: number): Observable<ApproveResponse> {
+    return this.http.post<ApproveResponse>(
       `${this.config.apiUrl}/api/recommendations/${id}/approve`,
       {}
     );
