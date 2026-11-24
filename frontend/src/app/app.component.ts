@@ -31,6 +31,7 @@ export class AppComponent {
     if (this.isAuthenticated()) {
       return [
         { label: 'Home', path: '/home' },
+        { label: 'Approvals', path: '/approvals' },
         { label: 'Analytics', path: '/analytics' },
         { label: 'News', path: '/news' },
         { label: 'Trading', path: '/trading' },

@@ -10,6 +10,7 @@ import { PortfolioComponent } from './pages/portfolio/portfolio.component';
 import { SettingsComponent } from './pages/settings/settings.component';
 import { TradingComponent } from './pages/trading/trading.component';
 import { LearnComponent } from './pages/learn/learn.component';
+import { ApprovalsComponent } from './pages/approvals/approvals.component';
 import { authGuard } from './core/auth/auth.guard';
 
 export const routes: Routes = [
@@ -59,6 +60,11 @@ export const routes: Routes = [
   {
     path: 'learn',
     component: LearnComponent,
+    canActivate: [authGuard]
+  },
+  {
+    path: 'approvals',
+    component: ApprovalsComponent,
     canActivate: [authGuard]
   },
   {
