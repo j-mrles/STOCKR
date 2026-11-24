@@ -207,6 +207,11 @@ public class RecommendationService : IRecommendationService
             attempt.Outcome = OrderAttempt.Outcomes.PreflightFailed;
             attempt.RejectionReason = result.ErrorMessage;
         }
+        else if (result.IsBrokerageRejection)
+        {
+            attempt.Outcome = OrderAttempt.Outcomes.RobinhoodRejected;
+            attempt.RejectionReason = result.ErrorMessage;
+        }
         else
         {
             attempt.Outcome = OrderAttempt.Outcomes.Error;

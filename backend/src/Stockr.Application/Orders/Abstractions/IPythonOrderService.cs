@@ -7,7 +7,8 @@ public record OrderExecutionResult(
     bool Success,
     string? OrderId,
     string? ErrorMessage,
-    bool IsTradabilityFailure);
+    bool IsTradabilityFailure,
+    bool IsBrokerageRejection = false);
 
 /// <summary>
 /// Typed client interface for the Python auth_service POST /orders/execute endpoint.

@@ -39,17 +39,28 @@ public sealed class PythonOrderService : IPythonOrderService
             if (!response.IsSuccessStatusCode)
             {
                 var errorBody = await TryReadErrorBodyAsync(response, ct);
-                var isTradabilityFailure = (int)response.StatusCode == 400;
+                var statusCode = (int)response.StatusCode;
+
+                // HTTP 400 from Python covers two cases: unknown instrument and non-tradable instrument.
+                // Both are preflight failures; distinguish them by message content for accurate audit logs.
+                var isTradabilityFailure = statusCode == 400
+                    && errorBody != null
+                    && (errorBody.Contains("not currently tradable", StringComparison.OrdinalIgnoreCase)
+                        || errorBody.Contains("instrument not found", StringComparison.OrdinalIgnoreCase));
+
+                // HTTP 502 from Python means Robinhood explicitly rejected or failed to process the order.
+                var isBrokerageRejection = statusCode == 502;
 
                 _logger.LogWarning(
                     "Order execution failed for {Symbol}: HTTP {StatusCode} — {Error}",
-                    symbol, (int)response.StatusCode, errorBody);
+                    symbol, statusCode, errorBody);
 
                 return new OrderExecutionResult(
                     Success: false,
                     OrderId: null,
                     ErrorMessage: errorBody ?? "Unknown error",
-                    IsTradabilityFailure: isTradabilityFailure);
+                    IsTradabilityFailure: isTradabilityFailure,
+                    IsBrokerageRejection: isBrokerageRejection);
             }
 
             var result = await response.Content.ReadFromJsonAsync<PythonOrderResponse>(
