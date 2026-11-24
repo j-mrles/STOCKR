@@ -96,9 +96,9 @@ Plans:
   4. Every execution attempt — whether successful, rejected by preflight, rejected by Robinhood, or errored — is written to the audit log with outcome, symbol, user ID, and timestamp; no attempt is silently lost
 **Plans:** 3 plans
 Plans:
-- [ ] 05-01-PLAN.md — Python auth_service: POST /orders/execute with tradability preflight + pytest tests
-- [ ] 05-02-PLAN.md — .NET backend: IPythonOrderService, OrderAttempt entity, ApproveAndExecuteAsync, idempotency guard, EF migration, xUnit tests
-- [ ] 05-03-PLAN.md — Angular UI: approve response handling, order ID display, inline error zone, submitting guard
+- [x] 05-01-PLAN.md — Python auth_service: POST /orders/execute with tradability preflight + pytest tests
+- [x] 05-02-PLAN.md — .NET backend: IPythonOrderService, OrderAttempt entity, ApproveAndExecuteAsync, idempotency guard, EF migration, xUnit tests
+- [x] 05-03-PLAN.md — Angular UI: approve response handling, order ID display, inline error zone, submitting guard
 
 ### Phase 6: Scheduler & Automation
 **Goal**: The full analysis pipeline runs daily before market open via an external cron trigger, and a keepalive ping prevents the Render container from sleeping during active hours.
@@ -107,12 +107,14 @@ Plans:
 **Success Criteria** (what must be TRUE):
   1. A POST to the secret-keyed /api/signals/run endpoint triggers the full pipeline (signal computation → Gemini reasoning → recommendation persistence) for all users with active watchlists, returns 202 Accepted immediately, and runs the pipeline in a background task — cron-job.org is configured to call this endpoint at 8:30 AM ET on market days
   2. A GET /health ping called every 10 minutes via cron-job.org returns 200 and prevents the Render container from spinning down; backend logs confirm the container stays warm through a full trading day without a cold-start restart
-**Plans**: TBD
+**Plans:** 1 plan
+Plans:
+- [ ] 06-01-PLAN.md — SignalsController with secret-keyed POST /api/signals/run, GET /health liveness endpoint, unit tests
 
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
+Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -121,4 +123,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 3. Recommendation & Reasoning | 0/3 | Planning complete | - |
 | 4. Approval Dashboard | 0/3 | Planning complete | - |
 | 5. Order Execution | 0/3 | Planning complete | - |
-| 6. Scheduler & Automation | 0/TBD | Not started | - |
+| 6. Scheduler & Automation | 0/1 | Planning complete | - |
