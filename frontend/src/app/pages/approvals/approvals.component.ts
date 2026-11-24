@@ -63,6 +63,11 @@ export class ApprovalsComponent implements OnInit {
 
     this.recommendationsService.triggerAnalysis().subscribe({
       next: () => {
+        if (this.debounceTimer !== null) {
+          clearTimeout(this.debounceTimer);
+          this.debounceTimer = null;
+        }
+        this.analyzing.set(false);
         this.lastRunAt.set(new Date());
         this.loadRecommendations();
       },
