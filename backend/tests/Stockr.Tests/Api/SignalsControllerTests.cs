@@ -119,17 +119,12 @@ public class SignalsControllerTests
     [Fact]
     public async Task RunPipeline_PerUserException_ContinuesProcessing()
     {
-        // Arrange — set up InMemory StockrDbContext with two users
-        var options = new DbContextOptionsBuilder<StockrDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .Options;
+        // Arrange — build a real ServiceProvider with InMemory DB and mocked IRecommendationService.
+        // This avoids mocking IServiceScopeFactory / CreateAsyncScope() (an extension method that
+        // cannot be set up with Moq), which caused the previous mock-only approach to silently
+        // never invoke AnalyzeAsync.
+        var dbName = Guid.NewGuid().ToString();
 
-        using var db = new StockrDbContext(options);
-        db.WatchlistItems.Add(new Stockr.Domain.Watchlist.WatchlistItem { Id = 1, UserId = 1, Symbol = "AAPL" });
-        db.WatchlistItems.Add(new Stockr.Domain.Watchlist.WatchlistItem { Id = 2, UserId = 2, Symbol = "TSLA" });
-        await db.SaveChangesAsync();
-
-        // Mock IRecommendationService: throws for userId 1, succeeds for userId 2
         var mockService = new Mock<IRecommendationService>();
         mockService
             .Setup(s => s.AnalyzeAsync(1, It.IsAny<CancellationToken>()))
@@ -138,41 +133,45 @@ public class SignalsControllerTests
             .Setup(s => s.AnalyzeAsync(2, It.IsAny<CancellationToken>()))
             .ReturnsAsync((IReadOnlyList<Stockr.Domain.Trading.TradeRecommendation>)new List<Stockr.Domain.Trading.TradeRecommendation>());
 
-        // Set up scope factory to return scope with db + service
-        var mockServiceProvider = new Mock<IServiceProvider>();
-        mockServiceProvider
-            .Setup(sp => sp.GetService(typeof(StockrDbContext)))
-            .Returns(new StockrDbContext(options));
-        mockServiceProvider
-            .Setup(sp => sp.GetService(typeof(IRecommendationService)))
-            .Returns(mockService.Object);
+        var services = new ServiceCollection();
+        services.AddDbContext<StockrDbContext>(o => o.UseInMemoryDatabase(dbName));
+        services.AddSingleton<IRecommendationService>(mockService.Object);
+        var sp = services.BuildServiceProvider();
 
-        var mockScope = new Mock<IServiceScope>();
-        mockScope.Setup(s => s.ServiceProvider).Returns(mockServiceProvider.Object);
+        // Seed data via the real provider so it is visible inside scopes created from it
+        await using (var seedScope = sp.CreateAsyncScope())
+        {
+            var db = seedScope.ServiceProvider.GetRequiredService<StockrDbContext>();
+            db.WatchlistItems.Add(new Stockr.Domain.Watchlist.WatchlistItem { Id = 1, UserId = 1, Symbol = "AAPL" });
+            db.WatchlistItems.Add(new Stockr.Domain.Watchlist.WatchlistItem { Id = 2, UserId = 2, Symbol = "TSLA" });
+            await db.SaveChangesAsync();
+        }
 
-        var mockAsyncScope = new Mock<IAsyncDisposable>();
-
-        var mockScopeFactory = new Mock<IServiceScopeFactory>();
-        mockScopeFactory
-            .Setup(f => f.CreateScope())
-            .Returns(mockScope.Object);
+        var scopeFactory = sp.GetRequiredService<IServiceScopeFactory>();
 
         var config = new Mock<IConfiguration>();
         config.Setup(c => c["CronSecret"]).Returns("test-secret-123");
 
         var logger = new Mock<ILogger<SignalsController>>();
-        var controller = new SignalsController(mockScopeFactory.Object, config.Object, logger.Object);
+        var controller = new SignalsController(scopeFactory, config.Object, logger.Object);
 
         var httpContext = new DefaultHttpContext();
         httpContext.Request.Headers["X-Cron-Secret"] = "test-secret-123";
         controller.ControllerContext = new ControllerContext { HttpContext = httpContext };
 
-        // Act — run triggers background task
+        // Act — run triggers background task; use a TaskCompletionSource to synchronise instead
+        // of a fixed delay so the test is not flaky on loaded CI runners (addresses WR-02).
+        var pipelineDone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        mockService
+            .Setup(s => s.AnalyzeAsync(2, It.IsAny<CancellationToken>()))
+            .Callback(() => pipelineDone.TrySetResult())
+            .ReturnsAsync((IReadOnlyList<Stockr.Domain.Trading.TradeRecommendation>)new List<Stockr.Domain.Trading.TradeRecommendation>());
+
         var result = controller.Run();
         Assert.IsType<AcceptedResult>(result); // 202 accepted
 
-        // Wait briefly for background task to run
-        await Task.Delay(500);
+        // Wait for the background task to reach user 2 (or time out after 5 s)
+        await pipelineDone.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
         // Assert — AnalyzeAsync called for user 2 despite user 1 throwing
         mockService.Verify(s => s.AnalyzeAsync(2, It.IsAny<CancellationToken>()), Times.AtLeastOnce);
