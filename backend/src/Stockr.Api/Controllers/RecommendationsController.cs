@@ -94,12 +94,19 @@ public class RecommendationsController : ControllerBase
         var userId = GetUserId();
         if (userId == 0) return Unauthorized();
 
-        var result = await _recommendationService.ApproveAndExecuteAsync(id, userId, ct);
-
-        if (result.NotFound) return NotFound();
-        if (result.AlreadyExecuted) return Ok(new { orderId = result.OrderId, idempotent = true });
-        if (result.Success) return Accepted(new { orderId = result.OrderId });
-        return UnprocessableEntity(new { error = result.ErrorMessage });
+        try
+        {
+            var result = await _recommendationService.ApproveAndExecuteAsync(id, userId, ct);
+            if (result.NotFound) return NotFound();
+            if (result.AlreadyExecuted) return Ok(new { orderId = result.OrderId, idempotent = true });
+            if (result.Success) return Accepted(new { orderId = result.OrderId });
+            return UnprocessableEntity(new { error = result.ErrorMessage });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unhandled error approving recommendation {Id} for user {UserId}", id, userId);
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Order approval failed. Please try again." });
+        }
     }
 
     /// <summary>
@@ -113,7 +120,16 @@ public class RecommendationsController : ControllerBase
     {
         var userId = GetUserId();
         if (userId == 0) return Unauthorized();
-        var found = await _recommendationService.SetStatusAsync(id, userId, "Rejected", ct);
-        return found ? Accepted() : NotFound();
+
+        try
+        {
+            var found = await _recommendationService.SetStatusAsync(id, userId, "Rejected", ct);
+            return found ? Accepted() : NotFound();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unhandled error rejecting recommendation {Id} for user {UserId}", id, userId);
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Rejection failed. Please try again." });
+        }
     }
 }
