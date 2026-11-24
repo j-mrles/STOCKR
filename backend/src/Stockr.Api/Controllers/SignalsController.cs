@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -40,7 +42,10 @@ public class SignalsController : ControllerBase
 
         var providedSecret = Request.Headers["X-Cron-Secret"].FirstOrDefault();
 
-        if (providedSecret != expectedSecret)
+        var providedBytes = Encoding.UTF8.GetBytes(providedSecret ?? "");
+        var expectedBytes = Encoding.UTF8.GetBytes(expectedSecret);
+
+        if (!CryptographicOperations.FixedTimeEquals(providedBytes, expectedBytes))
         {
             return Unauthorized();
         }
