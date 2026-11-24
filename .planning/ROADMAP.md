@@ -94,7 +94,11 @@ Plans:
   2. Before any order is submitted, the system calls get_equity_tradability for the symbol and aborts with a clear error message if the security is not tradable — the user sees the rejection reason in the UI
   3. Clicking Approve twice on the same recommendation (or submitting concurrent requests) results in exactly one order being placed; the second attempt is a no-op that returns the already-recorded order ID
   4. Every execution attempt — whether successful, rejected by preflight, rejected by Robinhood, or errored — is written to the audit log with outcome, symbol, user ID, and timestamp; no attempt is silently lost
-**Plans**: TBD
+**Plans:** 3 plans
+Plans:
+- [ ] 05-01-PLAN.md — Python auth_service: POST /orders/execute with tradability preflight + pytest tests
+- [ ] 05-02-PLAN.md — .NET backend: IPythonOrderService, OrderAttempt entity, ApproveAndExecuteAsync, idempotency guard, EF migration, xUnit tests
+- [ ] 05-03-PLAN.md — Angular UI: approve response handling, order ID display, inline error zone, submitting guard
 
 ### Phase 6: Scheduler & Automation
 **Goal**: The full analysis pipeline runs daily before market open via an external cron trigger, and a keepalive ping prevents the Render container from sleeping during active hours.
@@ -116,5 +120,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 2. Signal Engine | 0/3 | Planning complete | - |
 | 3. Recommendation & Reasoning | 0/3 | Planning complete | - |
 | 4. Approval Dashboard | 0/3 | Planning complete | - |
-| 5. Order Execution | 0/TBD | Not started | - |
+| 5. Order Execution | 0/3 | Planning complete | - |
 | 6. Scheduler & Automation | 0/TBD | Not started | - |
