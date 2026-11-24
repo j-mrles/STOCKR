@@ -1,0 +1,75 @@
+import { inject, Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { APP_CONFIG } from '../config/app.config';
+
+export interface IndicatorData {
+  rsi: number | null;
+  macd: number | null;
+  macd_histogram: number | null;
+  macd_signal: number | null;
+  bb_upper: number | null;
+  bb_middle: number | null;
+  bb_lower: number | null;
+  ema_20: number | null;
+  ema_50: number | null;
+  sma_50: number | null;
+  sma_200: number | null;
+  volume_zscore: number | null;
+  momentum_5d: number | null;
+  momentum_20d: number | null;
+  sentiment_score: number | null;
+}
+
+export interface RecommendationResponse {
+  id: number;
+  symbol: string;
+  action: string;
+  strength: string;
+  evidence: string;
+  reasoning: string;
+  riskLevel: string;
+  compositeScore: number | null;
+  generatedAt: string;
+  expiresAt: string;
+  indicatorData: IndicatorData | null;
+}
+
+export interface CardUiState {
+  expanded: boolean;
+  pendingConfirm: 'approve' | 'reject' | null;
+  outcome: 'approved' | 'rejected' | null;
+}
+
+@Injectable({ providedIn: 'root' })
+export class RecommendationsService {
+  private readonly http = inject(HttpClient);
+  private readonly config = inject(APP_CONFIG);
+
+  getRecommendations(): Observable<RecommendationResponse[]> {
+    return this.http.get<RecommendationResponse[]>(
+      `${this.config.apiUrl}/api/recommendations`
+    );
+  }
+
+  triggerAnalysis(): Observable<{ count: number }> {
+    return this.http.post<{ count: number }>(
+      `${this.config.apiUrl}/api/recommendations/analyze`,
+      {}
+    );
+  }
+
+  approve(id: number): Observable<void> {
+    return this.http.post<void>(
+      `${this.config.apiUrl}/api/recommendations/${id}/approve`,
+      {}
+    );
+  }
+
+  reject(id: number): Observable<void> {
+    return this.http.post<void>(
+      `${this.config.apiUrl}/api/recommendations/${id}/reject`,
+      {}
+    );
+  }
+}
