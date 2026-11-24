@@ -142,6 +142,10 @@ public class RecommendationService : IRecommendationService
 
     public async Task<bool> SetStatusAsync(int id, int userId, string status, CancellationToken ct)
     {
+        var allowed = new[] { "Active", "Approved", "Rejected" };
+        if (!allowed.Contains(status))
+            throw new ArgumentException($"Invalid status: '{status}'", nameof(status));
+
         var rec = await _repository.GetByIdAndUserAsync(id, userId, ct);
         if (rec == null) return false;
         rec.Status = status;
