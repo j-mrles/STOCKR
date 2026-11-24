@@ -18,7 +18,7 @@
       <span *ngIf="analyzing()" class="spinner" aria-hidden="true"></span>
       <span>{{ analyzing() ? 'Analyzing...' : 'Analyze Now' }}</span>
     </button>
-    <span class="last-run-label" *ngIf="lastRunAt() || true">{{ getLastRunLabel() }}</span>
+    <span class="last-run-label">{{ getLastRunLabel() }}</span>
   </div>
   <div class="analyze-error" *ngIf="analyzeError()" role="alert">
     {{ analyzeError() }}
