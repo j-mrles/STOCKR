@@ -154,8 +154,8 @@ builder.Services.AddCors(options =>
     }
     else
     {
-        // Production: explicit origins only
-        var allowedOrigins = new List<string> { "http://localhost:4200" };
+        // Production: explicit origins only — no localhost seed
+        var allowedOrigins = new List<string>();
 
         var configuredFrontendUrl = builder.Configuration["FrontendUrl"];
         if (!string.IsNullOrEmpty(configuredFrontendUrl))
