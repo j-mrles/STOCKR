@@ -238,6 +238,9 @@ app.MapGet("/healthz", async (StockrDbContext dbContext, CancellationToken ct) =
     }
 });
 
+// Liveness endpoint — no DB hit; keeps Render container warm via cron-job.org ping
+app.MapGet("/health", () => Results.Ok(new { ok = true }));
+
 app.MapControllers().RequireRateLimiting(RateLimitPolicy);
 
 // Seed database on startup
