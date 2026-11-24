@@ -140,6 +140,15 @@ public class RecommendationService : IRecommendationService
         return entities.Select(RecommendationResponse.FromEntity).ToList();
     }
 
+    public async Task<bool> SetStatusAsync(int id, int userId, string status, CancellationToken ct)
+    {
+        var rec = await _repository.GetByIdAndUserAsync(id, userId, ct);
+        if (rec == null) return false;
+        rec.Status = status;
+        await _repository.SaveChangesAsync(ct);
+        return true;
+    }
+
     private async Task<GeminiRecommendation?> InvokeGeminiAsync(Kernel kernel, SymbolSignalDto signal, CancellationToken ct)
     {
         var indicators = signal.Indicators;

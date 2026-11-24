@@ -78,4 +78,34 @@ public class RecommendationsController : ControllerBase
                 new { error = "Failed to load recommendations." });
         }
     }
+
+    /// <summary>
+    /// Approves a recommendation for the authenticated user.
+    /// Returns 404 if not found or not owned by the user (prevents IDOR enumeration).
+    /// </summary>
+    [HttpPost("{id}/approve")]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Approve(int id, CancellationToken ct)
+    {
+        var userId = GetUserId();
+        if (userId == 0) return Unauthorized();
+        var found = await _recommendationService.SetStatusAsync(id, userId, "Approved", ct);
+        return found ? Accepted() : NotFound();
+    }
+
+    /// <summary>
+    /// Rejects a recommendation for the authenticated user.
+    /// Returns 404 if not found or not owned by the user (prevents IDOR enumeration).
+    /// </summary>
+    [HttpPost("{id}/reject")]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Reject(int id, CancellationToken ct)
+    {
+        var userId = GetUserId();
+        if (userId == 0) return Unauthorized();
+        var found = await _recommendationService.SetStatusAsync(id, userId, "Rejected", ct);
+        return found ? Accepted() : NotFound();
+    }
 }

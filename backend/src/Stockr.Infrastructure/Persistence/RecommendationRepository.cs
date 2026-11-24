@@ -32,4 +32,8 @@ public sealed class RecommendationRepository : IRecommendationRepository
     {
         await _dbContext.SaveChangesAsync(ct);
     }
+
+    public async Task<TradeRecommendation?> GetByIdAndUserAsync(int id, int userId, CancellationToken ct)
+        => await _dbContext.TradeRecommendations
+            .FirstOrDefaultAsync(r => r.Id == id && r.UserId == userId, ct);
 }
