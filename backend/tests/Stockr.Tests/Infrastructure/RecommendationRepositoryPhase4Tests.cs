@@ -140,10 +140,14 @@ public class RecommendationRepositoryPhase4Tests
     }
 
     [Fact]
-    public async Task RecommendationService_AnalyzeAsync_PersistsIndicatorsJson_OnTradeRecommendation()
+    public async Task MockInfrastructureSmoke_IndicatorsJson_IsSetOnEntityBeforeAddAsync()
     {
-        // This test verifies via mock repository that IndicatorsJson is set before AddAsync is called.
-        // We use a capturing mock to inspect the entity passed to AddAsync.
+        // NOTE: This is a mock infrastructure smoke test only.
+        // It does NOT instantiate or exercise RecommendationService.
+        // It verifies the Moq capturing callback mechanism and that IndicatorsJson
+        // round-trips through the mock repository. If RecommendationService.AnalyzeAsync
+        // were changed to omit setting IndicatorsJson, this test would still pass.
+        // A real service-layer integration test should be added separately.
 
         // Arrange
         TradeRecommendation? capturedRec = null;
