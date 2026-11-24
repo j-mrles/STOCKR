@@ -97,6 +97,88 @@ class SignalResponse(BaseModel):
     symbols: list[SymbolSignal]
 
 
+# --- Order execution endpoint models ---
+
+class ExecuteOrderRequest(BaseModel):
+    symbol: str
+    quantity: float = 1.0
+    # user_id is accepted for future multi-account support but is not currently
+    # used — the Python service operates a single Robinhood session via
+    # store_session=True in the login flow.
+    user_id: int
+
+
+class ExecuteOrderResponse(BaseModel):
+    order_id: str
+    status: str
+    symbol: str
+    quantity: float
+    created_at: str
+
+
+@app.post("/orders/execute", response_model=ExecuteOrderResponse)
+def execute_order(request: ExecuteOrderRequest):
+    """
+    Place a market buy order via Robinhood.
+
+    Performs a tradability preflight using rh.stocks.get_instruments_by_symbols
+    before calling rh.orders.order_buy_market. All Robinhood calls are wrapped
+    in try/except to handle session expiry and None returns.
+
+    Security mitigations:
+      T-05-01: Symbol format validated with SYMBOL_PATTERN before any rh call.
+      T-05-02: Explicit None check on order result raises 502 so .NET can record
+               the failure in the OrderAttempt audit log.
+    """
+    # Step 1: Validate symbol format (T-05-01)
+    # Validate the raw stripped input against SYMBOL_PATTERN so that lowercase
+    # symbols ("aapl") are rejected before any Robinhood call, as required by the
+    # threat model — callers must send canonical uppercase tickers.
+    raw = request.symbol.strip()
+    if not SYMBOL_PATTERN.match(raw):
+        raise HTTPException(status_code=400, detail=f"invalid symbol format: {raw}")
+    sym = raw  # already uppercase-validated by SYMBOL_PATTERN
+
+    # Step 2: Tradability preflight
+    try:
+        instruments = rh.stocks.get_instruments_by_symbols(sym)
+    except Exception as e:
+        logger.error("Preflight failed for %s: %s", sym, str(e))
+        raise HTTPException(status_code=502, detail="preflight failed")
+
+    if not instruments or instruments[0] is None:
+        raise HTTPException(status_code=400, detail=f"instrument not found for {sym}")
+
+    inst = instruments[0]
+    if not (inst.get("tradability") == "tradable" and inst.get("tradeable") is True):
+        reason = inst.get("rhs_tradability", "unknown")
+        raise HTTPException(
+            status_code=400,
+            detail=f"{sym} is not currently tradable: {reason}",
+        )
+
+    # Step 3: Place market buy order (T-05-02)
+    try:
+        result = rh.orders.order_buy_market(sym, request.quantity)
+    except Exception as e:
+        logger.error("Order placement failed for %s: %s", sym, str(e))
+        raise HTTPException(status_code=502, detail="order placement failed")
+
+    if result is None:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Robinhood returned no response for {sym}",
+        )
+
+    return ExecuteOrderResponse(
+        order_id=result.get("id"),
+        status=result.get("state"),
+        symbol=result.get("symbol"),
+        quantity=float(result.get("quantity") or request.quantity),
+        created_at=result.get("created_at"),
+    )
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "stockr-auth"}
