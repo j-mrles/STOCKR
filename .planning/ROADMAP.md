@@ -109,7 +109,7 @@ Plans:
   2. A GET /health ping called every 10 minutes via cron-job.org returns 200 and prevents the Render container from spinning down; backend logs confirm the container stays warm through a full trading day without a cold-start restart
 **Plans:** 1 plan
 Plans:
-- [ ] 06-01-PLAN.md — SignalsController with secret-keyed POST /api/signals/run, GET /health liveness endpoint, unit tests
+- [x] 06-01-PLAN.md — SignalsController with secret-keyed POST /api/signals/run, GET /health liveness endpoint, unit tests
 
 ## Progress
 
