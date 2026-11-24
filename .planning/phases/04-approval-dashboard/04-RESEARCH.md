@@ -469,22 +469,22 @@ export class ApprovalsComponent implements OnInit {
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Signal breakdown for pre-Phase-4 recommendations**
    - What we know: Existing recommendations in the DB have no `IndicatorsJson` (column will be added by migration as nullable)
    - What's unclear: Should the UI silently hide the signal section or show a message?
-   - Recommendation: Show "Signal data unavailable for this recommendation" in the expanded section when `indicatorData` is null. No data loss, graceful degradation.
+   - RESOLVED: Show "Signal data unavailable for this recommendation" in the expanded section when `indicatorData` is null. No data loss, graceful degradation. Implemented in Plan 02 T2.
 
 2. **Approve/Reject endpoint behavior when id not found or not owned by user**
    - What we know: `GetUserId()` extracts the authenticated user id; the stub endpoints call `SetStatusAsync(id, userId, ...)`
    - What's unclear: Should the stub return 404 if `id` not found, or just 202?
-   - Recommendation: Return 404 if the recommendation doesn't exist or doesn't belong to the user. This matches the pattern for other resource-scoped endpoints and prevents id-guessing.
+   - RESOLVED: Return 404 if the recommendation doesn't exist or doesn't belong to the user. Prevents id-guessing (IDOR mitigation). Implemented in Plan 01 T2.
 
 3. **Navigation link position**
    - What we know: Current `links` array order is Home, Analytics, News, Trading, Portfolio, Settings, Learn
    - What's unclear: Where does "Approvals" fit?
-   - Recommendation: Insert after "Home" since it's the primary action flow: view signals → approve. This is Claude's discretion per CONTEXT.md.
+   - RESOLVED: Insert after "Home" since it's the primary action flow: view signals → approve. Implemented in Plan 02 T1.
 
 ---
 
