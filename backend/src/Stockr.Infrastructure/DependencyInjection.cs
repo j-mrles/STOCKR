@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Stockr.Application.Agent.Abstractions;
 using Stockr.Application.Auth.Abstractions;
+using Stockr.Application.Orders.Abstractions;
 using Stockr.Application.Recommendations.Abstractions;
 using Stockr.Application.Robinhood.Abstractions;
 using Stockr.Application.Stocks.Abstractions;
@@ -8,6 +9,7 @@ using Stockr.Application.Watchlist.Abstractions;
 using Stockr.Infrastructure.Agent;
 using Stockr.Infrastructure.Auth;
 using Stockr.Infrastructure.Authentication;
+using Stockr.Infrastructure.Orders;
 using Stockr.Infrastructure.Persistence;
 using Stockr.Infrastructure.Recommendations;
 using Stockr.Infrastructure.Robinhood;
@@ -41,6 +43,10 @@ public static class DependencyInjection
         services.AddHttpClient<ISignalServiceClient, SignalServiceClient>();
         services.AddScoped<IRecommendationRepository, RecommendationRepository>();
         services.AddScoped<IRecommendationService, RecommendationService>();
+
+        // Phase 5: Order Execution
+        services.AddHttpClient<IPythonOrderService, PythonOrderService>();
+        services.AddScoped<IOrderAttemptRepository, OrderAttemptRepository>();
 
         return services;
     }

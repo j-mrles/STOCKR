@@ -21,6 +21,7 @@ public class StockrDbContext : DbContext
     public DbSet<RobinhoodClientRegistration> RobinhoodClientRegistrations { get; set; }
     public DbSet<WatchlistItem> WatchlistItems { get; set; }
     public DbSet<TradeRecommendation> TradeRecommendations { get; set; }
+    public DbSet<OrderAttempt> OrderAttempts { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -101,6 +102,17 @@ public class StockrDbContext : DbContext
             entity.Property(e => e.Reasoning).IsRequired();
             entity.Property(e => e.RiskLevel).IsRequired().HasMaxLength(10);
             entity.HasIndex(e => new { e.UserId, e.ExpiresAt });
+            entity.Property(e => e.OrderId).HasMaxLength(50).IsConcurrencyToken();
+        });
+
+        modelBuilder.Entity<OrderAttempt>(entity =>
+        {
+            entity.ToTable("OrderAttempts");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.RecommendationId);
+            entity.HasIndex(e => new { e.UserId, e.AttemptedAt });
+            entity.Property(e => e.Symbol).IsRequired().HasMaxLength(10);
+            entity.Property(e => e.Outcome).IsRequired().HasMaxLength(30);
         });
     }
 }

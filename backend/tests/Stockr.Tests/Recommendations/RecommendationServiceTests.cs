@@ -1,10 +1,13 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Moq;
+using Stockr.Application.Orders.Abstractions;
 using Stockr.Application.Recommendations.Abstractions;
 using Stockr.Application.Recommendations.Dtos;
 using Stockr.Application.Watchlist.Abstractions;
 using Stockr.Domain.Trading;
+using Stockr.Infrastructure.Data;
 using Stockr.Infrastructure.Recommendations;
 
 namespace Stockr.Tests.Recommendations;
@@ -16,7 +19,10 @@ public class RecommendationServiceTests
     private readonly Mock<IRecommendationRepository> _repositoryMock;
     private readonly Mock<IWatchlistRepository> _watchlistRepositoryMock;
     private readonly Mock<ILogger<RecommendationService>> _loggerMock;
+    private readonly Mock<IPythonOrderService> _orderServiceMock;
+    private readonly Mock<IOrderAttemptRepository> _orderAttemptRepositoryMock;
     private readonly IConfiguration _configuration;
+    private readonly StockrDbContext _dbContext;
 
     public RecommendationServiceTests()
     {
@@ -24,6 +30,13 @@ public class RecommendationServiceTests
         _repositoryMock = new Mock<IRecommendationRepository>();
         _watchlistRepositoryMock = new Mock<IWatchlistRepository>();
         _loggerMock = new Mock<ILogger<RecommendationService>>();
+        _orderServiceMock = new Mock<IPythonOrderService>();
+        _orderAttemptRepositoryMock = new Mock<IOrderAttemptRepository>();
+
+        var options = new DbContextOptionsBuilder<StockrDbContext>()
+            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+            .Options;
+        _dbContext = new StockrDbContext(options);
 
         _configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -39,7 +52,10 @@ public class RecommendationServiceTests
             _repositoryMock.Object,
             _watchlistRepositoryMock.Object,
             _configuration,
-            _loggerMock.Object);
+            _loggerMock.Object,
+            _orderServiceMock.Object,
+            _orderAttemptRepositoryMock.Object,
+            _dbContext);
 
     [Fact]
     public async Task AnalyzeAsync_EmptyWatchlist_ReturnsEmptyList()

@@ -1,13 +1,16 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.SemanticKernel;
+using Stockr.Application.Orders.Abstractions;
 using Stockr.Application.Recommendations.Abstractions;
 using Stockr.Application.Recommendations.Dtos;
 using Stockr.Application.Watchlist.Abstractions;
 using Stockr.Domain.Trading;
+using Stockr.Infrastructure.Data;
 
 namespace Stockr.Infrastructure.Recommendations;
 
@@ -18,6 +21,9 @@ public class RecommendationService : IRecommendationService
     private readonly IWatchlistRepository _watchlistRepository;
     private readonly ILogger<RecommendationService> _logger;
     private readonly string _apiKey;
+    private readonly IPythonOrderService _orderService;
+    private readonly IOrderAttemptRepository _orderAttemptRepository;
+    private readonly StockrDbContext _dbContext;
 
     private const string SystemPrompt = """
         You are a financial signal analyst. Given technical indicator data for a stock,
@@ -49,7 +55,10 @@ public class RecommendationService : IRecommendationService
         IRecommendationRepository repository,
         IWatchlistRepository watchlistRepository,
         IConfiguration configuration,
-        ILogger<RecommendationService> logger)
+        ILogger<RecommendationService> logger,
+        IPythonOrderService orderService,
+        IOrderAttemptRepository orderAttemptRepository,
+        StockrDbContext dbContext)
     {
         _signalClient = signalClient;
         _repository = repository;
@@ -58,6 +67,9 @@ public class RecommendationService : IRecommendationService
         _apiKey = configuration["GoogleAI:ApiKey"]
             ?? Environment.GetEnvironmentVariable("GOOGLE_AI_API_KEY")
             ?? throw new InvalidOperationException("GOOGLE_AI_API_KEY is not configured.");
+        _orderService = orderService ?? throw new ArgumentNullException(nameof(orderService));
+        _orderAttemptRepository = orderAttemptRepository ?? throw new ArgumentNullException(nameof(orderAttemptRepository));
+        _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
     }
 
     public async Task<IReadOnlyList<TradeRecommendation>> AnalyzeAsync(int userId, CancellationToken ct = default)
@@ -156,6 +168,73 @@ public class RecommendationService : IRecommendationService
         rec.Status = status;
         await _repository.SaveChangesAsync(ct);
         return true;
+    }
+
+    public async Task<ApproveResult> ApproveAndExecuteAsync(int id, int userId, CancellationToken ct)
+    {
+        var rec = await _repository.GetByIdAndUserAsync(id, userId, ct);
+        if (rec == null)
+            return new ApproveResult(Success: false, NotFound: true, AlreadyExecuted: false, OrderId: null, ErrorMessage: null);
+
+        // If not Active and no OrderId: not approvable
+        if (rec.Status != "Active" && rec.OrderId == null)
+            return new ApproveResult(Success: false, NotFound: true, AlreadyExecuted: false, OrderId: null, ErrorMessage: null);
+
+        // Idempotency guard: already executed
+        if (rec.OrderId != null)
+            return new ApproveResult(Success: false, NotFound: false, AlreadyExecuted: true, OrderId: rec.OrderId, ErrorMessage: null);
+
+        // Call Python order service
+        var result = await _orderService.ExecuteOrderAsync(rec.Symbol, 1m, userId, ct);
+
+        // Build audit attempt
+        var attempt = new OrderAttempt
+        {
+            RecommendationId = rec.Id,
+            UserId = userId,
+            Symbol = rec.Symbol,
+            AttemptedAt = DateTime.UtcNow
+        };
+
+        if (result.Success)
+        {
+            attempt.Outcome = OrderAttempt.Outcomes.Placed;
+            attempt.OrderId = result.OrderId;
+        }
+        else if (result.IsTradabilityFailure)
+        {
+            attempt.Outcome = OrderAttempt.Outcomes.PreflightFailed;
+            attempt.RejectionReason = result.ErrorMessage;
+        }
+        else
+        {
+            attempt.Outcome = OrderAttempt.Outcomes.Error;
+            attempt.RejectionReason = result.ErrorMessage;
+        }
+
+        // Write audit log regardless of outcome
+        await _orderAttemptRepository.AddAsync(attempt, ct);
+        await _orderAttemptRepository.SaveChangesAsync(ct);
+
+        if (!result.Success)
+            return new ApproveResult(Success: false, NotFound: false, AlreadyExecuted: false, OrderId: null, ErrorMessage: result.ErrorMessage);
+
+        // Persist OrderId and status — with optimistic concurrency on OrderId
+        rec.OrderId = result.OrderId;
+        rec.Status = "Approved";
+
+        try
+        {
+            await _repository.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Another concurrent request already set OrderId — reload and return idempotent response
+            await _dbContext.Entry(rec).ReloadAsync(ct);
+            return new ApproveResult(Success: false, NotFound: false, AlreadyExecuted: true, OrderId: rec.OrderId, ErrorMessage: null);
+        }
+
+        return new ApproveResult(Success: true, NotFound: false, AlreadyExecuted: false, OrderId: result.OrderId, ErrorMessage: null);
     }
 
     private async Task<GeminiRecommendation?> InvokeGeminiAsync(Kernel kernel, SymbolSignalDto signal, CancellationToken ct)

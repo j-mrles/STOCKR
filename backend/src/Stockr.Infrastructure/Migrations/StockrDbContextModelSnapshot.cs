@@ -137,6 +137,46 @@ namespace Stockr.Infrastructure.Migrations
                     b.ToTable("RobinhoodTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Stockr.Domain.Trading.OrderAttempt", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("AttemptedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OrderId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("RecommendationId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RejectionReason")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Symbol")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecommendationId");
+
+                    b.HasIndex("UserId", "AttemptedAt");
+
+                    b.ToTable("OrderAttempts", (string)null);
+                });
+
             modelBuilder.Entity("Stockr.Domain.Trading.TradeRecommendation", b =>
                 {
                     b.Property<int>("Id")
@@ -165,6 +205,11 @@ namespace Stockr.Infrastructure.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("IndicatorsJson")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OrderId")
+                        .IsConcurrencyToken()
+                        .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("Quantity")

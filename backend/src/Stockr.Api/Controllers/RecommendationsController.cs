@@ -80,18 +80,26 @@ public class RecommendationsController : ControllerBase
     }
 
     /// <summary>
-    /// Approves a recommendation for the authenticated user.
-    /// Returns 404 if not found or not owned by the user (prevents IDOR enumeration).
+    /// Approves a recommendation and executes a market order via the Python order service.
+    /// Returns 202 Accepted with orderId on success, 200 OK with idempotent=true if already executed,
+    /// 422 Unprocessable Entity on tradability failure, 404 if not found or not owned by user.
     /// </summary>
     [HttpPost("{id}/approve")]
     [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> Approve(int id, CancellationToken ct)
     {
         var userId = GetUserId();
         if (userId == 0) return Unauthorized();
-        var found = await _recommendationService.SetStatusAsync(id, userId, "Approved", ct);
-        return found ? Accepted() : NotFound();
+
+        var result = await _recommendationService.ApproveAndExecuteAsync(id, userId, ct);
+
+        if (result.NotFound) return NotFound();
+        if (result.AlreadyExecuted) return Ok(new { orderId = result.OrderId, idempotent = true });
+        if (result.Success) return Accepted(new { orderId = result.OrderId });
+        return UnprocessableEntity(new { error = result.ErrorMessage });
     }
 
     /// <summary>

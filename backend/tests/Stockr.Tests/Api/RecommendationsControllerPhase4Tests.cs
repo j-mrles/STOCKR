@@ -33,11 +33,12 @@ public class RecommendationsControllerPhase4Tests
     [Fact]
     public async Task Approve_ReturnsAccepted_WhenRecommendationBelongsToUser()
     {
-        // Arrange
+        // Arrange — Approve now calls ApproveAndExecuteAsync (Phase 5)
         var mockService = new Mock<IRecommendationService>();
         mockService
-            .Setup(s => s.SetStatusAsync(1, 1, "Approved", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+            .Setup(s => s.ApproveAndExecuteAsync(1, 1, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ApproveResult(
+                Success: true, NotFound: false, AlreadyExecuted: false, OrderId: "ord-1", ErrorMessage: null));
 
         var controller = BuildController(mockService, userId: 1);
 
@@ -69,11 +70,12 @@ public class RecommendationsControllerPhase4Tests
     [Fact]
     public async Task Approve_ReturnsNotFound_WhenRecommendationDoesNotExist()
     {
-        // Arrange
+        // Arrange — Approve now calls ApproveAndExecuteAsync (Phase 5)
         var mockService = new Mock<IRecommendationService>();
         mockService
-            .Setup(s => s.SetStatusAsync(999, 1, "Approved", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
+            .Setup(s => s.ApproveAndExecuteAsync(999, 1, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ApproveResult(
+                Success: false, NotFound: true, AlreadyExecuted: false, OrderId: null, ErrorMessage: null));
 
         var controller = BuildController(mockService, userId: 1);
 
@@ -87,11 +89,12 @@ public class RecommendationsControllerPhase4Tests
     [Fact]
     public async Task Approve_ReturnsNotFound_WhenRecommendationBelongsToDifferentUser()
     {
-        // Arrange — recommendation id=5 belongs to userId=2, not userId=1
+        // Arrange — recommendation id=5 belongs to userId=2, not userId=1; Approve calls ApproveAndExecuteAsync (Phase 5)
         var mockService = new Mock<IRecommendationService>();
         mockService
-            .Setup(s => s.SetStatusAsync(5, 1, "Approved", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false); // GetByIdAndUserAsync returns null for wrong user
+            .Setup(s => s.ApproveAndExecuteAsync(5, 1, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ApproveResult(
+                Success: false, NotFound: true, AlreadyExecuted: false, OrderId: null, ErrorMessage: null));
 
         var controller = BuildController(mockService, userId: 1);
 
@@ -103,16 +106,18 @@ public class RecommendationsControllerPhase4Tests
     }
 
     [Fact]
-    public async Task SetStatusAsync_SetsStatusApproved_AfterApprove()
+    public async Task ApproveAndExecuteAsync_CalledWithCorrectIds_AfterApprove()
     {
-        // Arrange — verify that the status "Approved" is passed through
-        string? capturedStatus = null;
+        // Arrange — Approve calls ApproveAndExecuteAsync (Phase 5); verify correct ids passed
+        int? capturedId = null;
+        int? capturedUserId = null;
 
         var mockService = new Mock<IRecommendationService>();
         mockService
-            .Setup(s => s.SetStatusAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Callback<int, int, string, CancellationToken>((_, _, status, _) => capturedStatus = status)
-            .ReturnsAsync(true);
+            .Setup(s => s.ApproveAndExecuteAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .Callback<int, int, CancellationToken>((id, uid, _) => { capturedId = id; capturedUserId = uid; })
+            .ReturnsAsync(new ApproveResult(
+                Success: true, NotFound: false, AlreadyExecuted: false, OrderId: "ord-1", ErrorMessage: null));
 
         var controller = BuildController(mockService, userId: 1);
 
@@ -120,7 +125,8 @@ public class RecommendationsControllerPhase4Tests
         await controller.Approve(1, CancellationToken.None);
 
         // Assert
-        Assert.Equal("Approved", capturedStatus);
+        Assert.Equal(1, capturedId);
+        Assert.Equal(1, capturedUserId);
     }
 
     [Fact]
