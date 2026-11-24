@@ -48,10 +48,9 @@ public class SignalsControllerTests
         var result = controller.Run();
 
         // Assert
-        var objectResult = Assert.IsType<ObjectResult>(result);
-        Assert.Equal(202, objectResult.StatusCode);
-        Assert.NotNull(objectResult.Value);
-        var runId = objectResult.Value!.GetType().GetProperty("runId")?.GetValue(objectResult.Value);
+        var acceptedResult = Assert.IsType<AcceptedResult>(result);
+        Assert.NotNull(acceptedResult.Value);
+        var runId = acceptedResult.Value!.GetType().GetProperty("runId")?.GetValue(acceptedResult.Value);
         Assert.NotNull(runId);
         Assert.IsType<Guid>(runId);
         Assert.NotEqual(Guid.Empty, (Guid)runId);
@@ -137,7 +136,7 @@ public class SignalsControllerTests
             .ThrowsAsync(new Exception("Simulated failure for user 1"));
         mockService
             .Setup(s => s.AnalyzeAsync(2, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Stockr.Application.Recommendations.Dtos.TradeRecommendation>());
+            .ReturnsAsync((IReadOnlyList<Stockr.Domain.Trading.TradeRecommendation>)new List<Stockr.Domain.Trading.TradeRecommendation>());
 
         // Set up scope factory to return scope with db + service
         var mockServiceProvider = new Mock<IServiceProvider>();
@@ -170,7 +169,7 @@ public class SignalsControllerTests
 
         // Act — run triggers background task
         var result = controller.Run();
-        Assert.IsType<ObjectResult>(result); // 202 accepted
+        Assert.IsType<AcceptedResult>(result); // 202 accepted
 
         // Wait briefly for background task to run
         await Task.Delay(500);
