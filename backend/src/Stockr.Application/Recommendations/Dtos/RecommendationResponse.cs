@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Stockr.Domain.Trading;
 
 namespace Stockr.Application.Recommendations.Dtos;
@@ -12,7 +13,8 @@ public record RecommendationResponse(
     string RiskLevel,
     double? CompositeScore,
     DateTime GeneratedAt,
-    DateTime ExpiresAt
+    DateTime ExpiresAt,
+    IndicatorDataDto? IndicatorData
 )
 {
     public static RecommendationResponse FromEntity(TradeRecommendation rec) =>
@@ -26,6 +28,9 @@ public record RecommendationResponse(
             rec.RiskLevel,
             rec.CompositeScore,
             rec.GeneratedAt,
-            rec.ExpiresAt
+            rec.ExpiresAt,
+            rec.IndicatorsJson != null
+                ? JsonSerializer.Deserialize<IndicatorDataDto>(rec.IndicatorsJson)
+                : null
         );
 }

@@ -16,6 +16,7 @@ public class TradeRecommendation
     public string Reasoning { get; set; } = string.Empty;
     public string RiskLevel { get; set; } = string.Empty;
     public double? CompositeScore { get; set; }
+    public string? IndicatorsJson { get; set; }
     public DateTime GeneratedAt { get; set; }
     public DateTime ExpiresAt { get; set; }
     public DateTime CreatedAt { get; set; }

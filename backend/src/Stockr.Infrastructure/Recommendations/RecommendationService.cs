@@ -125,6 +125,7 @@ public class RecommendationService : IRecommendationService
                 CreatedAt = now,
                 UpdatedAt = now
             };
+            rec.IndicatorsJson = JsonSerializer.Serialize(signal.Indicators);
 
             await _repository.AddAsync(rec, ct);
             recommendations.Add(rec);
