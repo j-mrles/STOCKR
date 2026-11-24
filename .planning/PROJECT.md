@@ -32,17 +32,18 @@ The AI analyzes your watchlist and tells you when and why to trade — you stay 
 - ✓ User can sync Robinhood portfolio data via Claude Code MCP bridge
 - ✓ AI agent can analyze a trade and return a recommendation (Semantic Kernel + Gemini)
 - ✓ ML signal engine computes technical indicators + sentiment per watchlist stock (Validated in Phase 2: Signal Engine)
+- ✓ Gemini produces structured Buy/Hold/Sell recommendation with reasoning from ML signals (Validated in Phase 3: Recommendation & Reasoning)
+- ✓ User sees pending trade recommendations in an approval dashboard (Validated in Phase 4: Approval Dashboard)
+- ✓ User can approve or reject a recommendation before any order executes (Validated in Phase 4: Approval Dashboard)
+- ✓ Approved trades are actually placed via Robinhood (Validated in Phase 5: Order Execution)
+- ✓ User can manually trigger analysis from the dashboard (Validated in Phase 4: Approval Dashboard)
+- ✓ System runs analysis on a daily pre-market schedule (Validated in Phase 6: Scheduler & Automation)
 
 ### Active
 
 <!-- Current scope. Building toward these. -->
 
-- ✓ Gemini produces structured Buy/Hold/Sell recommendation with reasoning from ML signals (Validated in Phase 3: Recommendation & Reasoning)
-- [ ] User sees pending trade recommendations in an approval dashboard
-- [ ] User can approve or reject a recommendation before any order executes
-- [ ] System runs analysis on a daily pre-market schedule
-- [ ] User can manually trigger analysis from the dashboard
-- [ ] Approved trades are actually placed via Robinhood (closing ExecuteTrade stub)
+(All v1.0 requirements complete — pending human verification of external cron setup)
 
 ### Out of Scope
 
@@ -82,8 +83,8 @@ The AI analyzes your watchlist and tells you when and why to trade — you stay 
 | SQLite over PostgreSQL | Simplicity, no managed DB cost | ✓ Good |
 | Python auth service for Robinhood | Official OAuth broken for third-party; robin_stocks works | ✓ Good |
 | Numeric user IDs (not username) | Needed for proper multi-user token isolation | ✓ Good |
-| Human approval before order execution | Safety-first; autonomous trading too risky for v1 | — Pending |
-| Hybrid ML + LLM for trade signals | ML detects patterns, Gemini reasons — better than either alone | — Pending |
+| Human approval before order execution | Safety-first; autonomous trading too risky for v1 | Validated in Phase 4 |
+| Hybrid ML + LLM for trade signals | ML detects patterns, Gemini reasons — better than either alone | Validated in Phase 3 |
 
 ## Evolution
 
@@ -103,4 +104,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-23 after milestone v1.0 initialized*
+*Last updated: 2026-11-24 — Phase 6 complete — full v1.0 pipeline with scheduler automation and liveness keepalive*
