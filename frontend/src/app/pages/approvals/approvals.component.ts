@@ -24,8 +24,6 @@ export class ApprovalsComponent implements OnInit {
   readonly lastRunAt = signal<Date | null>(null);
   readonly cardState = signal<Map<number, CardUiState>>(new Map());
 
-  private debounceTimer: ReturnType<typeof setTimeout> | null = null;
-
   ngOnInit(): void {
     this.loadRecommendations();
   }
@@ -52,21 +50,11 @@ export class ApprovalsComponent implements OnInit {
 
   triggerAnalysis(): void {
     if (this.analyzing()) return;
-
     this.analyzing.set(true);
     this.analyzeError.set(null);
 
-    this.debounceTimer = setTimeout(() => {
-      this.analyzing.set(false);
-      this.debounceTimer = null;
-    }, 5000);
-
     this.recommendationsService.triggerAnalysis().subscribe({
       next: () => {
-        if (this.debounceTimer !== null) {
-          clearTimeout(this.debounceTimer);
-          this.debounceTimer = null;
-        }
         this.analyzing.set(false);
         this.lastRunAt.set(new Date());
         this.loadRecommendations();
@@ -74,10 +62,6 @@ export class ApprovalsComponent implements OnInit {
       error: (err) => {
         console.error('Analysis failed:', err);
         this.analyzeError.set('Analysis failed. Please try again.');
-        if (this.debounceTimer !== null) {
-          clearTimeout(this.debounceTimer);
-          this.debounceTimer = null;
-        }
         this.analyzing.set(false);
       }
     });
