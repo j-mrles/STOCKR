@@ -335,11 +335,18 @@ public class RecommendationService : IRecommendationService
 
     private Kernel BuildKernel()
     {
+        var handler = new HttpClientHandler
+        {
+            CheckCertificateRevocationList = false
+        };
+        var httpClient = new HttpClient(handler);
+
         var builder = Kernel.CreateBuilder();
 #pragma warning disable SKEXP0070
         builder.AddGoogleAIGeminiChatCompletion(
-            modelId: "gemini-2.5-flash",
-            apiKey: _apiKey);
+            modelId: "gemini-3.8-flash",
+            apiKey: _apiKey,
+            httpClient: httpClient);
 #pragma warning restore SKEXP0070
         return builder.Build();
     }

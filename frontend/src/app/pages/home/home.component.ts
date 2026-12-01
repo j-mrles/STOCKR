@@ -1,9 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { interval, Subscription } from 'rxjs';
 import { StockService } from '../../core/stocks/stock.service';
 import { WatchlistService } from '../../core/watchlist/watchlist.service';
 import { RobinhoodService, RobinhoodPortfolio } from '../../core/robinhood/robinhood.service';
+import { RecommendationsService } from '../../core/recommendations/recommendations.service';
+import { NewsService } from '../../core/news/news.service';
 
 interface TrendSnapshot {
   symbol: string;
@@ -27,6 +29,8 @@ export class HomeComponent implements OnInit, OnDestroy {
   private readonly stockService = inject(StockService);
   private readonly watchlistService = inject(WatchlistService);
   private readonly robinhoodService = inject(RobinhoodService);
+  private readonly recommendationsService = inject(RecommendationsService);
+  private readonly newsService = inject(NewsService);
   readonly accountData = signal<RobinhoodPortfolio | null>(null);
   private refreshSubscription?: Subscription;
 
@@ -47,11 +51,27 @@ export class HomeComponent implements OnInit, OnDestroy {
     'AVGO', 'PEP', 'TMUS', 'ABBV', 'DHR', 'ABT', 'MRK', 'MCD', 'ACN', 'CRM'
   ];
 
-  readonly highlightStats = [
-    { label: 'Trending Sentiment', value: '+12.4%', meta: 'Across watchlist today' },
-    { label: 'Articles Ingested', value: '248', meta: 'Past 24 hours' },
-    { label: 'AI Confidence', value: '91%', meta: 'Weighted ensemble score' }
-  ];
+  private readonly avgCompositeScore = signal<number | null>(null);
+  private readonly articlesCount = signal<number | null>(null);
+
+  readonly highlightStats = computed(() => {
+    const score = this.avgCompositeScore();
+    const articles = this.articlesCount();
+
+    const sentimentValue = score === null
+      ? '--'
+      : ((score - 0.5) * 200 >= 0 ? '+' : '') + ((score - 0.5) * 200).toFixed(1) + '%';
+
+    const confidenceValue = score === null
+      ? '--'
+      : (score * 100).toFixed(0) + '%';
+
+    return [
+      { label: 'Trending Sentiment', value: sentimentValue, meta: 'Across watchlist today' },
+      { label: 'Articles Ingested', value: articles === null ? '--' : String(articles), meta: 'Past 24 hours' },
+      { label: 'AI Confidence', value: confidenceValue, meta: 'Weighted ensemble score' }
+    ];
+  });
 
   readonly trendSnapshots = signal<TrendSnapshot[]>([]);
 
@@ -65,6 +85,24 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.robinhoodService.getPortfolio().subscribe({
       next: (p) => this.accountData.set(p),
       error: (err) => console.error('Account data error:', err)
+    });
+
+    this.recommendationsService.getRecommendations().subscribe({
+      next: (recs) => {
+        const scores = recs
+          .map(r => r.compositeScore)
+          .filter((s): s is number => s !== null);
+        if (scores.length > 0) {
+          const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
+          this.avgCompositeScore.set(avg);
+        }
+      },
+      error: (err) => console.error('Recommendations error:', err)
+    });
+
+    this.newsService.getLatestNews(50).subscribe({
+      next: (res) => this.articlesCount.set(res.count),
+      error: (err) => console.error('News count error:', err)
     });
   }
 

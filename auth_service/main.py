@@ -358,17 +358,13 @@ def compute_signals(request: SignalRequest):
         if not SYMBOL_PATTERN.match(symbol):
             raise HTTPException(status_code=400, detail=f"invalid symbol format: {symbol}")
 
-    # API key check
-    marketstack_key = os.environ.get("MARKETSTACK_KEY")
     news_key = os.environ.get("THENEWSAPI_KEY", "")
-    if not marketstack_key:
-        raise HTTPException(status_code=500, detail="MARKETSTACK_KEY not configured")
 
     results = []
     for symbol in request.symbols:
         try:
             # Fetch OHLCV
-            df = fetch_ohlcv(symbol, marketstack_key)
+            df = fetch_ohlcv(symbol)
 
             # Check data sufficiency (also computes indicators if needed)
             sufficient, reason = has_sufficient_data(df)

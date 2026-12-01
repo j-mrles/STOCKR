@@ -30,7 +30,7 @@
 
   <!-- Highlight Metrics -->
   <div class="metrics-strip">
-    <div class="metric" *ngFor="let stat of highlightStats">
+    <div class="metric" *ngFor="let stat of highlightStats()">
       <span class="metric-val gradient-text">{{ stat.value }}</span>
       <span class="metric-label">{{ stat.label }}</span>
       <span class="metric-meta">{{ stat.meta }}</span>

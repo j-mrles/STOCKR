@@ -12,6 +12,7 @@ import { TradingComponent } from './pages/trading/trading.component';
 import { LearnComponent } from './pages/learn/learn.component';
 import { ApprovalsComponent } from './pages/approvals/approvals.component';
 import { authGuard } from './core/auth/auth.guard';
+import { noAuthGuard } from './core/auth/no-auth.guard';
 
 export const routes: Routes = [
   {
@@ -21,11 +22,13 @@ export const routes: Routes = [
   },
   {
     path: 'login',
-    component: LoginComponent
+    component: LoginComponent,
+    canActivate: [noAuthGuard]
   },
   {
     path: 'register',
-    component: RegisterComponent
+    component: RegisterComponent,
+    canActivate: [noAuthGuard]
   },
   {
     path: 'home',
