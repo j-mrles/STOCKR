@@ -155,10 +155,17 @@ builder.Services.AddCors(options =>
     else
     {
         // Production: explicit origins only — no localhost seed
-        var allowedOrigins = new List<string>();
+        var allowedOrigins = new List<string>
+        {
+            // Hardcoded production origins as fallback — env vars override/extend these
+            "https://stockr.trade",
+            "https://www.stockr.trade",
+            "https://gilded-druid-af962c.netlify.app"
+        };
 
-        var configuredFrontendUrl = builder.Configuration["FrontendUrl"];
-        if (!string.IsNullOrEmpty(configuredFrontendUrl))
+        var configuredFrontendUrl = builder.Configuration["FrontendUrl"]
+            ?? Environment.GetEnvironmentVariable("FRONTEND_URL");
+        if (!string.IsNullOrEmpty(configuredFrontendUrl) && !allowedOrigins.Contains(configuredFrontendUrl))
         {
             allowedOrigins.Add(configuredFrontendUrl);
         }
@@ -167,7 +174,11 @@ builder.Services.AddCors(options =>
         var extraOrigins = Environment.GetEnvironmentVariable("ALLOWED_ORIGINS");
         if (!string.IsNullOrEmpty(extraOrigins))
         {
-            allowedOrigins.AddRange(extraOrigins.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+            foreach (var origin in extraOrigins.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (!allowedOrigins.Contains(origin))
+                    allowedOrigins.Add(origin);
+            }
         }
 
         options.AddPolicy(
