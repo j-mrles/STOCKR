@@ -1,7 +1,9 @@
-.PHONY: help backend-restore run-backend run-backend-local frontend-install run-frontend kill-ports run-all run-network
+.PHONY: help backend-restore run-backend run-backend-local frontend-install run-frontend run-python kill-ports run-all run-network
 
 BACKEND_PROJECT=backend/src/Stockr.Api/Stockr.Api.csproj
 FRONTEND_DIR=frontend
+PYTHON_DIR=auth_service
+THENEWSAPI_KEY?=AEGLcQ519KsgbCefKfSvU9efvxAF2OA11CoJ4MTS
 
 help:
 	@echo "Makefile targets:"
@@ -11,6 +13,7 @@ help:
 	@echo "  make frontend-install    - install frontend dependencies"
 	@echo "  make run-frontend        - run the Angular frontend (http://localhost:4200)"
 	@echo "  make kill-ports          - kill processes on ports 5100 and 4200"
+	@echo "  make run-python          - run the Python signal service on port 8000"
 	@echo "  make run-all             - kill ports and run all services"
 	@echo "  make run-network         - start all services for network access (phone)"
 	@echo "  make get-ip              - display your local IP address"
@@ -33,22 +36,32 @@ run-frontend: frontend-install
 	@-lsof -ti:4200 | xargs kill -9 2>/dev/null || true
 	cd $(FRONTEND_DIR) && npm start
 
+run-python:
+	@-lsof -ti:8000 | xargs kill -9 2>/dev/null || true
+	cd $(PYTHON_DIR) && THENEWSAPI_KEY=$(THENEWSAPI_KEY) venv/bin/uvicorn main:app --port 8000
+
 kill-ports:
-	@echo "Killing processes on ports 5100 and 4200..."
+	@echo "Killing processes on ports 5100, 8000, and 4200..."
 	@-lsof -ti:5100 | xargs kill -9 2>/dev/null || true
+	@-lsof -ti:8000 | xargs kill -9 2>/dev/null || true
 	@-lsof -ti:4200 | xargs kill -9 2>/dev/null || true
 	@echo "Ports cleared!"
 
 run-all: kill-ports
-	@echo "Starting all services (localhost only)..."
+	@echo "Starting all services..."
+	@echo ""
 	@echo "Starting .NET backend on port 5100..."
 	@dotnet run --project $(BACKEND_PROJECT) --urls http://localhost:5100 &
 	@sleep 3
+	@echo "Starting Python signal service on port 8000..."
+	@cd $(PYTHON_DIR) && THENEWSAPI_KEY=$(THENEWSAPI_KEY) venv/bin/uvicorn main:app --port 8000 &
+	@sleep 2
 	@echo "Starting Angular frontend on port 4200..."
 	@cd $(FRONTEND_DIR) && npm start &
 	@echo ""
 	@echo "All services starting!"
-	@echo "  Backend: http://localhost:5100"
+	@echo "  Backend:  http://localhost:5100"
+	@echo "  Python:   http://localhost:8000"
 	@echo "  Frontend: http://localhost:4200"
 
 run-network: kill-ports

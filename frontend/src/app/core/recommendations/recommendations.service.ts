@@ -80,4 +80,10 @@ export class RecommendationsService {
       {}
     );
   }
+
+  getMarketSummary(): Observable<{ summary: string; generatedAt: string; bullishCount: number; bearishCount: number; holdCount: number }> {
+    return this.http.get<{ summary: string; generatedAt: string; bullishCount: number; bearishCount: number; holdCount: number }>(
+      `${this.config.apiUrl}/api/recommendations/market-summary`
+    );
+  }
 }

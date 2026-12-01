@@ -243,6 +243,45 @@ public class RecommendationService : IRecommendationService
         return new ApproveResult(Success: true, NotFound: false, AlreadyExecuted: false, OrderId: result.OrderId, ErrorMessage: null);
     }
 
+    public async Task<MarketSummaryDto> GetMarketSummaryAsync(int userId, CancellationToken ct = default)
+    {
+        var recs = await GetActiveRecommendationsAsync(userId, ct);
+        var bullish = recs.Count(r => r.Action == "Buy");
+        var bearish = recs.Count(r => r.Action == "Sell");
+        var hold = recs.Count(r => r.Action == "Hold");
+
+        if (recs.Count == 0)
+            return new MarketSummaryDto("No active recommendations yet. Run an analysis on the Approvals page to generate signals.", DateTime.UtcNow.ToString("o"), 0, 0, 0);
+
+        var recLines = string.Join("\n", recs.Select(r =>
+            $"- {r.Symbol}: {r.Action} ({r.Strength}, Risk: {r.RiskLevel}) — {r.Reasoning}"));
+
+        var prompt = $"""
+            You are a senior financial analyst writing a brief market brief for a retail investor.
+            Based on these AI trading signals, write exactly 2–3 sentences summarizing the overall
+            market outlook for this portfolio. Be direct, specific, mention key themes or risks.
+            Do NOT use bullet points, headers, or markdown. Plain prose only.
+
+            Signals:
+            {recLines}
+
+            Portfolio breakdown: {bullish} Buy, {bearish} Sell, {hold} Hold.
+            """;
+
+        var kernel = BuildKernel();
+        try
+        {
+            var result = await kernel.InvokePromptAsync(prompt, cancellationToken: ct);
+            var text = result?.GetValue<string>()?.Trim() ?? "Market analysis unavailable.";
+            return new MarketSummaryDto(text, DateTime.UtcNow.ToString("o"), bullish, bearish, hold);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to generate market summary for user {UserId}", userId);
+            return new MarketSummaryDto("Market analysis temporarily unavailable.", DateTime.UtcNow.ToString("o"), bullish, bearish, hold);
+        }
+    }
+
     private async Task<GeminiRecommendation?> InvokeGeminiAsync(Kernel kernel, SymbolSignalDto signal, CancellationToken ct)
     {
         var indicators = signal.Indicators;
@@ -344,7 +383,7 @@ public class RecommendationService : IRecommendationService
         var builder = Kernel.CreateBuilder();
 #pragma warning disable SKEXP0070
         builder.AddGoogleAIGeminiChatCompletion(
-            modelId: "gemini-3.8-flash",
+            modelId: "gemini-3.1-flash-lite",
             apiKey: _apiKey,
             httpClient: httpClient);
 #pragma warning restore SKEXP0070

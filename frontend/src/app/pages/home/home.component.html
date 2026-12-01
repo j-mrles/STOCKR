@@ -37,6 +37,23 @@
     </div>
   </div>
 
+  <!-- AI Market Summary -->
+  <div class="ai-summary-card" *ngIf="marketSummary() as ms">
+    <div class="ai-summary-header">
+      <span class="ai-badge">AI</span>
+      <span class="ai-title">Market Brief</span>
+      <div class="ai-counts">
+        <span class="count-pill bullish">{{ ms.bullishCount }} Buy</span>
+        <span class="count-pill hold">{{ ms.holdCount }} Hold</span>
+        <span class="count-pill bearish">{{ ms.bearishCount }} Sell</span>
+      </div>
+    </div>
+    <p class="ai-text">{{ ms.summary }}</p>
+  </div>
+
+  <!-- Stock Chart -->
+  <app-stock-chart [stocks]="chartStocks()"></app-stock-chart>
+
   <!-- Watchlist -->
   <div class="table-section">
     <div class="table-header">
@@ -118,13 +135,14 @@
         <input
           type="text"
           class="search-input"
-          placeholder="Search stocks..."
+          placeholder="Search by ticker or company name..."
           [value]="modalSearchQuery()"
           (input)="onModalSearchInput($any($event.target).value)"
         />
         <div class="search-results" *ngIf="modalSearchResults().length > 0">
           <div class="search-hit" *ngFor="let symbol of modalSearchResults()" (click)="addStockToWatchlist(symbol)">
-            {{ symbol }}
+            <span class="hit-symbol">{{ symbol }}</span>
+            <span class="hit-name">{{ getStockName(symbol) }}</span>
           </div>
         </div>
       </div>

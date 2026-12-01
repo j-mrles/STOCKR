@@ -110,6 +110,27 @@ public class RecommendationsController : ControllerBase
     }
 
     /// <summary>
+    /// Returns an AI-generated market summary based on the user's active recommendations.
+    /// </summary>
+    [HttpGet("market-summary")]
+    public async Task<IActionResult> GetMarketSummary(CancellationToken ct)
+    {
+        var userId = GetUserId();
+        if (userId == 0) return Unauthorized();
+
+        try
+        {
+            var summary = await _recommendationService.GetMarketSummaryAsync(userId, ct);
+            return Ok(summary);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error generating market summary for user {UserId}", userId);
+            return StatusCode(500, new { error = "Summary unavailable." });
+        }
+    }
+
+    /// <summary>
     /// Rejects a recommendation for the authenticated user.
     /// Returns 404 if not found or not owned by the user (prevents IDOR enumeration).
     /// </summary>
