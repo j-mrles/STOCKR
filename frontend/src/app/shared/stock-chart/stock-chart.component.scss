@@ -1,0 +1,130 @@
+.chart-card {
+  background: var(--color-surface, #161b22);
+  border: 1px solid var(--color-border, #21262d);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.chart-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px 12px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.chart-label {
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--color-text, #e6edf3);
+}
+
+.chart-sub {
+  font-size: 11px;
+  color: var(--color-text-muted, #8b949e);
+  margin-left: 8px;
+}
+
+.period-tabs {
+  display: flex;
+  gap: 4px;
+  background: #0d1117;
+  border-radius: 8px;
+  padding: 3px;
+}
+
+.period-btn {
+  background: transparent;
+  border: none;
+  color: #8b949e;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+
+  &.active {
+    background: #21262d;
+    color: #e6edf3;
+  }
+
+  &:hover:not(.active) {
+    color: #c9d1d9;
+  }
+}
+
+.stock-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 20px 12px;
+}
+
+.toggle-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #0d1117;
+  border: 1px solid #21262d;
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--chip-color);
+  cursor: pointer;
+  transition: opacity 0.15s;
+
+  &.off {
+    opacity: 0.35;
+  }
+
+  .chip-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--chip-color);
+    flex-shrink: 0;
+  }
+}
+
+.chart-wrap {
+  position: relative;
+}
+
+.chart-container {
+  width: 100%;
+  min-height: 320px;
+}
+
+.chart-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(13, 17, 23, 0.6);
+}
+
+.spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid #21262d;
+  border-top-color: #00e5ff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.chart-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  color: #8b949e;
+  font-size: 14px;
+}

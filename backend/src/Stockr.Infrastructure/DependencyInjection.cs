@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Stockr.Application.Agent.Abstractions;
 using Stockr.Application.Auth.Abstractions;
+using Stockr.Application.News.Abstractions;
 using Stockr.Application.Orders.Abstractions;
 using Stockr.Application.Recommendations.Abstractions;
 using Stockr.Application.Robinhood.Abstractions;
@@ -9,6 +10,7 @@ using Stockr.Application.Watchlist.Abstractions;
 using Stockr.Infrastructure.Agent;
 using Stockr.Infrastructure.Auth;
 using Stockr.Infrastructure.Authentication;
+using Stockr.Infrastructure.News;
 using Stockr.Infrastructure.Orders;
 using Stockr.Infrastructure.Persistence;
 using Stockr.Infrastructure.Recommendations;
@@ -39,6 +41,9 @@ public static class DependencyInjection
         services.AddScoped<ITradingAgentService, TradingAgentService>();
         services.AddScoped<IWatchlistRepository, WatchlistRepository>();
 
+        // Price history
+        services.AddHttpClient<IPriceHistoryClient, PriceHistoryClient>();
+
         // Phase 3: Recommendation & Reasoning
         services.AddHttpClient<ISignalServiceClient, SignalServiceClient>();
         services.AddScoped<IRecommendationRepository, RecommendationRepository>();
@@ -47,6 +52,10 @@ public static class DependencyInjection
         // Phase 5: Order Execution
         services.AddHttpClient<IPythonOrderService, PythonOrderService>();
         services.AddScoped<IOrderAttemptRepository, OrderAttemptRepository>();
+
+        // News + AI ranking
+        services.AddMemoryCache();
+        services.AddScoped<INewsService, NewsService>();
 
         return services;
     }

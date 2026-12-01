@@ -16,10 +16,29 @@
     </div>
   </header>
 
+  <!-- Tabs -->
+  <nav class="news-tabs">
+    <button
+      class="tab-btn"
+      [class.active]="activeTab() === 'market'"
+      (click)="switchTab('market')"
+    >
+      Market News
+    </button>
+    <button
+      class="tab-btn"
+      [class.active]="activeTab() === 'portfolio'"
+      (click)="switchTab('portfolio')"
+    >
+      My Portfolio
+      <span class="tab-badge" *ngIf="watchlistSymbols().length > 0">{{ watchlistSymbols().length }}</span>
+    </button>
+  </nav>
+
   <!-- Loading State -->
   <div class="loading-state" *ngIf="isLoading()">
     <div class="spinner"></div>
-    <p>Loading latest news...</p>
+    <p>{{ activeTab() === 'portfolio' ? 'Finding news for your stocks...' : 'Loading latest news...' }}</p>
   </div>
 
   <!-- Error State -->
@@ -33,11 +52,25 @@
     <button class="retry-btn" (click)="refreshNews()">Try Again</button>
   </div>
 
+  <!-- Portfolio: not logged in -->
+  <div class="empty-state" *ngIf="!isLoading() && !error() && activeTab() === 'portfolio' && !isAuthenticated()">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke="var(--text-secondary)" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="12" cy="7" r="4" stroke="var(--text-secondary)" stroke-width="1.5"/>
+    </svg>
+    <p>Sign in to see news for your watchlist</p>
+  </div>
+
+  <!-- Portfolio: logged in but watchlist empty -->
+  <div class="empty-state" *ngIf="!isLoading() && !error() && activeTab() === 'portfolio' && isAuthenticated() && watchlistSymbols().length === 0">
+    <p>Add stocks to your watchlist to see portfolio news here.</p>
+  </div>
+
   <!-- News Articles -->
-  <div class="articles-grid" *ngIf="!isLoading() && !error() && articles().length > 0">
-    <article 
-      class="article-card" 
-      *ngFor="let article of articles()"
+  <div class="articles-grid" *ngIf="!isLoading() && !error() && articles.length > 0">
+    <article
+      class="article-card"
+      *ngFor="let article of articles"
       (click)="openArticle(article.url)"
     >
       <div class="article-header">
@@ -46,15 +79,19 @@
       </div>
       <h3 class="article-title">{{ article.title }}</h3>
       <p class="article-summary" *ngIf="article.summary">{{ article.summary }}</p>
-      <a class="article-link" [href]="article.url" target="_blank" (click)="$event.stopPropagation()">
-        Read more →
-      </a>
+      <div class="article-footer">
+        <div class="symbol-tags" *ngIf="article.relevant_symbols && article.relevant_symbols.length > 0">
+          <span class="symbol-tag" *ngFor="let sym of article.relevant_symbols">{{ sym }}</span>
+        </div>
+        <a class="article-link" [href]="article.url" target="_blank" (click)="$event.stopPropagation()">
+          Read more →
+        </a>
+      </div>
     </article>
   </div>
 
-  <!-- Empty State -->
-  <div class="empty-state" *ngIf="!isLoading() && !error() && articles().length === 0">
+  <!-- Empty State (articles loaded but empty) -->
+  <div class="empty-state" *ngIf="!isLoading() && !error() && articles.length === 0 && (activeTab() === 'market' || (isAuthenticated() && watchlistSymbols().length > 0))">
     <p>No news available at the moment.</p>
   </div>
 </section>
-

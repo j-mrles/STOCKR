@@ -5,8 +5,10 @@ including device approval and MFA. Returns bearer tokens to the C# backend.
 import os
 import re
 import logging
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import pandas as pd
+import yfinance as yf
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -328,6 +330,243 @@ def get_positions():
         return result
     except Exception as e:
         return {"error": str(e)}
+
+
+# --- Price history endpoint models ---
+
+class PricePoint(BaseModel):
+    time: int          # Unix timestamp seconds
+    open: float | None
+    high: float | None
+    low: float | None
+    close: float | None
+    volume: float | None
+
+
+class PredictionPoint(BaseModel):
+    time: int
+    close: float
+
+
+class PriceHistoryResponse(BaseModel):
+    symbol: str
+    period: str
+    prices: list[PricePoint]
+    prediction: list[PredictionPoint]
+
+
+def _compute_price_prediction(
+    closes: list[float],
+    last_ts: int,
+    interval_seconds: int,
+    n_forecast: int = 10,
+    composite_score: float | None = None,
+) -> list[PredictionPoint]:
+    """
+    Holt's double exponential smoothing projected n_forecast periods forward.
+
+    Models both price level and trend separately, giving recent candles
+    exponentially more weight than older ones (unlike OLS which weights all
+    equally). composite_score (0–1) adjusts beta (trend sensitivity):
+    >0.5 bullish → more trend momentum captured; <0.5 bearish → dampened.
+    """
+    if len(closes) < 5:
+        return []
+
+    recent = closes[-30:]
+
+    # alpha: level smoothing — 0.3 means each new price gets 30% weight
+    alpha = 0.3
+    # beta: trend smoothing — composite_score shifts it ±0.15 around 0.2
+    beta_base = 0.2
+    if composite_score is not None:
+        beta = beta_base + (composite_score - 0.5) * 0.3
+        beta = max(0.05, min(0.5, beta))
+    else:
+        beta = beta_base
+
+    # Initialise level and trend from first two observations
+    level = recent[0]
+    trend = recent[1] - recent[0]
+
+    # Smooth over the full recent window
+    for price in recent[1:]:
+        prev_level = level
+        level = alpha * price + (1 - alpha) * (level + trend)
+        trend = beta * (level - prev_level) + (1 - beta) * trend
+
+    # Project forward
+    result: list[PredictionPoint] = []
+    for i in range(1, n_forecast + 1):
+        forecast_price = level + i * trend
+        result.append(PredictionPoint(
+            time=last_ts + interval_seconds * i,
+            close=round(max(forecast_price, 0.01), 4),
+        ))
+    return result
+
+
+@app.get("/prices/history", response_model=PriceHistoryResponse)
+def get_price_history(
+    symbol: str,
+    period: str = "1mo",
+    composite_score: float | None = None,
+):
+    """
+    Return OHLCV price history + AI trend projection for a symbol.
+    period: 1d (intraday 5m) | 1w (5d 30m) | 1mo (daily) | 1y (weekly) | max (monthly)
+    """
+    raw = symbol.strip()
+    if not SYMBOL_PATTERN.match(raw):
+        raise HTTPException(status_code=400, detail=f"invalid symbol format: {raw}")
+
+    period_cfg = {
+        "1d":  ("1d",  "5m",   300),
+        "1w":  ("5d",  "30m",  1800),
+        "1mo": ("1mo", "1d",   86400),
+        "1y":  ("1y",  "1wk",  604800),
+        "max": ("max", "1mo",  2592000),
+    }
+    if period not in period_cfg:
+        raise HTTPException(status_code=400, detail=f"invalid period: {period}")
+
+    yf_period, yf_interval, interval_secs = period_cfg[period]
+
+    try:
+        ticker = yf.Ticker(raw)
+        df = ticker.history(period=yf_period, interval=yf_interval, auto_adjust=True)
+
+        if df.empty or len(df) < 2:
+            raise HTTPException(status_code=404, detail=f"no data for {raw}")
+
+        df.columns = [c.lower() for c in df.columns]
+
+        prices: list[PricePoint] = []
+        for idx, row in df.iterrows():
+            try:
+                ts = int(pd.Timestamp(idx).timestamp())
+            except Exception:
+                continue
+
+            def _f(col: str) -> float | None:
+                v = row.get(col)
+                return float(v) if v is not None and not pd.isna(v) else None
+
+            prices.append(PricePoint(
+                time=ts,
+                open=_f("open"),
+                high=_f("high"),
+                low=_f("low"),
+                close=_f("close"),
+                volume=_f("volume"),
+            ))
+
+        closes = [p.close for p in prices if p.close is not None]
+        last_ts = prices[-1].time if prices else 0
+        prediction = _compute_price_prediction(
+            closes, last_ts, interval_secs,
+            n_forecast=10,
+            composite_score=composite_score,
+        )
+
+        return PriceHistoryResponse(
+            symbol=raw,
+            period=period,
+            prices=prices,
+            prediction=prediction,
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error("Price history failed for %s: %s", raw, str(e))
+        raise HTTPException(status_code=500, detail="failed to fetch price history")
+
+
+def _fetch_one(symbol: str, period: str, composite_score: float | None) -> tuple[str, PriceHistoryResponse | None]:
+    """Worker used by the batch endpoint — returns (symbol, result_or_None)."""
+    try:
+        period_cfg = {
+            "1d":  ("1d",  "5m",   300),
+            "1w":  ("5d",  "30m",  1800),
+            "1mo": ("1mo", "1d",   86400),
+            "1y":  ("1y",  "1wk",  604800),
+            "max": ("max", "1mo",  2592000),
+        }
+        yf_period, yf_interval, interval_secs = period_cfg[period]
+        ticker = yf.Ticker(symbol)
+        df = ticker.history(period=yf_period, interval=yf_interval, auto_adjust=True)
+        if df.empty or len(df) < 2:
+            return symbol, None
+        df.columns = [c.lower() for c in df.columns]
+        prices: list[PricePoint] = []
+        for idx, row in df.iterrows():
+            try:
+                ts = int(pd.Timestamp(idx).timestamp())
+            except Exception:
+                continue
+            def _f(col: str, r=row) -> float | None:
+                v = r.get(col)
+                return float(v) if v is not None and not pd.isna(v) else None
+            prices.append(PricePoint(
+                time=ts, open=_f("open"), high=_f("high"),
+                low=_f("low"), close=_f("close"), volume=_f("volume"),
+            ))
+        closes = [p.close for p in prices if p.close is not None]
+        last_ts = prices[-1].time if prices else 0
+        prediction = _compute_price_prediction(closes, last_ts, interval_secs, composite_score=composite_score)
+        return symbol, PriceHistoryResponse(symbol=symbol, period=period, prices=prices, prediction=prediction)
+    except Exception as e:
+        logger.warning("Batch fetch failed for %s: %s", symbol, str(e))
+        return symbol, None
+
+
+@app.get("/prices/batch")
+def get_price_history_batch(
+    symbols: str,
+    period: str = "1mo",
+    composite_scores: str | None = None,
+):
+    """
+    Fetch price history for multiple symbols concurrently.
+    symbols: comma-separated tickers (max 20)
+    composite_scores: optional comma-separated floats in same order as symbols
+    Returns: { "results": { "AAPL": PriceHistoryResponse, ... } }
+    """
+    if period not in ("1d", "1w", "1mo", "1y", "max"):
+        raise HTTPException(status_code=400, detail=f"invalid period: {period}")
+
+    symbol_list = [s.strip().upper() for s in symbols.split(",") if s.strip()]
+    if not symbol_list:
+        raise HTTPException(status_code=400, detail="symbols must not be empty")
+    if len(symbol_list) > 20:
+        raise HTTPException(status_code=400, detail="max 20 symbols per batch")
+    for sym in symbol_list:
+        if not SYMBOL_PATTERN.match(sym):
+            raise HTTPException(status_code=400, detail=f"invalid symbol format: {sym}")
+
+    score_map: dict[str, float] = {}
+    if composite_scores:
+        raw_scores = composite_scores.split(",")
+        for i, sym in enumerate(symbol_list):
+            if i < len(raw_scores) and raw_scores[i].strip():
+                try:
+                    score_map[sym] = float(raw_scores[i].strip())
+                except ValueError:
+                    pass
+
+    results: dict[str, PriceHistoryResponse] = {}
+    with ThreadPoolExecutor(max_workers=min(len(symbol_list), 10)) as executor:
+        futures = {
+            executor.submit(_fetch_one, sym, period, score_map.get(sym)): sym
+            for sym in symbol_list
+        }
+        for future in as_completed(futures):
+            sym, data = future.result()
+            if data is not None:
+                results[sym] = data
+
+    return {"results": results}
 
 
 # --- Signal computation endpoint ---

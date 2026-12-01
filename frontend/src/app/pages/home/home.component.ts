@@ -1,11 +1,11 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
-import { interval, Subscription } from 'rxjs';
+import { filter, interval, Subscription } from 'rxjs';
 import { StockService } from '../../core/stocks/stock.service';
 import { WatchlistService } from '../../core/watchlist/watchlist.service';
 import { RobinhoodService, RobinhoodPortfolio } from '../../core/robinhood/robinhood.service';
 import { RecommendationsService } from '../../core/recommendations/recommendations.service';
-import { NewsService } from '../../core/news/news.service';
+import { StockChartComponent, ChartStock } from '../../shared/stock-chart/stock-chart.component';
 
 interface TrendSnapshot {
   symbol: string;
@@ -20,7 +20,7 @@ interface TrendSnapshot {
 @Component({
   standalone: true,
   selector: 'app-home',
-  imports: [CommonModule],
+  imports: [CommonModule, StockChartComponent],
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -30,7 +30,6 @@ export class HomeComponent implements OnInit, OnDestroy {
   private readonly watchlistService = inject(WatchlistService);
   private readonly robinhoodService = inject(RobinhoodService);
   private readonly recommendationsService = inject(RecommendationsService);
-  private readonly newsService = inject(NewsService);
   readonly accountData = signal<RobinhoodPortfolio | null>(null);
   private refreshSubscription?: Subscription;
 
@@ -44,19 +43,119 @@ export class HomeComponent implements OnInit, OnDestroy {
     Bearish: '#ff6a8a'
   };
 
-  private readonly availableStocks = [
-    'AAPL', 'MSFT', 'GOOGL', 'AMZN', 'NVDA', 'TSLA', 'META', 'BRK.B', 'UNH', 'JNJ',
-    'V', 'WMT', 'PG', 'JPM', 'MA', 'DIS', 'HD', 'PYPL', 'BAC', 'CMCSA',
-    'NFLX', 'ADBE', 'INTC', 'PFE', 'KO', 'NKE', 'XOM', 'CSCO', 'TMO', 'COST',
-    'AVGO', 'PEP', 'TMUS', 'ABBV', 'DHR', 'ABT', 'MRK', 'MCD', 'ACN', 'CRM'
+  private readonly stockDirectory: { symbol: string; name: string }[] = [
+    { symbol: 'AAPL', name: 'Apple' },
+    { symbol: 'MSFT', name: 'Microsoft' },
+    { symbol: 'GOOGL', name: 'Alphabet Google' },
+    { symbol: 'AMZN', name: 'Amazon' },
+    { symbol: 'NVDA', name: 'NVIDIA' },
+    { symbol: 'TSLA', name: 'Tesla' },
+    { symbol: 'META', name: 'Meta Platforms Facebook' },
+    { symbol: 'BRK.B', name: 'Berkshire Hathaway' },
+    { symbol: 'UNH', name: 'UnitedHealth Group' },
+    { symbol: 'JNJ', name: 'Johnson & Johnson' },
+    { symbol: 'V', name: 'Visa' },
+    { symbol: 'WMT', name: 'Walmart' },
+    { symbol: 'PG', name: 'Procter & Gamble' },
+    { symbol: 'JPM', name: 'JPMorgan Chase' },
+    { symbol: 'MA', name: 'Mastercard' },
+    { symbol: 'DIS', name: 'Disney' },
+    { symbol: 'HD', name: 'Home Depot' },
+    { symbol: 'PYPL', name: 'PayPal' },
+    { symbol: 'BAC', name: 'Bank of America' },
+    { symbol: 'CMCSA', name: 'Comcast' },
+    { symbol: 'NFLX', name: 'Netflix' },
+    { symbol: 'ADBE', name: 'Adobe' },
+    { symbol: 'INTC', name: 'Intel' },
+    { symbol: 'PFE', name: 'Pfizer' },
+    { symbol: 'KO', name: 'Coca-Cola' },
+    { symbol: 'NKE', name: 'Nike' },
+    { symbol: 'XOM', name: 'ExxonMobil' },
+    { symbol: 'CSCO', name: 'Cisco' },
+    { symbol: 'TMO', name: 'Thermo Fisher Scientific' },
+    { symbol: 'COST', name: 'Costco' },
+    { symbol: 'AVGO', name: 'Broadcom' },
+    { symbol: 'PEP', name: 'PepsiCo' },
+    { symbol: 'TMUS', name: 'T-Mobile' },
+    { symbol: 'ABBV', name: 'AbbVie' },
+    { symbol: 'DHR', name: 'Danaher' },
+    { symbol: 'ABT', name: 'Abbott Laboratories' },
+    { symbol: 'MRK', name: 'Merck' },
+    { symbol: 'MCD', name: "McDonald's" },
+    { symbol: 'ACN', name: 'Accenture' },
+    { symbol: 'CRM', name: 'Salesforce' },
+    { symbol: 'AMD', name: 'Advanced Micro Devices' },
+    { symbol: 'QCOM', name: 'Qualcomm' },
+    { symbol: 'TXN', name: 'Texas Instruments' },
+    { symbol: 'HON', name: 'Honeywell' },
+    { symbol: 'AMGN', name: 'Amgen' },
+    { symbol: 'IBM', name: 'IBM' },
+    { symbol: 'GE', name: 'GE Aerospace' },
+    { symbol: 'CAT', name: 'Caterpillar' },
+    { symbol: 'BA', name: 'Boeing' },
+    { symbol: 'GS', name: 'Goldman Sachs' },
+    { symbol: 'MS', name: 'Morgan Stanley' },
+    { symbol: 'BLK', name: 'BlackRock' },
+    { symbol: 'SPGI', name: 'S&P Global' },
+    { symbol: 'SCHW', name: 'Charles Schwab' },
+    { symbol: 'AXP', name: 'American Express' },
+    { symbol: 'CVX', name: 'Chevron' },
+    { symbol: 'COP', name: 'ConocoPhillips' },
+    { symbol: 'SLB', name: 'SLB Schlumberger' },
+    { symbol: 'LLY', name: 'Eli Lilly' },
+    { symbol: 'BMY', name: 'Bristol-Myers Squibb' },
+    { symbol: 'GILD', name: 'Gilead Sciences' },
+    { symbol: 'REGN', name: 'Regeneron' },
+    { symbol: 'VRTX', name: 'Vertex Pharmaceuticals' },
+    { symbol: 'MRNA', name: 'Moderna' },
+    { symbol: 'ZTS', name: 'Zoetis' },
+    { symbol: 'CVS', name: 'CVS Health' },
+    { symbol: 'CI', name: 'Cigna' },
+    { symbol: 'HUM', name: 'Humana' },
+    { symbol: 'UBER', name: 'Uber' },
+    { symbol: 'LYFT', name: 'Lyft' },
+    { symbol: 'ABNB', name: 'Airbnb' },
+    { symbol: 'SNAP', name: 'Snap' },
+    { symbol: 'PINS', name: 'Pinterest' },
+    { symbol: 'TWTR', name: 'Twitter X' },
+    { symbol: 'SPOT', name: 'Spotify' },
+    { symbol: 'SHOP', name: 'Shopify' },
+    { symbol: 'SQ', name: 'Block Square' },
+    { symbol: 'COIN', name: 'Coinbase' },
+    { symbol: 'HOOD', name: 'Robinhood' },
+    { symbol: 'SOFI', name: 'SoFi Technologies' },
+    { symbol: 'PLTR', name: 'Palantir' },
+    { symbol: 'SNOW', name: 'Snowflake' },
+    { symbol: 'DDOG', name: 'Datadog' },
+    { symbol: 'CRWD', name: 'CrowdStrike' },
+    { symbol: 'ZS', name: 'Zscaler' },
+    { symbol: 'OKTA', name: 'Okta' },
+    { symbol: 'NET', name: 'Cloudflare' },
+    { symbol: 'TWLO', name: 'Twilio' },
+    { symbol: 'MDB', name: 'MongoDB' },
+    { symbol: 'GTLB', name: 'GitLab' },
+    { symbol: 'PATH', name: 'UiPath' },
+    { symbol: 'AI', name: 'C3.ai' },
+    { symbol: 'SOUN', name: 'SoundHound AI' },
+    { symbol: 'BBAI', name: 'BigBear.ai' },
+    { symbol: 'SPY', name: 'S&P 500 ETF' },
+    { symbol: 'QQQ', name: 'Nasdaq 100 ETF' },
+    { symbol: 'IWM', name: 'Russell 2000 ETF' },
+    { symbol: 'VTI', name: 'Vanguard Total Market ETF' },
+    { symbol: 'GLD', name: 'Gold ETF' },
+    { symbol: 'SLV', name: 'Silver ETF' },
+    { symbol: 'TLT', name: 'Treasury Bond ETF' },
+    { symbol: 'ARKK', name: 'ARK Innovation ETF' },
   ];
 
+  private readonly availableStocks = this.stockDirectory.map(s => s.symbol);
+
   private readonly avgCompositeScore = signal<number | null>(null);
-  private readonly articlesCount = signal<number | null>(null);
+  private readonly activeSignalsCount = signal<number | null>(null);
 
   readonly highlightStats = computed(() => {
     const score = this.avgCompositeScore();
-    const articles = this.articlesCount();
+    const signals = this.activeSignalsCount();
 
     const sentimentValue = score === null
       ? '--'
@@ -68,17 +167,30 @@ export class HomeComponent implements OnInit, OnDestroy {
 
     return [
       { label: 'Trending Sentiment', value: sentimentValue, meta: 'Across watchlist today' },
-      { label: 'Articles Ingested', value: articles === null ? '--' : String(articles), meta: 'Past 24 hours' },
+      { label: 'Active Signals', value: signals === null ? '--' : String(signals), meta: 'AI recommendations' },
       { label: 'AI Confidence', value: confidenceValue, meta: 'Weighted ensemble score' }
     ];
   });
 
   readonly trendSnapshots = signal<TrendSnapshot[]>([]);
 
+  private readonly compositeScores = signal<Record<string, number>>({});
+
+  readonly marketSummary = signal<{ summary: string; bullishCount: number; bearishCount: number; holdCount: number } | null>(null);
+
+  readonly chartStocks = computed<ChartStock[]>(() =>
+    this.trendSnapshots().map(s => ({
+      symbol: s.symbol,
+      compositeScore: this.compositeScores()[s.symbol],
+    }))
+  );
+
   ngOnInit(): void {
     this.loadWatchlist();
 
-    this.refreshSubscription = interval(15000).subscribe(() => {
+    this.refreshSubscription = interval(15000).pipe(
+      filter(() => document.visibilityState === 'visible')
+    ).subscribe(() => {
       this.loadStockPrices();
     });
 
@@ -96,13 +208,17 @@ export class HomeComponent implements OnInit, OnDestroy {
           const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
           this.avgCompositeScore.set(avg);
         }
+        this.activeSignalsCount.set(recs.length);
+        const bySymbol: Record<string, number> = {};
+        recs.forEach(r => { if (r.compositeScore !== null) bySymbol[r.symbol] = r.compositeScore; });
+        this.compositeScores.set(bySymbol);
       },
       error: (err) => console.error('Recommendations error:', err)
     });
 
-    this.newsService.getLatestNews(50).subscribe({
-      next: (res) => this.articlesCount.set(res.count),
-      error: (err) => console.error('News count error:', err)
+    this.recommendationsService.getMarketSummary().subscribe({
+      next: (s) => this.marketSummary.set(s),
+      error: () => {}
     });
   }
 
@@ -150,6 +266,10 @@ export class HomeComponent implements OnInit, OnDestroy {
     });
   }
 
+  getStockName(symbol: string): string {
+    return this.stockDirectory.find(s => s.symbol === symbol)?.name ?? '';
+  }
+
   formatCurrency(value: number): string {
     return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
   }
@@ -172,9 +292,16 @@ export class HomeComponent implements OnInit, OnDestroy {
       this.modalSearchResults.set([]);
       return;
     }
-    const query = value.toUpperCase();
-    const matches = this.availableStocks.filter(s => s.includes(query)).slice(0, 10);
-    this.modalSearchResults.set(matches);
+    const query = value.trim().toUpperCase();
+    const queryLower = value.trim().toLowerCase();
+    const matches = this.stockDirectory
+      .filter(s => s.symbol.includes(query) || s.name.toLowerCase().includes(queryLower))
+      .slice(0, 10)
+      .map(s => s.symbol);
+    // If the typed value is a valid ticker not in our list, offer it anyway
+    const isValidTicker = /^[A-Z]{1,10}$/.test(query);
+    const custom = isValidTicker && !matches.includes(query) ? [query] : [];
+    this.modalSearchResults.set([...matches, ...custom]);
   }
 
   addStockToWatchlist(symbol: string): void {
