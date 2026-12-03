@@ -1,54 +1,56 @@
-<div class="app-shell" [class.landing]="isLandingPage()">
-  <!-- Utility bar -->
-  <div class="utility-bar" *ngIf="!isLandingPage()">
-    <span>Powering real-time sentiment intelligence</span>
-    <span>Built by <a href="https://galaxylabs.net" target="_blank" rel="noopener">GalaxyLabs</a></span>
-  </div>
+<div class="app-shell" [class.landing]="isLandingPage()" [class.has-tab-bar]="isAuthenticated() && !isLandingPage()">
+  <!-- Header -->
+  <header class="app-header" *ngIf="!isLandingPage()">
+    <div class="app-header__inner">
+      <a class="nav-logo" [routerLink]="isAuthenticated() ? '/home' : '/'" (click)="closeMobileMenu()">STOCKR</a>
 
-  <!-- Main nav -->
-  <header class="main-nav" *ngIf="!isLandingPage()">
-    <a class="nav-logo" [routerLink]="isAuthenticated() ? '/home' : '/'" (click)="closeMobileMenu()">STOCKR</a>
-
-    <!-- Desktop nav -->
-    <nav class="nav-links desktop-nav">
-      <a
-        *ngFor="let link of links()"
-        [routerLink]="link.path"
-        routerLinkActive="active"
-        >{{ link.label }}</a
+      <!-- Desktop nav (>= 1024px; the guest Login link shows at every width) -->
+      <nav
+        aria-label="Main"
+        class="nav-links desktop-nav"
+        [class.nav-links--guest]="!isAuthenticated()"
+        *ngIf="isDesktop() || !isAuthenticated()"
       >
-    </nav>
+        <a
+          *ngFor="let link of links()"
+          [routerLink]="link.path"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          >{{ link.label }}</a
+        >
+      </nav>
 
-    <div class="nav-right desktop-nav">
-      <!-- Search Box -->
-      <div class="search-container" *ngIf="isAuthenticated()">
-        <input
-          type="text"
-          class="nav-search"
-          placeholder="Search stocks..."
-          [value]="searchQuery()"
-          (input)="onSearchInput($any($event.target).value)"
-          (focus)="onSearchClick()"
-          (blur)="onSearchBlur()"
-        />
-        <div class="search-dropdown" [ngClass]="{ 'open': isSearchOpen() }" *ngIf="isSearchOpen() && searchResults().length > 0">
-          <div
-            class="search-item"
-            *ngFor="let stock of searchResults()"
-            (click)="selectStock(stock)"
-          >
-            {{ stock }}
+      <div class="nav-right desktop-nav">
+        <!-- Search Box -->
+        <div class="search-container" *ngIf="isAuthenticated()">
+          <input
+            type="text"
+            class="nav-search"
+            placeholder="Search stocks..."
+            [value]="searchQuery()"
+            (input)="onSearchInput($any($event.target).value)"
+            (focus)="onSearchClick()"
+            (blur)="onSearchBlur()"
+          />
+          <div class="search-dropdown" [ngClass]="{ 'open': isSearchOpen() }" *ngIf="isSearchOpen() && searchResults().length > 0">
+            <div
+              class="search-item"
+              *ngFor="let stock of searchResults()"
+              (click)="selectStock(stock)"
+            >
+              {{ stock }}
+            </div>
           </div>
         </div>
+
+        <button *ngIf="isAuthenticated()" class="btn-logout" (click)="logout()">Logout</button>
       </div>
 
-      <button *ngIf="isAuthenticated()" class="btn-logout" (click)="logout()">Logout</button>
+      <!-- Mobile hamburger (replaced by the account menu in the next task) -->
+      <button class="hamburger" (click)="toggleMobileMenu()" [class.open]="mobileMenuOpen()" aria-label="Toggle menu">
+        <span></span><span></span><span></span>
+      </button>
     </div>
-
-    <!-- Mobile hamburger -->
-    <button class="hamburger" (click)="toggleMobileMenu()" [class.open]="mobileMenuOpen()" aria-label="Toggle menu">
-      <span></span><span></span><span></span>
-    </button>
   </header>
 
   <!-- Mobile menu overlay -->
@@ -121,4 +123,25 @@
       <span>&copy; 2026 STOCKR. All rights reserved.</span>
     </div>
   </footer>
+
+  <!-- Bottom tab bar (< 1024px, signed-in only) -->
+  <nav aria-label="Main" class="tab-bar" *ngIf="!isDesktop() && isAuthenticated() && !isLandingPage()">
+    <a
+      *ngFor="let tab of tabs"
+      class="tab-bar__item"
+      [class.tab-bar__center]="tab.center"
+      [routerLink]="tab.path"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+    >
+      <span class="tab-bar__icon" [ngSwitch]="tab.icon">
+        <svg *ngSwitchCase="'home'" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        <svg *ngSwitchCase="'trading'" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22,7 13.5,15.5 8.5,10.5 2,17"/><polyline points="16,7 22,7 22,13"/></svg>
+        <svg *ngSwitchCase="'approvals'" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        <svg *ngSwitchCase="'portfolio'" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+        <svg *ngSwitchCase="'news'" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13a1 1 0 0 1 1 1v13H6a2 2 0 0 1-2-2z"/><path d="M18 9h2v8a2 2 0 0 1-2 2M8 9h6M8 13h6M8 16h4"/></svg>
+      </span>
+      <span class="tab-bar__label">{{ tab.label }}</span>
+    </a>
+  </nav>
 </div>
