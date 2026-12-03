@@ -1,25 +1,68 @@
-// ── Theme Tokens ──
+// ── K Design Tokens (single theme) ──
 :root {
-  --bg: #ffffff;
-  --bg-alt: #f2f3f3;
-  --surface: #ffffff;
-  --text-primary: #16191f;
-  --text-secondary: #545b64;
-  --border: #d5dbdb;
-  --nav-bg: #232f3e;
-  --nav-bg-top: #1a1a2e;
-  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-  --card-shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.12);
-  --gradient: linear-gradient(135deg, #0ea5e9, #059669);
-  --gradient-flow: linear-gradient(90deg, #0ea5e9, #059669, #0ea5e9);
-  --gradient-subtle: linear-gradient(135deg, rgba(14, 165, 233, 0.08), rgba(5, 150, 105, 0.08));
-  --accent: #0ea5e9;
-  --accent-green: #059669;
-  --success: #1a8a42;
-  --error: #d13212;
-  --table-header-bg: #f2f3f3;
-  --hover-bg: #f2f3f3;
-  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  // Palette
+  --green-900: #0B3D2E;
+  --green-800: #14533E;
+  --green-700: #1E6B50;
+  --bg-app: #0B3D2E;
+  --cream: #FFF8EC;
+  --card: #FFF8EC;
+  --cream-200: #EFE6D3;
+  --field-bg: #FFFFFF;
+  --ink: #13261F;
+  --ink-secondary: #4B5E56;
+  --ink-muted: #55685F;
+  --on-green: #FFF8EC;
+  --on-green-secondary: #CFE6DC;
+  --on-green-muted: #A9C7B8;
+  --accent: #FDE68A;
+  --accent-hover: #FEF3C7;
+  --accent-pressed: #F8D96B;
+  --on-accent: #0B3D2E;
+  --border-input: #6B7F76;
+  --line: rgba(19, 38, 31, 0.14);
+  --line-on-green: #1E6B50;
+  --bg-app-glass: rgba(11, 61, 46, 0.92);
+  --overlay: rgba(5, 26, 19, 0.72);
+  --card-scrim: rgba(255, 248, 236, 0.7);
+
+  // Semantic status
+  --gain: #166534;
+  --gain-bg: #DDF0D9;
+  --gain-on-green: #86EFAC;
+  --loss: #9F1239;
+  --loss-bg: #FBE4E8;
+  --loss-on-green: #FCA5A5;
+  --warning: #92400E;
+  --warning-bg: #FDEFC4;
+  --info: #1E40AF;
+  --info-bg: #E2ECFB;
+
+  // Elevation
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.25);
+  --shadow-deck: 0 20px 60px rgba(0, 0, 0, 0.35);
+  --shadow-pop: 0 12px 40px rgba(0, 0, 0, 0.3);
+
+  // Radii
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-pill: 9999px;
+
+  // Type
+  --font-sans: 'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  // Surface context: green (body, .card--deep, header, tab bar)
+  --fg: var(--on-green);
+  --fg-2: var(--on-green-secondary);
+  --fg-3: var(--on-green-muted);
+  --text-gain: var(--gain-on-green);
+  --text-loss: var(--loss-on-green);
+  --focus: var(--accent);
+  --outline: var(--on-green-secondary);
+  --hover-wash: rgba(255, 248, 236, 0.08);
+  --link: var(--accent);
 }
 
 // ── Gradient Animations ──
@@ -48,12 +91,16 @@
 body {
   margin: 0;
   min-height: 100vh;
-  font-family: var(--font-family);
-  background: var(--bg);
-  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-optical-sizing: auto;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--fg);
+  background: var(--bg-app);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 a {
