@@ -4,6 +4,10 @@ import { test, expect } from '@playwright/test';
 import { seedAuth, mockApi, THREE_RECS } from './helpers/mock-api';
 
 test.use({ reducedMotion: 'reduce' });
+// Playwright 1.62 here does not apply the reducedMotion context option to matchMedia (measured), so emulate it explicitly.
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+});
 
 const PUBLIC_ROUTES = ['/', '/login', '/register'];
 const AUTHED_ROUTES = ['/home', '/approvals', '/analytics', '/news', '/trading', '/portfolio', '/settings', '/learn'];
