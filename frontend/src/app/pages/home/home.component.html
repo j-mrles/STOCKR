@@ -6,7 +6,7 @@
     </div>
     <button class="btn-primary btn-primary--sm" (click)="openConfigureModal()">
       Configure Watchlist
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
     </button>
   </div>
 
@@ -26,29 +26,29 @@
     <div class="acct-card kpi-card">
       <span class="acct-label">Today</span>
       <span class="acct-value" [class.positive]="acct.dayChange >= 0" [class.negative]="acct.dayChange < 0">
-        {{ formatCurrency(acct.dayChange) }} ({{ formatPercent(acct.dayChangePercent) }})
+        <span aria-hidden="true">{{ acct.dayChange >= 0 ? '▲' : '▼' }} </span>{{ acct.dayChange >= 0 ? '+' : '' }}{{ formatCurrency(acct.dayChange) }} ({{ formatPercent(acct.dayChangePercent) }})
       </span>
     </div>
   </div>
 
   <!-- Highlight Metrics -->
   <div class="metrics-strip">
-    <div class="metric" *ngFor="let stat of highlightStats()">
-      <span class="metric-val gradient-text">{{ stat.value }}</span>
+    <div class="metric kpi-card" *ngFor="let stat of highlightStats()">
+      <span class="metric-val">{{ stat.value }}</span>
       <span class="metric-label">{{ stat.label }}</span>
       <span class="metric-meta">{{ stat.meta }}</span>
     </div>
   </div>
 
   <!-- AI Market Summary -->
-  <div class="ai-summary-card" *ngIf="marketSummary() as ms">
+  <div class="ai-summary-card card--deep" *ngIf="marketSummary() as ms">
     <div class="ai-summary-header">
-      <span class="ai-badge">AI</span>
+      <span class="ai-badge chip">AI</span>
       <span class="ai-title">Market Brief</span>
       <div class="ai-counts">
-        <span class="count-pill bullish">{{ ms.bullishCount }} Buy</span>
-        <span class="count-pill hold">{{ ms.holdCount }} Hold</span>
-        <span class="count-pill bearish">{{ ms.bearishCount }} Sell</span>
+        <span class="count-pill chip chip--gain bullish">{{ ms.bullishCount }} Buy</span>
+        <span class="count-pill chip chip--neutral hold">{{ ms.holdCount }} Hold</span>
+        <span class="count-pill chip chip--loss bearish">{{ ms.bearishCount }} Sell</span>
       </div>
     </div>
     <p class="ai-text">{{ ms.summary }}</p>
@@ -64,11 +64,13 @@
       <span class="table-count">{{ trendSnapshots().length }} stocks</span>
     </div>
 
-    <div class="table-card">
+    <p class="empty-watchlist" *ngIf="trendSnapshots().length === 0">Your watchlist is empty. Use Configure Watchlist to add stocks.</p>
+
+    <div class="table-card" *ngIf="trendSnapshots().length > 0">
       <div class="tbl-head">
         <span>Symbol</span>
-        <span>Price</span>
-        <span>Change</span>
+        <span class="num">Price</span>
+        <span class="num">Change</span>
         <span>Sentiment</span>
         <span>Score</span>
       </div>
@@ -79,24 +81,28 @@
           <span class="company">{{ stock.company }}</span>
         </div>
 
-        <div class="cell-price">
+        <div class="cell-price num">
           <span *ngIf="stock.currentPrice">${{ stock.currentPrice | number: '1.2-2' }}</span>
           <span class="faded" *ngIf="!stock.currentPrice">--</span>
         </div>
 
-        <div class="cell-change"
+        <div class="cell-change num"
           [class.up]="stock.priceChangePercent !== undefined ? stock.priceChangePercent >= 0 : stock.change24h >= 0"
           [class.down]="stock.priceChangePercent !== undefined ? stock.priceChangePercent < 0 : stock.change24h < 0">
           <span *ngIf="stock.priceChangePercent !== undefined">
-            {{ stock.priceChangePercent >= 0 ? '+' : '' }}{{ stock.priceChangePercent | number: '1.2-2' }}%
+            <span class="arrow" aria-hidden="true">{{ stock.priceChangePercent >= 0 ? '▲' : '▼' }} </span>{{ stock.priceChangePercent >= 0 ? '+' : '' }}{{ stock.priceChangePercent | number: '1.2-2' }}%
           </span>
           <span *ngIf="stock.priceChangePercent === undefined">
-            {{ stock.change24h >= 0 ? '+' : '' }}{{ stock.change24h | number: '1.1-1' }}%
+            <span class="arrow" aria-hidden="true">{{ stock.change24h >= 0 ? '▲' : '▼' }} </span>{{ stock.change24h >= 0 ? '+' : '' }}{{ stock.change24h | number: '1.1-1' }}%
           </span>
         </div>
 
         <div class="cell-sentiment">
-          <span class="sentiment-chip" [attr.data-sentiment]="stock.sentiment">
+          <span class="sentiment-chip chip"
+            [class.chip--gain]="stock.sentiment === 'Bullish'"
+            [class.chip--neutral]="stock.sentiment === 'Neutral'"
+            [class.chip--loss]="stock.sentiment === 'Bearish'"
+            [attr.data-sentiment]="stock.sentiment">
             <span class="s-dot"></span>
             {{ stock.sentiment }}
           </span>
@@ -115,7 +121,7 @@
 
 <!-- Configure Watchlist Modal -->
 <div class="modal-overlay" *ngIf="isModalOpen()" (click)="closeModal()">
-  <div class="modal-card" (click)="$event.stopPropagation()">
+  <div class="modal-card card card--xl" (click)="$event.stopPropagation()">
     <div class="modal-head">
       <h2>Configure Watchlist</h2>
       <button class="modal-close" (click)="closeModal()">&times;</button>
@@ -128,20 +134,23 @@
           <div class="wl-item" *ngFor="let stock of trendSnapshots()">
             <span class="wl-sym">{{ stock.symbol }}</span>
             <span class="wl-company">{{ stock.company }}</span>
-            <button class="btn-remove" (click)="removeFromWatchlist(stock.symbol)">Remove</button>
+            <button class="btn-remove btn-ghost" (click)="removeFromWatchlist(stock.symbol)">Remove</button>
           </div>
         </div>
       </div>
 
       <div class="modal-section">
         <h3>Add Stock</h3>
-        <input
-          type="text"
-          class="search-input"
-          placeholder="Search by ticker or company name..."
-          [value]="modalSearchQuery()"
-          (input)="onModalSearchInput($any($event.target).value)"
-        />
+        <div class="field field--pill">
+          <input
+            type="text"
+            class="search-input"
+            aria-label="Search by ticker or company name"
+            placeholder="Search by ticker or company name..."
+            [value]="modalSearchQuery()"
+            (input)="onModalSearchInput($any($event.target).value)"
+          />
+        </div>
         <div class="search-results" *ngIf="modalSearchResults().length > 0">
           <div class="search-hit" *ngFor="let symbol of modalSearchResults()" (click)="addStockToWatchlist(symbol)">
             <span class="hit-symbol">{{ symbol }}</span>

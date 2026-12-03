@@ -41,12 +41,6 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly modalSearchQuery = signal('');
   readonly modalSearchResults = signal<string[]>([]);
 
-  readonly sentimentPalette: Record<TrendSnapshot['sentiment'], string> = {
-    Bullish: 'var(--color-accent)',
-    Neutral: '#bfbfbf',
-    Bearish: '#ff6a8a'
-  };
-
   private readonly stockDirectory: { symbol: string; name: string }[] = [
     { symbol: 'AAPL', name: 'Apple' },
     { symbol: 'MSFT', name: 'Microsoft' },
