@@ -1,8 +1,18 @@
 import { NgFor, NgIf, NgClass, NgSwitch, NgSwitchCase } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, computed, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  HostListener,
+  ViewChild,
+  inject,
+  computed,
+  signal
+} from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet, NavigationEnd } from '@angular/router';
 import { filter, map } from 'rxjs/operators';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AuthService } from './core/auth/auth.service';
 
 export interface AppTab {
@@ -61,6 +71,34 @@ export class AppComponent {
       mq.addEventListener('change', onChange);
       inject(DestroyRef).onDestroy(() => mq.removeEventListener('change', onChange));
     }
+
+    // The account menu closes on every navigation
+    this.router.events
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        takeUntilDestroyed()
+      )
+      .subscribe(() => this.closeMobileMenu());
+  }
+
+  @ViewChild('accountTrigger') private accountTrigger?: ElementRef<HTMLButtonElement>;
+  @ViewChild('accountMenu') private accountMenu?: ElementRef<HTMLElement>;
+
+  // Escape closes the account menu and returns focus to its trigger
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (!this.mobileMenuOpen()) return;
+    this.closeMobileMenu();
+    this.accountTrigger?.nativeElement.focus();
+  }
+
+  // Outside click closes it; the wrapper holds both trigger and popover, so the toggle click is "inside"
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.mobileMenuOpen()) return;
+    const wrapper = this.accountMenu?.nativeElement;
+    if (wrapper && event.target instanceof Node && wrapper.contains(event.target)) return;
+    this.closeMobileMenu();
   }
 
   // Phone and tablet bottom tab bar (< 1024px). Approvals is the raised center tab.
@@ -79,6 +117,10 @@ export class AppComponent {
   readonly searchQuery = signal('');
   readonly isSearchOpen = signal(false);
   readonly searchResults = signal<string[]>([]);
+  readonly searchFocused = signal(false);
+  readonly searchNoMatch = computed(
+    () => this.searchQuery().trim().length > 0 && this.searchResults().length === 0
+  );
 
   private readonly allStocks = [
     'AAPL', 'MSFT', 'GOOGL', 'AMZN', 'NVDA', 'TSLA', 'META', 'BRK.B', 'UNH', 'JNJ',
@@ -112,9 +154,14 @@ export class AppComponent {
     console.log('Selected stock:', symbol);
   }
 
+  onSearchFocus(): void {
+    this.searchFocused.set(true);
+  }
+
   onSearchBlur(): void {
     setTimeout(() => {
       this.isSearchOpen.set(false);
+      this.searchFocused.set(false);
     }, 200);
   }
 

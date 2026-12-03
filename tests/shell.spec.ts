@@ -81,3 +81,100 @@ test('shell logged out @390 and @1440', async ({ page }) => {
 
   expect(state.unexpected).toEqual([]);
 });
+
+const TRIGGER = 'button[aria-label="Account menu"]';
+
+test('shell account menu @390', async ({ page }) => {
+  const state = await signedIn(page, 390, 844);
+  await page.goto('/home');
+
+  const trigger = page.locator(TRIGGER);
+  const menu = page.locator('[role="menu"]');
+  await expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  const box = await trigger.boundingBox();
+  expect(box!.width).toBeGreaterThanOrEqual(44);
+  expect(box!.height).toBeGreaterThanOrEqual(44);
+
+  // Opens with Analytics, Learn, Settings and Logout
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await expect(menu).toBeVisible();
+  await expect(menu.locator('[role="menuitem"]')).toContainText(['Analytics', 'Learn', 'Settings', 'Logout']);
+
+  // Escape closes it and returns focus to the trigger
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await expect(trigger).toBeFocused();
+
+  // Outside click closes it
+  await trigger.click();
+  await expect(menu).toBeVisible();
+  await page.locator('header.app-header').click({ position: { x: 200, y: 6 } });
+  await expect(menu).toHaveCount(0);
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+  // Navigating closes it
+  await trigger.click();
+  await menu.locator('a', { hasText: 'Settings' }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(menu).toHaveCount(0);
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+  expect(state.unexpected).toEqual([]);
+});
+
+test('shell account menu @1440', async ({ page }) => {
+  const state = await signedIn(page, 1440, 900);
+  await page.goto('/home');
+
+  const trigger = page.locator(TRIGGER);
+  const menu = page.locator('[role="menu"]');
+  await trigger.click();
+  await expect(menu).toBeVisible();
+  await expect(menu.locator('[role="menuitem"]')).toHaveText(['Settings', 'Logout']);
+  await expect(menu.getByText('Analytics')).toHaveCount(0);
+  await expect(menu.getByText('Learn')).toHaveCount(0);
+
+  await menu.locator('button', { hasText: 'Logout' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.locator('nav.tab-bar')).toHaveCount(0);
+
+  expect(state.unexpected).toEqual([]);
+});
+
+test('shell search no-match @1440', async ({ page }) => {
+  const state = await signedIn(page, 1440, 900);
+  await page.goto('/home');
+
+  const input = page.locator('.header-search input');
+  await input.fill('ZZZZ');
+  const empty = page.locator('.header-search [role="status"]');
+  await expect(empty).toBeVisible();
+  await expect(empty).toHaveText('No stocks match “ZZZZ”.');
+
+  await input.fill('');
+  await expect(empty).toHaveCount(0);
+  await input.fill('NV');
+  await expect(page.locator('.header-search .search-item', { hasText: 'NVDA' })).toBeVisible();
+  await expect(empty).toHaveCount(0);
+
+  expect(state.unexpected).toEqual([]);
+});
+
+test('shell footer', async ({ page }) => {
+  const state = await signedIn(page, 1440, 900);
+  await page.goto('/home');
+
+  const footer = page.locator('footer.app-footer');
+  const credit = footer.locator('a', { hasText: 'GalaxyLabs' });
+  await expect(credit).toHaveAttribute('href', 'https://galaxylabs.net');
+  await expect(credit).toHaveAttribute('target', '_blank');
+  expect(await credit.getAttribute('rel')).toContain('noopener');
+  for (const name of ['Privacy Policy', 'Terms of Service', 'Disclaimer']) {
+    await expect(footer.locator('a', { hasText: name })).toBeVisible();
+  }
+
+  expect(state.unexpected).toEqual([]);
+});

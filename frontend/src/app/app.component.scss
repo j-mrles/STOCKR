@@ -109,6 +109,13 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  margin-left: auto;
+}
+
+.nav-links + .nav-right {
+  @media (min-width: 1024px) {
+    margin-left: 0;
+  }
 }
 
 // ── Bottom tab bar (< 1024px) ──
@@ -182,12 +189,20 @@
   position: relative;
 }
 
-// Header search shows from 1280px; below that it moves into the account menu
-.nav-right .search-container {
+// Header search shows from 1280px; below that it lives in the account menu
+.header-search {
   display: none;
 
   @media (min-width: 1280px) {
     display: block;
+  }
+}
+
+.menu-search {
+  margin-bottom: 8px;
+
+  @media (min-width: 1280px) {
+    display: none;
   }
 }
 
@@ -201,7 +216,6 @@
   font-size: 16px;
   font-family: inherit;
   width: 220px;
-  outline: none;
   transition: width 0.2s, border-color 0.2s;
 
   &::placeholder {
@@ -214,7 +228,27 @@
   }
 }
 
-.search-dropdown {
+// In the popover the search is a cream-surface Field pill
+.menu-search .nav-search {
+  width: 100%;
+  min-height: 48px;
+  background: var(--field-bg);
+  border-color: var(--border-input);
+  color: var(--ink);
+
+  &::placeholder {
+    color: var(--ink-muted);
+  }
+
+  &:hover,
+  &:focus {
+    border-color: var(--green-900);
+    width: 100%;
+  }
+}
+
+.search-dropdown,
+.search-empty {
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
@@ -223,9 +257,12 @@
   color: var(--ink);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-pop);
+  z-index: 30;
+}
+
+.search-dropdown {
   max-height: 300px;
   overflow-y: auto;
-  z-index: 30;
   opacity: 0;
   transform: translateY(-8px);
   transition: opacity 0.2s, transform 0.2s;
@@ -256,148 +293,152 @@
   }
 }
 
-// ── Logout (replaced by the account menu in the next task) ──
-.btn-logout {
-  background: none;
-  border: 2px solid var(--on-green-secondary);
-  color: var(--on-green);
-  padding: 0 16px;
-  min-height: 44px;
-  border-radius: var(--radius-pill);
+.search-empty {
+  padding: 16px;
   font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-  font-family: inherit;
+  font-weight: 400;
+  color: var(--ink-secondary);
 }
 
-// ── Hamburger (replaced by the account menu in the next task) ──
-.hamburger {
-  display: none;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 5px;
+// ── Account menu ──
+.account-menu {
+  position: relative;
+}
+
+.account-trigger {
+  display: grid;
+  place-items: center;
   width: 44px;
   height: 44px;
-  background: var(--green-800);
-  border: none;
-  border-radius: var(--radius-pill);
-  cursor: pointer;
   padding: 0;
-  margin-left: auto;
-
-  span {
-    display: block;
-    width: 22px;
-    height: 2px;
-    background: var(--on-green);
-  }
-
-  @media (max-width: 1023.98px) {
-    display: flex;
-  }
-}
-
-// ── Mobile Menu (replaced by the account menu in the next task) ──
-.mobile-menu-overlay {
-  display: none;
-
-  @media (max-width: 1023.98px) {
-    display: block;
-    position: fixed;
-    inset: 0;
-    background: var(--overlay);
-    z-index: 25;
-  }
-}
-
-.mobile-menu {
-  position: fixed;
-  top: 0;
-  right: 0;
-  width: 300px;
-  max-width: 85vw;
-  height: 100%;
+  border: 0;
+  border-radius: var(--radius-pill);
   background: var(--green-800);
-  padding: 80px 20px 24px;
+  color: var(--on-green);
+  cursor: pointer;
+  transition: background-color 0.15s;
+
+  &:hover {
+    background: var(--green-700);
+  }
+
+  .icon-user {
+    display: none;
+  }
+
+  @media (min-width: 1024px) {
+    .icon-menu {
+      display: none;
+    }
+
+    .icon-user {
+      display: block;
+    }
+  }
+}
+
+.account-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 288px;
+  max-width: calc(100vw - 32px);
+  padding: 8px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-pop);
+  z-index: 30;
+  animation: popoverIn 0.2s ease-out both;
+}
+
+@keyframes popoverIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.menu-item {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  overflow-y: auto;
-  z-index: 26;
-}
-
-.mobile-link {
-  color: var(--on-green-secondary);
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 16px;
-  padding: 12px 16px;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
   border-radius: var(--radius-md);
-  display: block;
+  background: none;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
 
-  &:hover,
-  &.active {
-    color: var(--on-green);
-    background: var(--wash-on-green);
+  &:hover {
+    background: var(--cream-200);
+    text-decoration: none;
   }
 }
 
-.mobile-search {
-  width: 100%;
-  margin-bottom: 12px;
-
-  .nav-search {
-    width: 100%;
-  }
+.menu-item--danger {
+  color: var(--loss);
 }
 
-.mobile-menu .btn-logout {
-  width: 100%;
-  text-align: center;
-  margin-top: 8px;
+.menu-divider {
+  height: 1px;
+  margin: 8px 0;
+  background: var(--line);
 }
 
-// ── Footer (replaced by the slim row in the next task) ──
+// ── Footer (one slim row) ──
 .app-footer {
-  color: var(--on-green-secondary);
-  border-top: 1px solid var(--line-on-green);
-  margin-top: 48px;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+
+  @media (min-width: 1024px) {
+    padding: 0 24px;
+  }
 
   a {
     color: var(--on-green-secondary);
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }
 
-.footer-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 32px;
-  padding: 48px 24px 32px;
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-.footer-col {
-  h4 {
-    font-size: 16px;
-    font-weight: 800;
-    color: var(--on-green);
-    margin: 0 0 16px;
-  }
-
-  a {
-    display: block;
-    font-size: 14px;
-    padding: 4px 0;
-  }
-}
-
-.footer-bottom {
-  padding: 24px;
-  max-width: 1200px;
-  margin: 0 auto;
+.app-footer__row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
+  gap: 12px 20px;
+  padding: 24px 0;
+  border-top: 1px solid var(--line-on-green);
   font-size: 14px;
+  line-height: 1.4;
+  color: var(--on-green-secondary);
+
+  > span > a[target] {
+    text-decoration: underline;
+  }
+}
+
+.app-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+// Clears the fixed tab bar (64px) plus the raised center tab (16px) under 1024px
+.app-footer--tabbed {
+  padding-bottom: calc(80px + env(safe-area-inset-bottom));
 }

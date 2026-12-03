@@ -1,4 +1,4 @@
-<div class="app-shell" [class.landing]="isLandingPage()" [class.has-tab-bar]="isAuthenticated() && !isLandingPage()">
+<div class="app-shell" [class.landing]="isLandingPage()">
   <!-- Header -->
   <header class="app-header" *ngIf="!isLandingPage()">
     <div class="app-header__inner">
@@ -20,16 +20,17 @@
         >
       </nav>
 
-      <div class="nav-right desktop-nav">
-        <!-- Search Box -->
-        <div class="search-container" *ngIf="isAuthenticated()">
+      <div class="nav-right" *ngIf="isAuthenticated()">
+        <!-- Header search (>= 1280px) -->
+        <div class="search-container header-search">
           <input
             type="text"
             class="nav-search"
             placeholder="Search stocks..."
+            aria-label="Search stocks"
             [value]="searchQuery()"
             (input)="onSearchInput($any($event.target).value)"
-            (focus)="onSearchClick()"
+            (focus)="onSearchClick(); onSearchFocus()"
             (blur)="onSearchBlur()"
           />
           <div class="search-dropdown" [ngClass]="{ 'open': isSearchOpen() }" *ngIf="isSearchOpen() && searchResults().length > 0">
@@ -41,86 +42,75 @@
               {{ stock }}
             </div>
           </div>
+          <div class="search-empty" role="status" *ngIf="searchNoMatch() && searchFocused()">No stocks match “{{ searchQuery() }}”.</div>
         </div>
 
-        <button *ngIf="isAuthenticated()" class="btn-logout" (click)="logout()">Logout</button>
-      </div>
+        <!-- Account menu -->
+        <div class="account-menu" #accountMenu>
+          <button
+            #accountTrigger
+            type="button"
+            class="account-trigger"
+            aria-label="Account menu"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="mobileMenuOpen()"
+            (click)="toggleMobileMenu()"
+          >
+            <svg class="icon-menu" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            <svg class="icon-user" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          </button>
 
-      <!-- Mobile hamburger (replaced by the account menu in the next task) -->
-      <button class="hamburger" (click)="toggleMobileMenu()" [class.open]="mobileMenuOpen()" aria-label="Toggle menu">
-        <span></span><span></span><span></span>
-      </button>
-    </div>
-  </header>
+          <div class="account-popover card" role="menu" *ngIf="mobileMenuOpen()">
+            <!-- Search (< 1280px) -->
+            <div class="search-container menu-search" role="none">
+              <input
+                type="text"
+                class="nav-search"
+                placeholder="Search stocks..."
+                aria-label="Search stocks"
+                [value]="searchQuery()"
+                (input)="onSearchInput($any($event.target).value)"
+                (focus)="onSearchClick(); onSearchFocus()"
+                (blur)="onSearchBlur()"
+              />
+              <div class="search-dropdown" [ngClass]="{ 'open': isSearchOpen() }" *ngIf="isSearchOpen() && searchResults().length > 0">
+                <div
+                  class="search-item"
+                  *ngFor="let stock of searchResults()"
+                  (click)="selectStock(stock)"
+                >
+                  {{ stock }}
+                </div>
+              </div>
+              <div class="search-empty" role="status" *ngIf="searchNoMatch() && searchFocused()">No stocks match “{{ searchQuery() }}”.</div>
+            </div>
 
-  <!-- Mobile menu overlay -->
-  <div class="mobile-menu-overlay" *ngIf="mobileMenuOpen()" (click)="closeMobileMenu()">
-    <nav class="mobile-menu" (click)="$event.stopPropagation()">
-      <!-- Mobile search -->
-      <div class="search-container mobile-search" *ngIf="isAuthenticated()">
-        <input
-          type="text"
-          class="nav-search"
-          placeholder="Search stocks..."
-          [value]="searchQuery()"
-          (input)="onSearchInput($any($event.target).value)"
-          (focus)="onSearchClick()"
-          (blur)="onSearchBlur()"
-        />
-        <div class="search-dropdown" [ngClass]="{ 'open': isSearchOpen() }" *ngIf="isSearchOpen() && searchResults().length > 0">
-          <div class="search-item" *ngFor="let stock of searchResults()" (click)="selectStock(stock); closeMobileMenu()">
-            {{ stock }}
+            <ng-container *ngIf="!isDesktop()">
+              <a class="menu-item" role="menuitem" routerLink="/analytics" (click)="closeMobileMenu()">Analytics</a>
+              <a class="menu-item" role="menuitem" routerLink="/learn" (click)="closeMobileMenu()">Learn</a>
+            </ng-container>
+            <a class="menu-item" role="menuitem" routerLink="/settings" (click)="closeMobileMenu()">Settings</a>
+            <div class="menu-divider" role="separator"></div>
+            <button type="button" class="menu-item menu-item--danger" role="menuitem" (click)="logout()">Logout</button>
           </div>
         </div>
       </div>
-
-      <a
-        *ngFor="let link of links()"
-        [routerLink]="link.path"
-        routerLinkActive="active"
-        (click)="closeMobileMenu()"
-        class="mobile-link"
-        >{{ link.label }}</a
-      >
-
-      <button *ngIf="isAuthenticated()" class="btn-logout" (click)="logout()">Logout</button>
-    </nav>
-  </div>
+    </div>
+  </header>
 
   <main class="app-content">
     <router-outlet />
   </main>
 
   <!-- Footer -->
-  <footer class="app-footer" *ngIf="!isLandingPage()">
-    <div class="footer-grid">
-      <div class="footer-col">
-        <h4>STOCKR</h4>
-        <a routerLink="/home">Dashboard</a>
-        <a routerLink="/analytics">Analytics</a>
-        <a routerLink="/news">News</a>
-      </div>
-      <div class="footer-col">
-        <h4>Features</h4>
-        <a routerLink="/trading">Trading</a>
-        <a routerLink="/portfolio">Portfolio</a>
-        <a routerLink="/learn">Learn</a>
-      </div>
-      <div class="footer-col">
-        <h4>Resources</h4>
-        <a routerLink="/settings">Settings</a>
-        <a href="https://galaxylabs.net" target="_blank" rel="noopener">GalaxyLabs</a>
-      </div>
-      <div class="footer-col">
-        <h4>Legal</h4>
+  <footer class="app-footer" *ngIf="!isLandingPage()" [class.app-footer--tabbed]="!isDesktop() && isAuthenticated()">
+    <div class="app-footer__row">
+      <span>&copy; 2026 STOCKR · Built by <a href="https://galaxylabs.net" target="_blank" rel="noopener">GalaxyLabs</a></span>
+      <span class="app-footer__links">
         <a href="#">Privacy Policy</a>
         <a href="#">Terms of Service</a>
         <a href="#">Disclaimer</a>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      <span>Built by <a href="https://galaxylabs.net" target="_blank" rel="noopener">GalaxyLabs</a></span>
-      <span>&copy; 2026 STOCKR. All rights reserved.</span>
+      </span>
     </div>
   </footer>
 
