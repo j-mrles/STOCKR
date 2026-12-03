@@ -4,7 +4,7 @@
       <h1>Dashboard</h1>
       <p>Real-time watchlist and sentiment overview</p>
     </div>
-    <button class="btn-primary btn-primary--sm" (click)="openConfigureModal()">
+    <button #configureBtn type="button" class="btn-primary btn-primary--sm" (click)="openConfigureModal()">
       Configure Watchlist
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
     </button>
@@ -117,24 +117,37 @@
       </div>
     </div>
   </div>
+
+  <!-- Latest news: hidden when the call fails or returns nothing -->
+  <section class="latest-news" aria-labelledby="latest-news-title" *ngIf="latestNews().length > 0">
+    <h2 id="latest-news-title">Latest news</h2>
+    <div class="news-grid">
+      <a class="card card-hover news-card" *ngFor="let a of latestNews()" [href]="a.url" target="_blank" rel="noopener">
+        <span class="news-source">{{ a.source }}</span>
+        <span class="news-title">{{ a.title }}</span>
+        <span class="news-time">{{ formatArticleTime(a.timestamp) }}</span>
+      </a>
+    </div>
+    <a class="btn-link" routerLink="/news">See all news</a>
+  </section>
 </div>
 
 <!-- Configure Watchlist Modal -->
 <div class="modal-overlay" *ngIf="isModalOpen()" (click)="closeModal()">
-  <div class="modal-card card card--xl" (click)="$event.stopPropagation()">
+  <div class="modal-card card card--xl" role="dialog" aria-modal="true" aria-labelledby="wl-modal-title" (click)="$event.stopPropagation()">
     <div class="modal-head">
-      <h2>Configure Watchlist</h2>
-      <button class="modal-close" (click)="closeModal()">&times;</button>
+      <h2 id="wl-modal-title">Configure Watchlist</h2>
+      <button #modalClose type="button" class="modal-close" aria-label="Close" (click)="closeModal()">&times;</button>
     </div>
 
-    <div class="modal-body">
+    <div class="modal-body" role="region" aria-label="Watchlist settings" tabindex="0">
       <div class="modal-section">
         <h3>Current Watchlist ({{ trendSnapshots().length }})</h3>
         <div class="wl-list">
           <div class="wl-item" *ngFor="let stock of trendSnapshots()">
             <span class="wl-sym">{{ stock.symbol }}</span>
             <span class="wl-company">{{ stock.company }}</span>
-            <button class="btn-remove btn-ghost" (click)="removeFromWatchlist(stock.symbol)">Remove</button>
+            <button type="button" class="btn-remove btn-ghost" [attr.aria-label]="'Remove ' + stock.symbol + ' from watchlist'" (click)="removeFromWatchlist(stock.symbol)">Remove</button>
           </div>
         </div>
       </div>
@@ -152,11 +165,12 @@
           />
         </div>
         <div class="search-results" *ngIf="modalSearchResults().length > 0">
-          <div class="search-hit" *ngFor="let symbol of modalSearchResults()" (click)="addStockToWatchlist(symbol)">
+          <div class="search-hit" role="button" tabindex="0" *ngFor="let symbol of modalSearchResults()" (click)="addStockToWatchlist(symbol)" (keydown.enter)="onHitKey($event, symbol)" (keydown.space)="onHitKey($event, symbol)">
             <span class="hit-symbol">{{ symbol }}</span>
             <span class="hit-name">{{ getStockName(symbol) }}</span>
           </div>
         </div>
+        <div role="status" class="search-empty" *ngIf="modalSearchNoMatch()">No stocks match “{{ modalSearchQuery() }}”.</div>
       </div>
     </div>
   </div>

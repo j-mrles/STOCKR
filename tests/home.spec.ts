@@ -86,3 +86,78 @@ test('home root keeps the dashboard selector', async ({ page }) => {
   expect(await page.locator('.dashboard, .watchlist, [class*="dash"]').count()).toBeGreaterThanOrEqual(1);
   expect(state.unexpected).toEqual([]);
 });
+
+// ── Latest news ──
+
+test('home latest news shows up to 3 cards linking safely', async ({ page }) => {
+  const state = await openHome(page, { recs: [] });
+
+  await expect(page.getByRole('heading', { name: 'Latest news' })).toBeVisible();
+  const cards = page.locator('.news-card');
+  await expect(cards).toHaveCount(3);
+  for (let i = 0; i < 3; i++) {
+    await expect(cards.nth(i)).toHaveAttribute('target', '_blank');
+    await expect(cards.nth(i)).toHaveAttribute('rel', /noopener/);
+    await expect(cards.nth(i)).toHaveAttribute('href', /^https:\/\/example\.com\/news\//);
+  }
+
+  await page.getByRole('link', { name: 'See all news' }).click();
+  await expect(page).toHaveURL(/\/news$/);
+  expect(state.unexpected).toEqual([]);
+});
+
+test('home hides latest news when the news call fails', async ({ page }) => {
+  const state = await openHome(page, {
+    recs: [],
+    overrides: {
+      'GET /api/news': (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"boom"}' }),
+    },
+  });
+  await expect(page.locator('.kpi-card').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Latest news' })).toHaveCount(0);
+  await expect(page.locator('.news-card')).toHaveCount(0);
+  expect(state.unexpected).toEqual([]);
+});
+
+// ── Configure Watchlist modal ──
+
+test('home modal is an accessible dialog', async ({ page }) => {
+  const state = await openHome(page, { recs: [] });
+  const configure = page.getByRole('button', { name: 'Configure Watchlist' });
+
+  await configure.click();
+  const dialog = page.locator('[role="dialog"][aria-modal="true"]');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveAttribute('aria-labelledby', 'wl-modal-title');
+  await expect(page.locator('#wl-modal-title')).toHaveText('Configure Watchlist');
+  await expect(page.locator('button[aria-label="Close"]')).toBeFocused();
+  const box = await page.locator('button[aria-label="Close"]').boundingBox();
+  expect(box!.width).toBeGreaterThanOrEqual(44);
+  expect(box!.height).toBeGreaterThanOrEqual(44);
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(configure).toBeFocused();
+  expect(state.unexpected).toEqual([]);
+});
+
+test('home modal search shows no-match status', async ({ page }) => {
+  const state = await openHome(page, { recs: [] });
+  await page.getByRole('button', { name: 'Configure Watchlist' }).click();
+
+  // "ZZ99" is not a valid ticker shape, so no custom-ticker hit is offered and the list is empty.
+  await page.getByPlaceholder('Search by ticker or company name...').fill('ZZ99');
+  await expect(page.getByRole('status').filter({ hasText: 'No stocks match “ZZ99”.' })).toBeVisible();
+
+  await page.getByPlaceholder('Search by ticker or company name...').fill('apple');
+  await expect(page.getByRole('status')).toHaveCount(0);
+  await expect(page.locator('.search-hit', { hasText: 'AAPL' })).toBeVisible();
+  expect(state.unexpected).toEqual([]);
+});
+
+test('home empty watchlist line', async ({ page }) => {
+  const state = await openHome(page, { recs: [], fixtures: { '/api/watchlist': [] } });
+  await expect(page.getByText('Your watchlist is empty. Use Configure Watchlist to add stocks.')).toBeVisible();
+  await expect(page.getByText('0 stocks')).toBeVisible();
+  expect(state.unexpected).toEqual([]);
+});
