@@ -50,6 +50,25 @@ Filled by the planner per task (each task's `<verify><automated>` + `<fails_when
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
+### Planned per-task commands (every Playwright run is prefixed `PW_PORT=42NN`, NN = plan number)
+
+| Plan / Task | Automated command(s) | Wave 0 file created by |
+|-------------|----------------------|------------------------|
+| 07-01 T1 (tracer) | `npx playwright test tests/screens.spec.ts -g "foundation"`; production build; branch ref check | 07-01 T1 (mock-api, screens.spec) |
+| 07-01 T2 | `npx playwright test tests/primitives.spec.ts tests/screens.spec.ts -g "primitive\|foundation"`; `bash tests/tools/audit-k-deck.sh …`; audit self-test; build; `git check-ignore` | 07-01 T2 (primitives.spec, audit script) |
+| 07-02 T1-T2 | `npx playwright test tests/shell.spec.ts`; audit on app.component.*; build | 07-02 T1 (shell.spec) |
+| 07-03 T0 | blocking-human package confirm | — |
+| 07-03 T1-T2 | `npx playwright test tests/a11y.spec.ts -g "harness self-test"`; `--list` = 30 tests; `npm ls`; package.json script/pin check; protected-file diff | 07-03 T1 (a11y.spec) |
+| 07-04 T1-T2 | `npx playwright test tests/signal-deck.spec.ts`; build; negative binding grep on deck files | 07-04 T1 (signal-deck.spec) |
+| 07-05 T1-T2 | signal-deck.spec; screens + a11y `-g "/approvals @\|overlay deck"`; audit; build | — |
+| 07-06 T1-T3 | `npx playwright test tests/home.spec.ts`; screens + a11y `-g "/home @\|overlay watchlist-modal"`; audit; build | 07-06 T1 (home.spec) |
+| 07-07 T1-T3 | auth-pages.spec; screens + a11y for `/`, `/login`, `/register`, `overlay landing-menu`; audit; build | 07-07 T1 (auth-pages.spec) |
+| 07-08 T1-T2 | data-pages.spec; screens + a11y for `/portfolio`, `/analytics`; audit; build | 07-08 T1 (data-pages.spec) |
+| 07-09 T1-T2 | content-pages.spec; screens + a11y for `/news`, `/trading`; audit; build | 07-09 T1 (content-pages.spec) |
+| 07-10 T1-T3 | settings-chart.spec; screens + a11y for `/settings`, `/learn`, `/home`; audit; palette count; build | 07-10 T1 (settings-chart.spec) |
+| 07-11 T1-T3 | review.spec (skipped / no-pause desktop / no-pause phone); full audit; full mocked suite; 22 screenshots untracked; protected-file diff; selector greps; `gh pr view`/`gh pr checks` | 07-11 T1 (review.spec) |
+| 07-12 T1-T3 | `gh pr view` OPEN MERGEABLE; branch contains main; checks; blocking-human decision; MERGED + two-parent merge commit | — |
+
 ---
 
 ## Wave 0 Requirements
