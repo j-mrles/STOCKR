@@ -259,3 +259,206 @@ test('deck Confirm is disabled while submitting', async ({ page }) => {
   expect(state.orderPosts).toHaveLength(1);
   expect(state.unexpected).toEqual([]);
 });
+
+// ── 07-05: phone layout, no-shortcut and no-swipe rules (D-01, D-03), motion (D-02), Analyze ──
+
+const eyebrow = (page: Page) => page.locator('.deck-eyebrow');
+const CONFIRM_TEXT = /You are about to place|Reject this recommendation for/;
+
+for (const [width, height] of [
+  [360, 640],
+  [390, 844],
+] as const) {
+  test(`deck sticky action row clears the raised tab @${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await seedAuth(page);
+    const state = await mockApi(page, { recs: THREE_RECS });
+    await page.goto('/approvals');
+    await expect(eyebrow(page)).toHaveText('Signal 1 of 3');
+    await page.evaluate(() => document.fonts.ready);
+
+    const row = await page.locator('.action-row').boundingBox();
+    const tab = await page.locator('.tab-bar__center .tab-bar__icon').boundingBox();
+    expect(row).not.toBeNull();
+    expect(tab).not.toBeNull();
+    expect(row!.y + row!.height).toBeLessThanOrEqual(tab!.y);
+
+    for (const sel of ['button.btn-reject', 'button.btn-approve']) {
+      const box = await page.locator(sel).boundingBox();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    }
+
+    // Header is visually hidden but the h1 stays in the DOM.
+    await expect(page.locator('h1', { hasText: 'Approvals' })).toBeAttached();
+    const header = await page.locator('.approvals-header').boundingBox();
+    expect(header!.width).toBeLessThanOrEqual(1);
+    expect(header!.height).toBeLessThanOrEqual(1);
+
+    // Pressing the pinned Approve only opens the confirmation; nothing is sent.
+    await page.locator('button.btn-approve').click();
+    await expect(page.getByText(CONFIRM_TEXT)).toBeVisible();
+    expect(state.orderPosts).toEqual([]);
+    expect(state.rejectPosts).toEqual([]);
+    expect(state.unexpected).toEqual([]);
+  });
+}
+
+test('deck keyboard shortcuts do nothing (D-03)', async ({ page }) => {
+  await seedAuth(page);
+  const state = await mockApi(page, { recs: THREE_RECS });
+  await page.goto('/approvals');
+  await expect(eyebrow(page)).toHaveText('Signal 1 of 3');
+
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  for (const key of ['ArrowRight', 'ArrowLeft', 'Enter', 'Space', 'a', 'y', 'n']) {
+    await page.keyboard.press(key);
+  }
+
+  await expect(eyebrow(page)).toHaveText('Signal 1 of 3');
+  await expect(page.getByText(CONFIRM_TEXT)).toHaveCount(0);
+  expect(state.orderPosts).toEqual([]);
+  expect(state.rejectPosts).toEqual([]);
+  expect(state.unexpected).toEqual([]);
+});
+
+test.describe('deck touch drag', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test('deck drag across the card does nothing (D-01)', async ({ page }) => {
+    await seedAuth(page);
+    const state = await mockApi(page, { recs: THREE_RECS });
+    await page.goto('/approvals');
+    await expect(eyebrow(page)).toHaveText('Signal 1 of 3');
+
+    const box = await page.locator('.deck-card').boundingBox();
+    const cx = box!.x + box!.width / 2;
+    const cy = box!.y + Math.min(box!.height / 2, 200);
+    for (const dx of [200, -200]) {
+      await page.mouse.move(cx, cy);
+      await page.mouse.down();
+      await page.mouse.move(cx + dx, cy, { steps: 12 });
+      await page.mouse.up();
+    }
+
+    await expect(eyebrow(page)).toHaveText('Signal 1 of 3');
+    await expect(page.getByText(CONFIRM_TEXT)).toHaveCount(0);
+    expect(state.orderPosts).toEqual([]);
+    expect(state.rejectPosts).toEqual([]);
+    expect(state.unexpected).toEqual([]);
+  });
+});
+
+// D-02 leave path: every other deck test runs under reduced motion (instant swap), so this
+// describe runs the real 250ms exit and proves the advance still lands and sends nothing itself.
+test.describe('deck motion allowed', () => {
+  test.use({ reducedMotion: 'no-preference' });
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+  });
+
+  type LeavingProbe = { seen: boolean; animation: string };
+
+  async function watchLeaving(page: Page) {
+    await page.evaluate(() => {
+      const w = window as unknown as { __leaving: LeavingProbe };
+      w.__leaving = { seen: false, animation: '' };
+      new MutationObserver(() => {
+        const card = document.querySelector('article.deck-card--leaving');
+        if (card && !w.__leaving.seen) {
+          w.__leaving.seen = true;
+          w.__leaving.animation = getComputedStyle(card.parentElement as Element).animationName;
+        }
+      }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    });
+  }
+  const leavingInfo = (page: Page) =>
+    page.evaluate(() => (window as unknown as { __leaving: LeavingProbe }).__leaving);
+
+  test('deck advance animates when motion is allowed (D-02)', async ({ page }) => {
+    await seedAuth(page);
+    const state = await mockApi(page, { recs: THREE_RECS });
+    await page.goto('/approvals');
+    await expect(eyebrow(page)).toHaveText('Signal 1 of 3');
+
+    await page.locator('button.btn-reject').click();
+    await confirmBtn(page).click();
+    await expect(page.locator('.outcome-badge')).toHaveText('Rejected');
+    expect(state.rejectPosts).toHaveLength(1);
+
+    await watchLeaving(page);
+    await page.getByRole('button', { name: 'Next signal' }).click();
+    await expect(eyebrow(page)).toHaveText('Signal 2 of 3');
+    await expect(page.locator('.deck-card--leaving')).toHaveCount(0);
+
+    const info = await leavingInfo(page);
+    expect(info.seen).toBe(true);
+    // Angular scopes keyframe names (_ngcontent-xxx_deckLeave).
+    expect(info.animation).toMatch(/deckLeave$/);
+    // The animation sent nothing: still exactly the one explicit, confirmed reject.
+    expect(state.rejectPosts).toHaveLength(1);
+    expect(state.orderPosts).toEqual([]);
+    expect(state.unexpected).toEqual([]);
+  });
+
+  test('deck leave animation on an expired card sends no request at all (D-02)', async ({ page }) => {
+    await seedAuth(page);
+    const state = await mockApi(page, { recs: [EXPIRED_REC, ...THREE_RECS] });
+    await page.goto('/approvals');
+    await expect(eyebrow(page)).toHaveText('Signal 1 of 4');
+    const before = state.requests.length;
+
+    await watchLeaving(page);
+    await page.getByRole('button', { name: 'Next signal' }).click();
+    await expect(eyebrow(page)).toHaveText('Signal 2 of 4');
+    await expect(page.locator('.deck-card--leaving')).toHaveCount(0);
+
+    expect((await leavingInfo(page)).seen).toBe(true);
+    expect(state.requests.slice(before)).toEqual([]);
+    expect(state.orderPosts).toEqual([]);
+    expect(state.rejectPosts).toEqual([]);
+    expect(state.unexpected).toEqual([]);
+  });
+});
+
+test('deck Analyze Now reloads and resets to Signal 1', async ({ page }) => {
+  let calls = 0;
+  await seedAuth(page);
+  const state = await mockApi(page, {
+    // The analyze mock also reads the fixture once, so only the first GET returns three recs.
+    recs: () => (++calls === 1 ? THREE_RECS : THREE_RECS.slice(0, 2)),
+  });
+  await page.goto('/approvals');
+  await expect(eyebrow(page)).toHaveText('Signal 1 of 3');
+
+  await page.locator('button.btn-reject').click();
+  await confirmBtn(page).click();
+  await page.getByRole('button', { name: 'Next signal' }).click();
+  await expect(eyebrow(page)).toHaveText('Signal 2 of 3');
+
+  await page.locator('button:has-text("Analyze Now")').click();
+  await expect(eyebrow(page)).toHaveText('Signal 1 of 2');
+  expect(state.analyzePosts).toBe(1);
+  expect(state.orderPosts).toEqual([]);
+  expect(state.unexpected).toEqual([]);
+});
+
+test('deck analyze error shows the recovery line', async ({ page }) => {
+  await seedAuth(page);
+  const state = await mockApi(page, {
+    recs: THREE_RECS,
+    overrides: {
+      'POST /api/recommendations/analyze': (route) =>
+        route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'boom' }) }),
+    },
+  });
+  await page.goto('/approvals');
+  await expect(eyebrow(page)).toHaveText('Signal 1 of 3');
+
+  await page.locator('button:has-text("Analyze Now")').click();
+  const alert = page.getByRole('alert').filter({ hasText: 'Analysis failed. Please try again.' });
+  await expect(alert).toBeVisible();
+  await expect(alert).toContainText('Tap Analyze Now to try again.');
+  expect(state.orderPosts).toEqual([]);
+  expect(state.unexpected).toEqual([]);
+});

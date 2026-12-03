@@ -491,6 +491,53 @@ $tablet: 1023.98px;
   line-height: 1.5;
 }
 
+// ── Phone (< 768; PhoneDeck.dc.html) ──
+@media (max-width: $phone) {
+  .deck-card-wrap {
+    border-radius: 28px;
+  }
+
+  // min-height 440 keeps the card the dominant object. Reduce to 400 if the sticky row ever fails to
+  // clear the raised Approvals tab at 360x640 (the tests below pin that).
+  .deck-card {
+    min-height: 440px;
+    padding: 24px;
+    border-radius: 28px;
+  }
+
+  .deck-ticker {
+    font-size: 88px;
+  }
+
+  .deck-ticker--long {
+    font-size: 72px;
+  }
+
+  .deck-done-word {
+    font-size: 64px;
+  }
+
+  // Reject and Approve sit at opposite ends and float above the tab bar (64px) plus its raised
+  // centre tab. No ancestor up to the page is a scroll container (.deck uses overflow-x: clip), so
+  // sticky resolves against the viewport. The green fill keeps card text from showing between buttons.
+  .action-row {
+    position: sticky;
+    bottom: calc(64px + 24px + env(safe-area-inset-bottom));
+    z-index: 1;
+    justify-content: space-between;
+    width: 100%;
+    gap: 8px;
+    padding: 8px 0;
+    background: var(--bg-app);
+
+    // "Tell me more" must stay on one line at 360 wide between the 72 and 88 round buttons.
+    .btn-link {
+      padding: 0 8px;
+      white-space: nowrap;
+    }
+  }
+}
+
 // ── Reduced motion (D-02): instant swap ──
 @media (prefers-reduced-motion: reduce) {
   .deck-card-wrap,
