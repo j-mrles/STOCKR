@@ -1,28 +1,42 @@
+// Layout only. Surfaces, fields, buttons and alerts come from the global primitives in styles.scss.
 .register-page {
-  min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
-  background: var(--bg);
+  padding: 48px 24px;
 }
 
-.register-card {
+.stack-wrap {
   width: 100%;
-  max-width: 400px;
+  max-width: 480px;
+}
+
+.auth-card {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  width: 100%;
+  box-shadow: var(--shadow-deck);
+}
+
+.register-head {
+  text-align: center;
 }
 
 .register-title {
-  font-size: 24px;
-  font-weight: 700;
-  margin: 0 0 4px;
-  color: var(--text-primary);
+  margin: 0;
+  color: var(--ink);
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
 .register-subtitle {
-  font-size: 14px;
-  color: var(--text-secondary);
-  margin: 0 0 24px;
+  margin: 8px 0 0;
+  color: var(--ink-secondary);
+  font-size: 16px;
+  font-weight: 400;
 }
 
 .register-form {
@@ -31,62 +45,25 @@
   gap: 16px;
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-
-  label {
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--text-primary);
-  }
-
-  input {
-    padding: 10px 14px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: 14px;
-    color: var(--text-primary);
-    background: var(--surface);
-    transition: border-color 0.2s;
-
-    &:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
-
-    &:disabled {
-      opacity: 0.6;
-    }
-  }
-}
-
-.error-message {
-  font-size: 14px;
-  color: var(--error);
-  padding: 10px 14px;
-  background: rgba(209, 50, 18, 0.06);
-  border-radius: 8px;
-}
-
-.btn-primary {
+.submit-btn {
   width: 100%;
-  justify-content: center;
-  margin-top: 4px;
 }
 
-.login-link {
+.auth-alt {
+  margin: -8px 0 0;
+  color: var(--ink-secondary);
+  font-size: 16px;
   text-align: center;
-  font-size: 14px;
-  color: var(--text-secondary);
-  margin: 20px 0 0;
 
   a {
-    color: var(--accent);
-    text-decoration: none;
-    font-weight: 500;
+    color: var(--green-900);
+    font-weight: 600;
+    text-decoration: underline;
+  }
+}
 
-    &:hover { text-decoration: underline; }
+@media (max-width: 767.98px) {
+  .register-page {
+    padding: 32px 8px;
   }
 }

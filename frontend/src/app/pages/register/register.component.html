@@ -1,60 +1,65 @@
 <div class="register-page">
-  <div class="register-card card">
-    <h1 class="register-title">Create account</h1>
-    <p class="register-subtitle">Join STOCKR to track your watchlist</p>
-
-    <form (ngSubmit)="onSubmit()" class="register-form">
-      <div class="field">
-        <label for="username">Username</label>
-        <input
-          id="username"
-          type="text"
-          [value]="username()"
-          (input)="username.set($any($event.target).value)"
-          placeholder="Choose a username"
-          autocomplete="username"
-          [disabled]="isLoading()"
-        />
+  <div class="stack-wrap">
+    <div class="register-card card card--xl stack auth-card">
+      <div class="register-head">
+        <h1 class="register-title">Create account</h1>
+        <p class="register-subtitle">Join STOCKR to track your watchlist</p>
       </div>
 
-      <div class="field">
-        <label for="email">Email</label>
-        <input
-          id="email"
-          type="email"
-          [value]="email()"
-          (input)="email.set($any($event.target).value)"
-          placeholder="you@example.com"
-          autocomplete="email"
-          [disabled]="isLoading()"
-        />
-      </div>
+      <form (ngSubmit)="onSubmit()" class="register-form">
+        <div class="field">
+          <label for="username">Username</label>
+          <input
+            id="username"
+            type="text"
+            [value]="username()"
+            (input)="username.set($any($event.target).value)"
+            placeholder="Choose a username"
+            autocomplete="username"
+            [disabled]="isLoading()"
+          />
+        </div>
 
-      <div class="field">
-        <label for="password">Password</label>
-        <input
-          id="password"
-          type="password"
-          [value]="password()"
-          (input)="password.set($any($event.target).value)"
-          placeholder="At least 6 characters"
-          autocomplete="new-password"
-          [disabled]="isLoading()"
-        />
-      </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input
+            id="email"
+            type="email"
+            [value]="email()"
+            (input)="email.set($any($event.target).value)"
+            placeholder="you@example.com"
+            autocomplete="email"
+            [disabled]="isLoading()"
+          />
+        </div>
 
-      <div *ngIf="errorMessage()" class="error-message">
-        {{ errorMessage() }}
-      </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input
+            id="password"
+            type="password"
+            [value]="password()"
+            (input)="password.set($any($event.target).value)"
+            placeholder="At least 6 characters"
+            autocomplete="new-password"
+            [disabled]="isLoading()"
+          />
+        </div>
 
-      <button type="submit" class="btn-primary" [disabled]="isLoading()">
-        <span *ngIf="!isLoading()">Create account</span>
-        <span *ngIf="isLoading()">Creating...</span>
-      </button>
-    </form>
+        <div *ngIf="errorMessage()" class="error-message alert alert--error" role="alert">
+          {{ errorMessage() }}
+          <p class="alert-next">Fix the highlighted fields, then tap Create account again.</p>
+        </div>
 
-    <p class="login-link">
-      Already have an account? <a routerLink="/login">Sign in</a>
-    </p>
+        <button type="submit" class="btn-primary btn-primary--lg submit-btn" [disabled]="isLoading()">
+          <span *ngIf="!isLoading()">Create account</span>
+          <span *ngIf="isLoading()">Creating...</span>
+        </button>
+      </form>
+
+      <p class="login-link auth-alt">
+        Already have an account? <a routerLink="/login">Sign in</a>
+      </p>
+    </div>
   </div>
 </div>
