@@ -1,7 +1,8 @@
 ---
 phase: "7"
 slug: "ui-rebuild"
-status: draft
+status: approved
+reviewed_at: 2026-12-02
 shadcn_initialized: false
 preset: none
 direction: "K · Deck"
@@ -477,7 +478,7 @@ This phase is a restyle: existing user-facing strings stay verbatim except where
 | Destructive confirmation | Approve (places a real market order): existing `getConfirmText` copy verbatim ("You are about to place a market buy order for {SYMBOL}. Confirm?" / "...sell order..."); buttons "Confirm" / "Go Back". Reject: "Reject this recommendation for {SYMBOL}?" with "Confirm" / "Go Back" |
 | Destructive actions WITHOUT confirmation today (left unchanged, flagged) | Remove from watchlist (modal "Remove"), Disconnect Robinhood, Logout. Phase 7 does not add confirmations (would change behavior); recorded as a follow-up idea only |
 | Landing (K mockup copy, new) | h1 "Trading, one card at a time."; paragraph "Every morning STOCKR deals you a short deck of trade ideas, each with its reasons. Tap the check to approve or the cross to pass. Nothing trades until you approve."; CTAs "Get started free", "See a sample deck", "Deal me in"; section "What’s in every card" with the three short descriptions; sample caption "Sample card for illustration. Not a recommendation." |
-| Other new strings | Settings Cancel renamed "Cancel Robinhood sign-in"; Analytics/Portfolio button "Go to Approvals"; the recovery lines and empty-state lines above; "Risk" and "Strength" micro-labels on the deck; chips "RSI {v}", "5d momentum {v}", "Sentiment {v}"; Home "Latest news", "See all news", "Go to Approvals"; account menu `aria-label="Account menu"`; modal close `aria-label="Close"` |
+| Other new strings | Search no-match row "No stocks match “{query}”." (header search and Configure Watchlist search); Settings Cancel renamed "Cancel Robinhood sign-in"; Analytics/Portfolio button "Go to Approvals"; the recovery lines and empty-state lines above; "Risk" and "Strength" micro-labels on the deck; chips "RSI {v}", "5d momentum {v}", "Sentiment {v}"; Home "Latest news", "See all news", "Go to Approvals"; account menu `aria-label="Account menu"`; modal close `aria-label="Close"` |
 | Removed strings | Utility bar ("Powering real-time sentiment intelligence", top-bar "Built by GalaxyLabs"; the footer retains the GalaxyLabs credit); 4-column footer headings (STOCKR, Features, Resources, Legal); old landing sections' longer feature paragraphs; theme strings (Appearance, Light, Dark, System, Theme) are NOT added |
 | Brand | Name stays STOCKR (rendered lowercase in the wordmark only). No Red Otter name, logo, Otis mascot, or real-estate copy is imported |
 
@@ -492,7 +493,7 @@ This phase is a restyle: existing user-facing strings stay verbatim except where
    b. Approve and Reject become round icon buttons keeping `.btn-approve` / `.btn-reject`, the existing `aria-label`s and visually hidden text "Approve" / "Reject" (D11).
    c. Landing page copy and structure follow the approved K mockup (see Landing); anchors `#features`, `#showcase`, `#metrics` and the `/login` destinations are preserved.
    d. Shell navigation changes (tab bar, account menu, Settings moved to the account menu, tab order) while all route links and labels remain.
-4. **Allowed additions:** `SignalDeckComponent` (logic moved verbatim from `ApprovalsComponent`), the local `deckIndex` signal and the Next signal / Finish / Review signals controls, the Home deck embed (reuses the `RecommendationsService` that `HomeComponent` already injects; no new endpoint), the Home "Latest news" block (read-only `NewsService.getLatestNews(3)`, hidden on error), the empty-state next-step lines and "Go to Approvals" `routerLink` buttons (Analytics, Portfolio), the Home empty-watchlist line, `.alert-next` recovery lines, `aria-*`/`role` attributes, focus styles, Escape-to-close on the watchlist modal, `.sr-only` text. Nothing else new. No theme service, toggle, or storage key.
+4. **Allowed additions:** `SignalDeckComponent` (logic moved verbatim from `ApprovalsComponent`), the local `deckIndex` signal and the Next signal / Finish / Review signals controls, the Home deck embed (reuses the `RecommendationsService` that `HomeComponent` already injects; no new endpoint), the Home "Latest news" block (read-only `NewsService.getLatestNews(3)`, hidden on error), the empty-state next-step lines and "Go to Approvals" `routerLink` buttons (Analytics, Portfolio), the Home empty-watchlist line, the search no-match row (header search + Configure Watchlist search; shown only when the query is non-empty and results are empty), `.alert-next` recovery lines, `aria-*`/`role` attributes, focus styles, Escape-to-close on the watchlist modal, `.sr-only` text. Nothing else new. No theme service, toggle, or storage key.
 5. Only `frontend/src/**` changes. No edit to `netlify.toml`, `backend/Dockerfile`, root `package.json`, or `frontend/package.json` dependencies.
 6. Component SCSS must not contain raw hex/rgb values outside the `:root` token block; verification is a grep (see Raw-literal audit) plus a visual pass at 360, 390, 768, 1024 and 1440 widths.
 7. Per-page SCSS duplicates (`.page-wrap`, `.page-header`, `.spinner`, `.loading-state`, `.empty-state`, `.card`, `.btn-*`, `.mono`, `.positive/.negative`, `.buy/.sell`, `@keyframes spin/gradientFlow`) are removed from component files and live once in `styles.scss`.
@@ -501,7 +502,7 @@ This phase is a restyle: existing user-facing strings stay verbatim except where
 
 ## UI Considerations
 
-Applicable state considerations resolved: 22 covered, 4 backstop, 1 unresolved.
+Applicable state considerations resolved: 23 covered, 4 backstop, 1 dismissed, 1 unresolved. (Post-verification probe run 2026-12-02 over 14 surfaces / 92 candidate considerations: all mapped to the rows below; one gap found, stock search with zero results, resolved with the user as an explicit addition.)
 
 | Category | Element(s) | Status | Resolution / Reason |
 |----------|------------|--------|---------------------|
@@ -531,6 +532,8 @@ Applicable state considerations resolved: 22 covered, 4 backstop, 1 unresolved.
 | sticky action row | Phone deck action row above the 64px tab bar + raised center tab | 🧪 backstop | Check at 360x640 and 390x844 that the sticky row never overlaps the raised Approvals tab; reduce card min-height to 400 if needed |
 | backdrop-filter | Sticky header glass | 🧪 backstop | `backdrop-filter` needs Chrome 76+/Safari 9+/Firefox 103+; opaque `--bg-app` declared on the line before |
 | chart legibility | 8 simultaneous series on a cream card | 🧪 backstop | All series >= 4.73:1; visual check with 8 lines |
+| empty (search) | Header stock search and the Configure Watchlist "Add Stock" search, query returns 0 results | ✅ covered | User decision: the dropdown / results list opens with a single non-interactive row "No stocks match “{query}”." (Body 16 `--ink-secondary`, padding 16, `role="status"`) when the query is non-empty and results are empty; today it stays hidden. Additive UI only, same search calls and blur timing |
+| loading / error | Landing (`/`) | ➖ dismissed | Static page with no data requests; nothing to load or fail |
 | visual density | 44px `--sm` pills beside 56px landing CTAs and 92px round Approve on desktop | ⚠ unresolved | Sizes are fixed (no coarse-pointer switch), so touch targets are safe; whether the scale ladder (44/48/56/92) feels balanced on desktop is a visual judgment the planner/UAT should confirm. Not blocking |
 
 ---
@@ -548,12 +551,12 @@ External resources: Google Fonts stylesheet (Bricolage Grotesque), which STOCKR 
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS (3 weights and Hero tier are documented deviations D12/D13)
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
-- [ ] Dimension 7 Inventory Provenance: PASS (section omitted: `Tool: none`)
+- [x] Dimension 1 Copywriting: PASS (FLAG: single-word labels kept for selector binding, documented)
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: PASS (3 weights and Hero tier are documented deviations D12/D13)
+- [x] Dimension 5 Spacing: PASS (FLAG: 12/20 kept as justified exceptions)
+- [x] Dimension 6 Registry Safety: PASS
+- [x] Dimension 7 Inventory Provenance: PASS (section omitted: `Tool: none`)
 
-**Approval:** pending
+**Approval:** approved 2026-12-02 (gsd-ui-checker, after revision 1)
