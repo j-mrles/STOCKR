@@ -60,7 +60,7 @@
             <svg class="icon-user" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
           </button>
 
-          <div class="account-popover card" role="menu" *ngIf="mobileMenuOpen()">
+          <div class="account-popover card" *ngIf="mobileMenuOpen()">
             <!-- Search (< 1280px) -->
             <div class="search-container menu-search" role="none">
               <input
@@ -85,6 +85,7 @@
               <div class="search-empty" role="status" *ngIf="searchNoMatch() && searchFocused()">No stocks match “{{ searchQuery() }}”.</div>
             </div>
 
+            <div role="menu">
             <ng-container *ngIf="!isDesktop()">
               <a class="menu-item" role="menuitem" routerLink="/analytics" (click)="closeMobileMenu()">Analytics</a>
               <a class="menu-item" role="menuitem" routerLink="/learn" (click)="closeMobileMenu()">Learn</a>
@@ -92,6 +93,7 @@
             <a class="menu-item" role="menuitem" routerLink="/settings" (click)="closeMobileMenu()">Settings</a>
             <div class="menu-divider" role="separator"></div>
             <button type="button" class="menu-item menu-item--danger" role="menuitem" (click)="logout()">Logout</button>
+            </div>
           </div>
         </div>
       </div>
