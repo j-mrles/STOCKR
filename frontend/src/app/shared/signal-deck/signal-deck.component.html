@@ -1,0 +1,82 @@
+<div class="deck">
+  <p class="deck-eyebrow" aria-live="polite">{{ progressLabel() }}</p>
+
+  <ng-container *ngFor="let rec of currentCard(); trackBy: trackById">
+    <article
+      class="card card--xl deck-card stack"
+      [class.expired]="isExpired(rec.expiresAt)"
+      [attr.aria-label]="isExpired(rec.expiresAt) ? 'Expired recommendation' : null"
+      [attr.aria-labelledby]="'deck-ticker-' + rec.id"
+    >
+      <div class="card-summary">
+        <span
+          class="verdict-badge chip chip--action"
+          [attr.data-verdict]="rec.action"
+          [class.chip--solid-buy]="rec.action === 'Buy'"
+          [class.chip--solid-sell]="rec.action === 'Sell'"
+          [class.chip--solid-hold]="rec.action === 'Hold'"
+        >{{ rec.action }}</span>
+        <span class="strength-badge" [attr.data-strength]="rec.strength">{{ rec.strength }}</span>
+      </div>
+
+      <h2 class="card-symbol deck-ticker" [id]="'deck-ticker-' + rec.id" tabindex="-1">{{ rec.symbol }}</h2>
+
+      <p class="card-reasoning deck-pitch">{{ pitch(rec) }}</p>
+    </article>
+
+    <ng-container *ngIf="!isExpired(rec.expiresAt) && getCardState(rec.id).outcome === null && !getCardState(rec.id).submitting">
+      <div class="action-row" *ngIf="getCardState(rec.id).pendingConfirm === null">
+        <button
+          type="button"
+          class="btn-round btn-round--reject btn-reject"
+          (click)="startConfirm(rec.id, 'reject')"
+          [attr.aria-label]="'Reject ' + rec.symbol + ' recommendation'"
+        >
+          <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          <span class="sr-only">Reject</span>
+        </button>
+        <button
+          type="button"
+          class="btn-link"
+          (click)="toggleExpand(rec.id)"
+          [attr.aria-expanded]="getCardState(rec.id).expanded"
+          [attr.aria-controls]="'card-details-' + rec.id"
+        >Tell me more</button>
+        <button
+          type="button"
+          class="btn-round btn-round--approve btn-approve"
+          (click)="startConfirm(rec.id, 'approve')"
+          [attr.aria-label]="'Approve ' + rec.symbol + ' recommendation'"
+        >
+          <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+          <span class="sr-only">Approve</span>
+        </button>
+      </div>
+
+      <div class="confirmation-row card--deep" *ngIf="getCardState(rec.id).pendingConfirm !== null">
+        <p class="confirm-text">{{ getConfirmText(rec, getCardState(rec.id).pendingConfirm!) }}</p>
+        <button
+          type="button"
+          class="btn-primary btn-primary--sm"
+          (click)="confirmAction(rec.id)"
+          [disabled]="getCardState(rec.id).submitting || getCardState(rec.id).outcome !== null || isExpired(rec.expiresAt)"
+        >Confirm</button>
+        <button type="button" class="btn-ghost" (click)="cancelConfirm(rec.id)">Go Back</button>
+      </div>
+    </ng-container>
+
+    <div class="submitting-row card--deep" *ngIf="getCardState(rec.id).submitting" aria-busy="true">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>Placing order...</span>
+    </div>
+
+    <div class="outcome-row card--deep" *ngIf="getCardState(rec.id).outcome === 'approved'">
+      <span class="outcome-badge chip chip--gain" data-outcome="approved">Approved</span>
+      <div class="order-success alert alert--success" *ngIf="getCardState(rec.id).orderId">
+        <span class="order-label">Order placed</span>
+        <span class="order-id">ID: {{ getCardState(rec.id).orderId }}</span>
+      </div>
+      <button type="button" class="btn-primary" (click)="advance()">{{ isLast() ? 'Finish' : 'Next signal' }}</button>
+    </div>
+  </ng-container>
+</div>
