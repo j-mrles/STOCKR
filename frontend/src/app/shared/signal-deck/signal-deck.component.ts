@@ -36,6 +36,7 @@ export function firstSentence(text: string): string {
   selector: 'app-signal-deck',
   imports: [CommonModule, RouterLink],
   templateUrl: './signal-deck.component.html',
+  styleUrls: ['./signal-deck.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SignalDeckComponent implements OnInit, OnDestroy {

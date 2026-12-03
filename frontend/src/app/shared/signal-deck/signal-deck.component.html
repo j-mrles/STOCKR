@@ -26,9 +26,13 @@
         </div>
 
         <ng-container *ngFor="let rec of currentCard(); trackBy: trackById">
+          <!-- The wrapper carries the stack layers and the D-02 motion: a transform on the card itself
+               would make the card a stacking context and paint the layers over its own background. -->
+          <div class="deck-card-wrap stack" [class.deck-card-wrap--leaving]="leaving()">
           <article
-            class="card card--xl deck-card stack"
+            class="card card--xl deck-card"
             [class.expired]="isExpired(rec.expiresAt)"
+            [class.deck-card--expanded]="getCardState(rec.id).expanded"
             [class.deck-card--leaving]="leaving()"
             [attr.aria-label]="isExpired(rec.expiresAt) ? 'Expired recommendation' : null"
             [attr.aria-labelledby]="'deck-ticker-' + rec.id"
@@ -142,6 +146,7 @@
               </ng-template>
             </div>
           </article>
+          </div>
 
           <!-- Idle area: action row, confirmation, order error (existing conditions) -->
           <ng-container *ngIf="!isExpired(rec.expiresAt) && getCardState(rec.id).outcome === null && !getCardState(rec.id).submitting">

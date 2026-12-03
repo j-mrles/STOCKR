@@ -1,27 +1,28 @@
 <div class="page-wrap">
-  <!-- Page Header -->
-  <div class="page-header">
+  <!-- Page Header (visually hidden under 768; the h1 stays in the DOM) -->
+  <header class="page-header approvals-header">
     <div>
       <h1>Approvals</h1>
-      <p>Review AI recommendations before any order is placed.</p>
+      <p class="page-header__sub">Review AI recommendations before any order is placed.</p>
     </div>
-  </div>
+  </header>
 
   <!-- Analyze Bar -->
   <div class="analyze-bar">
     <button
-      class="btn-primary"
+      class="btn-primary btn-primary--sm"
       [disabled]="analyzing()"
       (click)="triggerAnalysis()"
       [attr.aria-busy]="analyzing()"
     >
-      <span *ngIf="analyzing()" class="spinner" aria-hidden="true"></span>
+      <span *ngIf="analyzing()" class="spinner spinner--on-accent" aria-hidden="true"></span>
       <span>{{ analyzing() ? 'Analyzing...' : 'Analyze Now' }}</span>
     </button>
     <span class="last-run-label">{{ getLastRunLabel() }}</span>
   </div>
-  <div class="analyze-error" *ngIf="analyzeError()" role="alert">
+  <div class="analyze-error alert alert--error" *ngIf="analyzeError()" role="alert">
     {{ analyzeError() }}
+    <p class="alert-next">Tap Analyze Now to try again.</p>
   </div>
 
   <app-signal-deck />
