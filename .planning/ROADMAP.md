@@ -37,15 +37,30 @@
 **Plans:** 12 plans
 
 Plans:
+**Wave 1**
 - [ ] 07-01-PLAN.md — Foundation tracer: branch, mocked Playwright harness, webServer, K tokens/font, global primitives, audit tool
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 07-02-PLAN.md — Shell: header, desktop nav, bottom tab bar, account menu, search no-match, footer
 - [ ] 07-03-PLAN.md — Accessibility gate: package confirm, @axe-core/playwright 4.14.0, route and overlay axe scans
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 07-04-PLAN.md — Signal deck safety-critical flow: SignalDeckComponent, Approvals host, all states, D-12 tests
+
+**Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 07-05-PLAN.md — Deck visuals and Approvals page: layout, D-02 animation, phone sticky row, no-shortcut/no-swipe tests
+
+**Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 07-06-PLAN.md — Home: deck embed, K dashboard sections, Latest news, accessible watchlist modal
+
+**Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 07-07-PLAN.md — Logged-out pages: Login, Register, Landing (LandDeck)
 - [ ] 07-08-PLAN.md — Portfolio and Analytics: KPI cards, table cards, keyboard sort, next-step empty states
 - [ ] 07-09-PLAN.md — News and Trading: segmented tabs, article cards, suggestions and chat panels
 - [ ] 07-10-PLAN.md — Settings, Learn and the token-themed stock chart
+
+**Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 07-11-PLAN.md — Phase gate, mocked review harness (D-16), push and open PR
+
+**Wave 8** *(blocked on Wave 7 completion)*
 - [ ] 07-12-PLAN.md — D-10 human checkpoint and one-way merge to main
