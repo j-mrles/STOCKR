@@ -1,4 +1,4 @@
-<div class="page-wrap">
+<div class="page-wrap dashboard">
   <div class="page-header">
     <div>
       <h1>Dashboard</h1>
@@ -10,17 +10,20 @@
     </button>
   </div>
 
+  <!-- Signal deck: shown only when a non-expired signal was pending at load -->
+  <app-signal-deck *ngIf="showDeck()" [showApprovalsLink]="true" />
+
   <!-- Account Overview -->
   <div class="account-grid" *ngIf="accountData() as acct">
-    <div class="acct-card">
+    <div class="acct-card kpi-card" [class.kpi-card--lead]="!showDeck()">
       <span class="acct-label">Portfolio Value</span>
       <span class="acct-value">{{ formatCurrency(acct.totalValue) }}</span>
     </div>
-    <div class="acct-card">
+    <div class="acct-card kpi-card">
       <span class="acct-label">Buying Power</span>
       <span class="acct-value">{{ formatCurrency(acct.buyingPower) }}</span>
     </div>
-    <div class="acct-card">
+    <div class="acct-card kpi-card">
       <span class="acct-label">Today</span>
       <span class="acct-value" [class.positive]="acct.dayChange >= 0" [class.negative]="acct.dayChange < 0">
         {{ formatCurrency(acct.dayChange) }} ({{ formatPercent(acct.dayChangePercent) }})

@@ -6,6 +6,7 @@ import { WatchlistService } from '../../core/watchlist/watchlist.service';
 import { RobinhoodService, RobinhoodPortfolio } from '../../core/robinhood/robinhood.service';
 import { RecommendationsService } from '../../core/recommendations/recommendations.service';
 import { StockChartComponent, ChartStock } from '../../shared/stock-chart/stock-chart.component';
+import { SignalDeckComponent } from '../../shared/signal-deck/signal-deck.component';
 
 interface TrendSnapshot {
   symbol: string;
@@ -20,7 +21,7 @@ interface TrendSnapshot {
 @Component({
   standalone: true,
   selector: 'app-home',
-  imports: [CommonModule, StockChartComponent],
+  imports: [CommonModule, StockChartComponent, SignalDeckComponent],
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -32,6 +33,9 @@ export class HomeComponent implements OnInit, OnDestroy {
   private readonly recommendationsService = inject(RecommendationsService);
   readonly accountData = signal<RobinhoodPortfolio | null>(null);
   private refreshSubscription?: Subscription;
+
+  /** True when a non-expired signal exists at load. Set once, never recomputed, so outcome panels and Done stay visible (D-04). */
+  readonly showDeck = signal(false);
 
   readonly isModalOpen = signal(false);
   readonly modalSearchQuery = signal('');
@@ -209,6 +213,7 @@ export class HomeComponent implements OnInit, OnDestroy {
           this.avgCompositeScore.set(avg);
         }
         this.activeSignalsCount.set(recs.length);
+        this.showDeck.set(recs.some(r => new Date(r.expiresAt) > new Date()));
         const bySymbol: Record<string, number> = {};
         recs.forEach(r => { if (r.compositeScore !== null) bySymbol[r.symbol] = r.compositeScore; });
         this.compositeScores.set(bySymbol);
