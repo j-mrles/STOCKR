@@ -80,3 +80,35 @@ test('auth register error shows the recovery line', async ({ page }) => {
   await expect(alert).toContainText('Fix the highlighted fields, then tap Create account again.');
   expect(state.unexpected).toEqual([]);
 });
+
+test('auth landing anchors and CTAs', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const state = await mockApi(page);
+  await page.goto('/');
+  await expect(page).toHaveTitle(/stockr/i);
+  await expect(page.locator('h1')).toHaveText('Trading, one card at a time.');
+  for (const id of ['features', 'showcase', 'metrics']) {
+    await expect(page.locator(`#${id}`)).toHaveCount(1);
+  }
+  for (const name of ['Get started free', 'Deal me in', 'Enter Dashboard']) {
+    const href = await page.getByRole('link', { name, exact: true }).first().getAttribute('href');
+    expect(href).toMatch(/\/login$/);
+  }
+  await expect(page.getByRole('figure', { name: 'Example signal card' })).toBeVisible();
+  await expect(page.getByText('Sample card for illustration. Not a recommendation.')).toBeVisible();
+  expect(state.unexpected).toEqual([]);
+});
+
+test('auth landing menu @390', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const state = await mockApi(page);
+  await page.goto('/');
+  const toggle = page.locator('button[aria-label="Toggle menu"]');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  const menu = page.locator('.lp-mobile-menu');
+  await expect(menu.getByRole('link', { name: 'Features' })).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'Sign in' })).toBeVisible();
+  expect(state.unexpected).toEqual([]);
+});
