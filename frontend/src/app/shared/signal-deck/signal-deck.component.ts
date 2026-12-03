@@ -3,11 +3,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   inject,
   Input,
   OnDestroy,
   OnInit,
-  signal
+  signal,
+  ViewChild
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
@@ -66,16 +68,46 @@ export class SignalDeckComponent implements OnInit, OnDestroy {
     return `Signal ${Math.min(this.deckIndex() + 1, total)} of ${total}`;
   });
 
+  /** D-02: true during the 250ms exit window; presses are ignored while set. */
+  readonly leaving = signal(false);
+  private advanceTimer?: ReturnType<typeof setTimeout>;
+  /** Set after an advance so the next card heading receives focus (Pitfall 5). */
+  private focusNextHeading = false;
+
+  @ViewChild('confirmBtn')
+  set confirmBtn(ref: ElementRef<HTMLButtonElement> | undefined) {
+    ref?.nativeElement.focus();
+  }
+
+  @ViewChild('deckTicker')
+  set deckTicker(ref: ElementRef<HTMLElement> | undefined) {
+    if (ref && this.focusNextHeading) {
+      this.focusNextHeading = false;
+      ref.nativeElement.focus();
+    }
+  }
+
+  @ViewChild('doneHeading')
+  set doneHeading(ref: ElementRef<HTMLElement> | undefined) {
+    if (ref) {
+      this.focusNextHeading = false;
+      ref.nativeElement.focus();
+    }
+  }
+
   ngOnInit(): void {
     this.loadRecommendations();
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.advanceTimer);
     this.destroy$.next();
     this.destroy$.complete();
   }
 
   loadRecommendations(): void {
+    clearTimeout(this.advanceTimer);
+    this.leaving.set(false);
     this.loading.set(true);
     this.recommendationsService.getRecommendations().pipe(takeUntil(this.destroy$)).subscribe({
       next: (recs) => {
@@ -233,14 +265,50 @@ export class SignalDeckComponent implements OnInit, OnDestroy {
     return this.deckIndex() === this.recommendations().length - 1;
   }
 
-  /** Explicit Next signal / Finish press only; never called automatically. */
+  /** Explicit Next signal / Finish press only; never called automatically (D-02, D-03). */
   advance(): void {
+    if (this.leaving()) return;
     this.actionError.set(null);
-    this.deckIndex.update(i => i + 1);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.step();
+      return;
+    }
+    this.leaving.set(true);
+    this.advanceTimer = setTimeout(() => {
+      this.step();
+      this.leaving.set(false);
+    }, 250);
   }
 
   reviewSignals(): void {
     this.actionError.set(null);
+    this.focusNextHeading = true;
     this.deckIndex.set(0);
+  }
+
+  private step(): void {
+    this.focusNextHeading = true;
+    this.deckIndex.update(i => i + 1);
+  }
+
+  /** D-07: decorative dot count behind the strength word. */
+  strengthLevel(strength: string): number {
+    if (strength === 'Strong') return 3;
+    if (strength === 'Moderate') return 2;
+    return 1;
+  }
+
+  tallyStatus(rec: RecommendationResponse, index: number): string {
+    const outcome = this.getCardState(rec.id).outcome;
+    if (outcome === 'approved') return 'Approved';
+    if (outcome === 'rejected') return 'Rejected';
+    if (this.isExpired(rec.expiresAt)) return 'Expired';
+    if (index === this.deckIndex()) return 'Now showing';
+    return 'Up next';
+  }
+
+  /** D-06: show the full reasoning under Tell me more only when it adds something. */
+  showFullReasoning(rec: RecommendationResponse): boolean {
+    return rec.reasoning.trim() !== this.pitch(rec);
   }
 }
