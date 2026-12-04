@@ -1,5 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import {
   RobinhoodService,
   RobinhoodTrade,
@@ -9,7 +10,7 @@ import {
 @Component({
   selector: 'app-analytics',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: './analytics.component.html',
   styleUrls: ['./analytics.component.scss']
 })

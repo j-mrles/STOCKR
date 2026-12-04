@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>STOCKR Home, Deck</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FDE68A}a:hover{color:#FEF3C7}
+</style>
+</helmet>
+<div style="min-height: 1180px; background: #0B3D2E; color: #FFF8EC; font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 16px; display: flex; flex-direction: column">
+  <header style="max-width: 1200px; width: 100%; margin: 0 auto; padding: 22px 24px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px">
+    <a href="#" style="font-weight: 800; font-size: 26px; color: #FFF8EC; text-decoration: none">stockr</a>
+    <span style="font-size: 15px; color: #CFE6DC">$48,210.32 <strong style="color: #86EFAC">▲ 1.25%</strong></span>
+    <nav aria-label="Main" style="margin-left: auto; display: flex; flex-wrap: wrap; gap: 20px; font-weight: 600">
+      <a href="#" style="color: #FFF8EC; text-decoration: none">Deck</a>
+      <a href="#" style="color: #CFE6DC; text-decoration: none">Portfolio</a>
+      <a href="#" style="color: #CFE6DC; text-decoration: none">News</a>
+      <a href="#" style="color: #CFE6DC; text-decoration: none">Settings</a>
+    </nav>
+  </header>
+
+  <main style="flex: 1; max-width: 1200px; width: 100%; margin: 0 auto; padding: 16px 24px 48px; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 40px; align-items: center; justify-content: center">
+    <sc-if value="{{hasCard}}" hint-placeholder-val="{{ true }}">
+      <div style="flex: 0 1 520px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 28px">
+        <p style="margin: 0; font-size: 15px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #CFE6DC">Signal {{pos}} of 3</p>
+        <div style="position: relative; width: 100%">
+          <div aria-hidden="true" style="position: absolute; inset: 0; background: #1E6B50; border-radius: 32px; transform: rotate(4deg) translate(14px, 10px)"></div>
+          <div aria-hidden="true" style="position: absolute; inset: 0; background: #14533E; border-radius: 32px; transform: rotate(-3deg) translate(-10px, 6px)"></div>
+          <article aria-labelledby="k-ticker" style="position: relative; background: #FFF8EC; color: #13261F; border-radius: 32px; padding: 36px; display: flex; flex-direction: column; gap: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.35)">
+            <div style="display: flex; justify-content: space-between; align-items: center">
+              <span style="{{card.badge}}">{{card.action}}</span>
+              <span style="font-weight: 600; color: #4B5E56">{{card.conf}} sure</span>
+            </div>
+            <div>
+              <h1 id="k-ticker" style="margin: 0; font-size: 112px; font-weight: 800; line-height: 0.9; letter-spacing: -0.04em">{{card.ticker}}</h1>
+              <p style="margin: 8px 0 0; font-size: 20px; color: #4B5E56">{{card.name}} · {{card.price}}</p>
+            </div>
+            <svg aria-hidden="true" viewBox="0 0 400 80" preserveAspectRatio="none" style="width: 100%; height: 80px; display: block"><polyline points="{{card.spark}}" fill="none" stroke="{{card.stroke}}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></polyline></svg>
+            <p style="margin: 0; font-size: 22px; font-weight: 600; line-height: 1.3">{{card.pitch}}</p>
+            <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px">
+              <sc-for list="{{card.tags}}" as="t" hint-placeholder-count="3">
+                <li style="padding: 8px 14px; border-radius: 9999px; background: #EFE6D3; font-size: 14px; font-weight: 600">{{t}}</li>
+              </sc-for>
+            </ul>
+          </article>
+        </div>
+        <div style="display: flex; gap: 24px; align-items: center">
+          <button type="button" onClick="{{pass}}" aria-label="Pass on this signal" style="width: 76px; height: 76px; border-radius: 9999px; border: 2px solid #CFE6DC; background: transparent; color: #FFF8EC; display: flex; align-items: center; justify-content: center; cursor: pointer">
+            <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+          <button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 9999px; border: none; background: transparent; color: #FDE68A; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">Tell me more</button>
+          <button type="button" onClick="{{approve}}" aria-label="Approve this trade" style="width: 92px; height: 92px; border-radius: 9999px; border: none; background: #FDE68A; color: #0B3D2E; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 12px 40px rgba(0,0,0,0.3)">
+            <svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+          </button>
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{allDone}}" hint-placeholder-val="{{ false }}">
+      <div style="flex: 0 1 520px; text-align: center; display: flex; flex-direction: column; gap: 16px; align-items: center">
+        <p style="margin: 0; font-size: 96px; font-weight: 800; line-height: 1; color: #FDE68A">Done.</p>
+        <p style="margin: 0; font-size: 22px; color: #CFE6DC">You’re through today’s deck. Approved trades go out at the next market price.</p>
+        <button type="button" onClick="{{reset}}" style="min-height: 48px; padding: 0 24px; border-radius: 9999px; border: 2px solid #CFE6DC; background: transparent; color: #FFF8EC; font: inherit; font-weight: 600; cursor: pointer">Start over</button>
+      </div>
+    </sc-if>
+
+    <aside aria-labelledby="k-tally" style="flex: 0 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <h2 id="k-tally" style="margin: 0; font-size: 15px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #CFE6DC">Today’s picks</h2>
+      <sc-for list="{{tally}}" as="t" hint-placeholder-count="3">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-radius: 16px; background: #14533E">
+          <span style="font-weight: 800; font-size: 20px">{{t.ticker}}</span>
+          <span style="{{t.style}}">{{t.status}}</span>
+        </div>
+      </sc-for>
+      <p style="margin: 8px 0 0; color: #CFE6DC; line-height: 1.5">Nothing trades until you tap approve. Passed signals are saved in History.</p>
+    </aside>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var self = this;
+    var st = this.state || {};
+    var idx = st.idx || 0;
+    var res = st.res || [];
+    var b = 'padding: 6px 14px; border-radius: 9999px; font-weight: 800; font-size: 14px; letter-spacing: 0.08em; ';
+    var cards = [
+      { ticker: 'NVDA', name: 'NVIDIA', price: '$142.18', action: 'BUY 5', conf: '82%', badge: b + 'background: #0B3D2E; color: #FFF8EC', stroke: '#15803D', spark: '0,70 40,64 80,68 120,52 160,56 200,40 240,44 280,26 320,30 360,14 400,8', pitch: 'Momentum just turned up and the news is on its side.', tags: ['Above 50-day avg', '9/11 news positive', 'Forecast +3.8%'] },
+      { ticker: 'MSFT', name: 'Microsoft', price: '$418.77', action: 'BUY 2', conf: '64%', badge: b + 'background: #0B3D2E; color: #FFF8EC', stroke: '#15803D', spark: '0,20 40,16 80,28 120,34 160,46 200,52 240,48 280,44 320,40 360,36 400,30', pitch: 'A 4% dip on a stock the news still likes.', tags: ['4% pullback', 'Cloud news upbeat', 'Forecast +1.9%'] },
+      { ticker: 'TSLA', name: 'Tesla', price: '$224.09', action: 'SELL 3', conf: '58%', badge: b + 'background: #9F1239; color: #FFF8EC', stroke: '#9F1239', spark: '0,20 40,30 80,18 120,36 160,24 200,40 240,30 280,46 320,56 360,64 400,74', pitch: 'Broke a floor that held three times. Trim before it slides.', tags: ['Below $228 support', 'Delivery miss', 'Forecast −2.4%'] }
+    ];
+    var decide = function (v) { var r = res.slice(); r[idx] = v; self.setState({ res: r, idx: idx + 1 }); };
+    var done = idx >= cards.length;
+    return {
+      hasCard: !done,
+      allDone: done,
+      pos: Math.min(idx + 1, cards.length),
+      card: cards[Math.min(idx, cards.length - 1)],
+      approve: function () { decide('Approved'); },
+      pass: function () { decide('Passed'); },
+      reset: function () { self.setState({ idx: 0, res: [] }); },
+      tally: cards.map(function (c, i) {
+        var s = res[i] || (i === idx ? 'Now showing' : 'Up next');
+        var col = res[i] === 'Approved' ? '#86EFAC' : res[i] === 'Passed' ? '#FCA5A5' : '#CFE6DC';
+        return { ticker: c.ticker, status: s, style: 'font-weight: 600; color: ' + col };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

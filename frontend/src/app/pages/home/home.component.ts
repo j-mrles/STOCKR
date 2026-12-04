@@ -1,11 +1,14 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, HostListener, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { filter, interval, Subscription } from 'rxjs';
 import { StockService } from '../../core/stocks/stock.service';
 import { WatchlistService } from '../../core/watchlist/watchlist.service';
 import { RobinhoodService, RobinhoodPortfolio } from '../../core/robinhood/robinhood.service';
 import { RecommendationsService } from '../../core/recommendations/recommendations.service';
+import { NewsService, NewsArticle } from '../../core/news/news.service';
 import { StockChartComponent, ChartStock } from '../../shared/stock-chart/stock-chart.component';
+import { SignalDeckComponent } from '../../shared/signal-deck/signal-deck.component';
 
 interface TrendSnapshot {
   symbol: string;
@@ -20,7 +23,7 @@ interface TrendSnapshot {
 @Component({
   standalone: true,
   selector: 'app-home',
-  imports: [CommonModule, StockChartComponent],
+  imports: [CommonModule, RouterLink, StockChartComponent, SignalDeckComponent],
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -30,18 +33,30 @@ export class HomeComponent implements OnInit, OnDestroy {
   private readonly watchlistService = inject(WatchlistService);
   private readonly robinhoodService = inject(RobinhoodService);
   private readonly recommendationsService = inject(RecommendationsService);
+  private readonly newsService = inject(NewsService);
   readonly accountData = signal<RobinhoodPortfolio | null>(null);
   private refreshSubscription?: Subscription;
+
+  /** True when a non-expired signal exists at load. Set once, never recomputed, so outcome panels and Done stay visible (D-04). */
+  readonly showDeck = signal(false);
 
   readonly isModalOpen = signal(false);
   readonly modalSearchQuery = signal('');
   readonly modalSearchResults = signal<string[]>([]);
+  /** Non-empty query with zero results: the modal shows a single status row. */
+  readonly modalSearchNoMatch = computed(
+    () => this.modalSearchQuery().trim().length > 0 && this.modalSearchResults().length === 0
+  );
 
-  readonly sentimentPalette: Record<TrendSnapshot['sentiment'], string> = {
-    Bullish: 'var(--color-accent)',
-    Neutral: '#bfbfbf',
-    Bearish: '#ff6a8a'
-  };
+  /** Up to 3 latest articles; stays empty (block hidden) when the news call fails. */
+  readonly latestNews = signal<NewsArticle[]>([]);
+
+  @ViewChild('configureBtn') private configureBtn?: ElementRef<HTMLButtonElement>;
+
+  /** Moves focus into the dialog as soon as the Close button is rendered. */
+  @ViewChild('modalClose') set modalClose(ref: ElementRef<HTMLButtonElement> | undefined) {
+    ref?.nativeElement.focus();
+  }
 
   private readonly stockDirectory: { symbol: string; name: string }[] = [
     { symbol: 'AAPL', name: 'Apple' },
@@ -209,6 +224,7 @@ export class HomeComponent implements OnInit, OnDestroy {
           this.avgCompositeScore.set(avg);
         }
         this.activeSignalsCount.set(recs.length);
+        this.showDeck.set(recs.some(r => new Date(r.expiresAt) > new Date()));
         const bySymbol: Record<string, number> = {};
         recs.forEach(r => { if (r.compositeScore !== null) bySymbol[r.symbol] = r.compositeScore; });
         this.compositeScores.set(bySymbol);
@@ -219,6 +235,11 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.recommendationsService.getMarketSummary().subscribe({
       next: (s) => this.marketSummary.set(s),
       error: () => {}
+    });
+
+    this.newsService.getLatestNews(3).subscribe({
+      next: (res) => this.latestNews.set((res?.articles ?? []).slice(0, 3)),
+      error: () => this.latestNews.set([])
     });
   }
 
@@ -284,6 +305,23 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.isModalOpen.set(false);
     this.modalSearchQuery.set('');
     this.modalSearchResults.set([]);
+    this.configureBtn?.nativeElement.focus();
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.isModalOpen()) this.closeModal();
+  }
+
+  formatArticleTime(timestamp: string): string {
+    const d = new Date(timestamp);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  }
+
+  onHitKey(event: Event, symbol: string): void {
+    event.preventDefault();
+    this.addStockToWatchlist(symbol);
   }
 
   onModalSearchInput(value: string): void {

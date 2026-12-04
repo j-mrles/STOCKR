@@ -1,91 +1,95 @@
+// Stock chart (Phase 7 plan 07-10). Layout only: .card, .segmented and .spinner are global primitives.
+// The canvas theme is read from the same tokens in stock-chart.component.ts.
+:host {
+  display: block;
+}
+
 .chart-card {
-  background: var(--color-surface, #161b22);
-  border: 1px solid var(--color-border, #21262d);
-  border-radius: 12px;
+  padding: 24px;
   overflow: hidden;
+
+  @media (max-width: 767px) {
+    padding: 16px;
+  }
 }
 
 .chart-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 20px 12px;
+  gap: 12px 16px;
+  margin-bottom: 16px;
+}
+
+.chart-title {
+  display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  align-items: baseline;
+  gap: 4px 12px;
+  min-width: 0;
 }
 
 .chart-label {
-  font-weight: 600;
-  font-size: 15px;
-  color: var(--color-text, #e6edf3);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 800;
 }
 
 .chart-sub {
-  font-size: 11px;
-  color: var(--color-text-muted, #8b949e);
-  margin-left: 8px;
+  color: var(--ink-muted);
+  font-size: 14px;
 }
 
 .period-tabs {
-  display: flex;
-  gap: 4px;
-  background: #0d1117;
-  border-radius: 8px;
-  padding: 3px;
+  max-width: 100%;
 }
 
 .period-btn {
-  background: transparent;
-  border: none;
-  color: #8b949e;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 5px 12px;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-
-  &.active {
-    background: #21262d;
-    color: #e6edf3;
-  }
-
-  &:hover:not(.active) {
-    color: #c9d1d9;
-  }
+  min-height: 44px;
 }
 
 .stock-toggles {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 0 20px 12px;
+  margin-bottom: 16px;
 }
 
 .toggle-chip {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  background: #0d1117;
-  border: 1px solid #21262d;
-  border-radius: 20px;
-  padding: 4px 10px;
-  font-size: 12px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--border-input);
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--chip-color);
   cursor: pointer;
-  transition: opacity 0.15s;
+  transition: background-color 0.15s;
 
-  &.off {
-    opacity: 0.35;
+  &:hover {
+    background: var(--cream-200);
   }
 
   .chip-dot {
-    width: 7px;
-    height: 7px;
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
     background: var(--chip-color);
-    flex-shrink: 0;
+  }
+
+  &.off {
+    color: var(--ink-muted);
+
+    .chip-dot {
+      background: var(--cream-200);
+    }
   }
 }
 
@@ -95,36 +99,33 @@
 
 .chart-container {
   width: 100%;
-  min-height: 320px;
+  height: 360px;
+  position: relative;
+
+  @media (max-width: 767px) {
+    height: 280px;
+  }
 }
 
 .chart-overlay {
   position: absolute;
   inset: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(13, 17, 23, 0.6);
-}
-
-.spinner {
-  width: 28px;
-  height: 28px;
-  border: 3px solid #21262d;
-  border-top-color: #00e5ff;
-  border-radius: 50%;
-  animation: spin 0.7s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
+  background: var(--card-scrim);
 }
 
 .chart-empty {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 200px;
-  color: #8b949e;
-  font-size: 14px;
+  padding: 0 16px;
+  color: var(--ink-secondary);
+  font-size: 16px;
+  text-align: center;
 }

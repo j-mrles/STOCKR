@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>STOCKR landing, Deck</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FDE68A}a:hover{color:#FEF3C7}
+</style>
+</helmet>
+<div style="min-height: 1180px; background: #0B3D2E; color: #FFF8EC; font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 17px">
+  <header style="max-width: 1200px; margin: 0 auto; padding: 22px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px">
+    <a href="#" style="font-weight: 800; font-size: 28px; color: #FFF8EC; text-decoration: none">stockr</a>
+    <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 24px; font-weight: 600">
+      <a href="#" style="color: #CFE6DC; text-decoration: none">Features</a>
+      <a href="#" style="color: #CFE6DC; text-decoration: none">AI Engine</a>
+      <a href="#" style="color: #CFE6DC; text-decoration: none">Metrics</a>
+    </nav>
+    <span style="margin-left: auto; display: flex; gap: 8px">
+      <a href="#" style="min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; color: #FFF8EC; font-weight: 600; text-decoration: none">Sign in</a>
+      <a href="#" style="min-height: 44px; display: inline-flex; align-items: center; padding: 0 22px; border-radius: 9999px; background: #FDE68A; color: #0B3D2E; font-weight: 800; text-decoration: none">Deal me in</a>
+    </span>
+  </header>
+
+  <main>
+    <section style="max-width: 1200px; margin: 0 auto; padding: 40px 24px 56px; display: flex; flex-wrap: wrap; gap: 56px; align-items: center">
+      <div style="flex: 1 1 440px; min-width: 0">
+        <h1 style="margin: 0; font-size: 92px; font-weight: 800; line-height: 0.92; letter-spacing: -0.04em">Trading, one card at a time.</h1>
+        <p style="margin: 24px 0 0; font-size: 21px; line-height: 1.5; color: #CFE6DC; max-width: 44ch">Every morning STOCKR deals you a short deck of trade ideas, each with its reasons. Tap the check to approve or the cross to pass. Nothing trades until you approve.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px">
+          <a href="#" style="min-height: 56px; display: inline-flex; align-items: center; padding: 0 30px; border-radius: 9999px; background: #FDE68A; color: #0B3D2E; font-weight: 800; font-size: 18px; text-decoration: none">Get started free</a>
+          <a href="#" style="min-height: 56px; display: inline-flex; align-items: center; padding: 0 26px; border-radius: 9999px; border: 2px solid #CFE6DC; color: #FFF8EC; font-weight: 600; text-decoration: none">See a sample deck</a>
+        </div>
+      </div>
+
+      <div aria-label="Example signal card" style="flex: 0 1 440px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 24px">
+        <div style="position: relative; width: 100%">
+          <div aria-hidden="true" style="position: absolute; inset: 0; background: #1E6B50; border-radius: 32px; transform: rotate(5deg) translate(16px, 10px)"></div>
+          <div aria-hidden="true" style="position: absolute; inset: 0; background: #14533E; border-radius: 32px; transform: rotate(-4deg) translate(-12px, 6px)"></div>
+          <div style="position: relative; background: #FFF8EC; color: #13261F; border-radius: 32px; padding: 30px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 60px rgba(0,0,0,0.35)">
+            <div style="display: flex; justify-content: space-between; align-items: center"><span style="padding: 6px 14px; border-radius: 9999px; background: #0B3D2E; color: #FFF8EC; font-weight: 800; font-size: 13px; letter-spacing: 0.08em">BUY 5</span><span style="font-weight: 600; color: #4B5E56">82% sure</span></div>
+            <p style="margin: 0; font-size: 88px; font-weight: 800; line-height: 0.9; letter-spacing: -0.04em">NVDA</p>
+            <p style="margin: 0; color: #4B5E56">NVIDIA · $142.18 <strong style="color: #15803D">▲ +2.31%</strong></p>
+            <svg aria-hidden="true" viewBox="0 0 400 70" preserveAspectRatio="none" style="width: 100%; height: 70px; display: block"><polyline points="0,62 40,56 80,60 120,46 160,50 200,34 240,38 280,22 320,26 360,12 400,6" fill="none" stroke="#15803D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></polyline></svg>
+            <p style="margin: 0; font-size: 20px; font-weight: 600; line-height: 1.3">Momentum just turned up and the news is on its side.</p>
+          </div>
+        </div>
+        <div aria-hidden="true" style="display: flex; gap: 24px; align-items: center">
+          <span style="width: 68px; height: 68px; border-radius: 9999px; border: 2px solid #CFE6DC; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFF8EC" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></span>
+          <span style="width: 84px; height: 84px; border-radius: 9999px; background: #FDE68A; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 40px rgba(0,0,0,0.3)"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0B3D2E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="lk-f" style="max-width: 1200px; margin: 0 auto; padding: 8px 24px 48px">
+      <h2 id="lk-f" style="margin: 0 0 20px; font-size: 40px; font-weight: 800; letter-spacing: -0.02em">What’s in every card</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px">
+        <div style="background: #14533E; border-radius: 24px; padding: 24px"><h3 style="margin: 0; font-size: 22px; font-weight: 800">Live market data</h3><p style="margin: 8px 0 0; color: #CFE6DC; line-height: 1.5">Prices from multiple providers, refreshed every 15 seconds.</p></div>
+        <div style="background: #14533E; border-radius: 24px; padding: 24px"><h3 style="margin: 0; font-size: 22px; font-weight: 800">Sentiment engine</h3><p style="margin: 8px 0 0; color: #CFE6DC; line-height: 1.5">The news behind the move, scored by impact.</p></div>
+        <div style="background: #14533E; border-radius: 24px; padding: 24px"><h3 style="margin: 0; font-size: 22px; font-weight: 800">Portfolio tracking</h3><p style="margin: 8px 0 0; color: #CFE6DC; line-height: 1.5">Real-time profit and loss, straight from Robinhood.</p></div>
+      </div>
+    </section>
+  </main>
+  <footer style="border-top: 1px solid #1E6B50">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 22px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; color: #CFE6DC; font-size: 15px">
+      <span>© 2026 STOCKR · Built by GalaxyLabs</span>
+      <span style="display: flex; gap: 20px"><a href="#" style="color: #CFE6DC">Privacy</a><a href="#" style="color: #CFE6DC">Terms</a><a href="#" style="color: #CFE6DC">Disclaimer</a></span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

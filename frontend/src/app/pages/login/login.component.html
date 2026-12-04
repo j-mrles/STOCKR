@@ -1,67 +1,66 @@
 <section class="login-wrapper">
-  <div class="login-card">
-    <div class="login-brand">
-      <div class="brand-icon">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
-          <rect x="2" y="2" width="20" height="20" stroke="url(#login-grad)" stroke-width="2" rx="4"/>
-          <polyline points="6,16 10,10 14,13 18,6" stroke="url(#login-grad)" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-          <defs>
-            <linearGradient id="login-grad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#0ea5e9"/>
-              <stop offset="100%" stop-color="#059669"/>
-            </linearGradient>
-          </defs>
-        </svg>
+  <div class="stack-wrap">
+    <div class="card card--xl stack auth-card">
+      <div class="login-brand">
+        <div class="brand-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" stroke="currentColor" stroke-width="2" rx="4"/>
+            <polyline points="6,16 10,10 14,13 18,6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h1>Welcome to STOCKR</h1>
+        <p>Sign in to unlock AI-driven market insights</p>
       </div>
-      <h1>Welcome to STOCKR</h1>
-      <p>Sign in to unlock AI-driven market insights</p>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+        <div *ngIf="authError" class="error-banner alert alert--error" role="alert">
+          {{ authError }}
+          <p class="alert-next">Check your username and password, then try again.</p>
+        </div>
+
+        <label class="form-field">
+          <span>Username</span>
+          <input
+            type="text"
+            formControlName="username"
+            autocomplete="username"
+          />
+          <small *ngIf="usernameControl?.invalid && usernameControl?.touched">
+            Username is required
+          </small>
+        </label>
+
+        <label class="form-field">
+          <span>Password</span>
+          <input
+            type="password"
+            formControlName="password"
+            autocomplete="current-password"
+          />
+          <small *ngIf="passwordControl?.invalid && passwordControl?.touched">
+            Password must be at least 3 characters
+          </small>
+        </label>
+
+        <label class="remember">
+          <input type="checkbox" formControlName="rememberMe" />
+          <span>Remember this device</span>
+        </label>
+
+        <button
+          type="submit"
+          class="submit-btn btn-primary btn-primary--lg"
+          [disabled]="isLoading"
+          [attr.aria-busy]="isLoading"
+        >
+          <ng-container *ngIf="!isLoading; else loadingTpl">Enter Dashboard</ng-container>
+        </button>
+        <ng-template #loadingTpl>Signing in...</ng-template>
+      </form>
+
+      <p class="auth-alt">
+        Don't have an account? <a routerLink="/register">Sign up</a>
+      </p>
     </div>
-
-    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
-      <div *ngIf="authError" class="error-banner" role="alert">{{ authError }}</div>
-
-      <label class="form-field">
-        <span>Username</span>
-        <input
-          type="text"
-          formControlName="username"
-          autocomplete="username"
-        />
-        <small *ngIf="usernameControl?.invalid && usernameControl?.touched">
-          Username is required
-        </small>
-      </label>
-
-      <label class="form-field">
-        <span>Password</span>
-        <input
-          type="password"
-          formControlName="password"
-          autocomplete="current-password"
-        />
-        <small *ngIf="passwordControl?.invalid && passwordControl?.touched">
-          Password must be at least 3 characters
-        </small>
-      </label>
-
-      <label class="remember">
-        <input type="checkbox" formControlName="rememberMe" />
-        <span>Remember this device</span>
-      </label>
-
-      <button
-        type="submit"
-        class="submit-btn"
-        [disabled]="isLoading"
-        [attr.aria-busy]="isLoading"
-      >
-        <ng-container *ngIf="!isLoading; else loadingTpl">Enter Dashboard</ng-container>
-      </button>
-      <ng-template #loadingTpl>Signing in...</ng-template>
-    </form>
-
-    <p style="text-align:center; font-size:14px; color:var(--text-secondary); margin-top:16px;">
-      Don't have an account? <a routerLink="/register" style="color:var(--accent); font-weight:500; text-decoration:none;">Sign up</a>
-    </p>
   </div>
 </section>

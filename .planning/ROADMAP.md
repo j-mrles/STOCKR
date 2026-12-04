@@ -28,3 +28,39 @@
 | 4. Approval Dashboard | v1.0 | 2/2 | Complete | 2026-11-24 |
 | 5. Order Execution | v1.0 | 3/3 | Complete | 2026-11-24 |
 | 6. Scheduler & Automation | v1.0 | 1/1 | Complete | 2026-11-24 |
+
+### Phase 7: UI Rebuild
+
+**Goal:** Restyle every page and component of the Angular frontend to follow the "K · Deck" design direction (forest-green app, cream cards, butter-yellow actions, Bricolage Grotesque, 32px radii, one theme; signal deck as the Approvals layout and top of Home) without changing app behavior. Origin reference: the Red Otter design system (C:\Users\javie\Desktop\DEV\red-otter-app\red-otter). Contract: .planning/phases/07-ui-rebuild/07-UI-SPEC.md.
+**Requirements**: TBD
+**Depends on:** Phase 6
+**Plans:** 10/12 plans executed
+
+Plans:
+**Wave 1**
+- [x] 07-01-PLAN.md — Foundation tracer: branch, mocked Playwright harness, webServer, K tokens/font, global primitives, audit tool
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 07-02-PLAN.md — Shell: header, desktop nav, bottom tab bar, account menu, search no-match, footer
+- [x] 07-03-PLAN.md — Accessibility gate: package confirm, @axe-core/playwright 4.14.0, route and overlay axe scans
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 07-04-PLAN.md — Signal deck safety-critical flow: SignalDeckComponent, Approvals host, all states, D-12 tests
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 07-05-PLAN.md — Deck visuals and Approvals page: layout, D-02 animation, phone sticky row, no-shortcut/no-swipe tests
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [x] 07-06-PLAN.md — Home: deck embed, K dashboard sections, Latest news, accessible watchlist modal
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [x] 07-07-PLAN.md — Logged-out pages: Login, Register, Landing (LandDeck)
+- [x] 07-08-PLAN.md — Portfolio and Analytics: KPI cards, table cards, keyboard sort, next-step empty states
+- [x] 07-09-PLAN.md — News and Trading: segmented tabs, article cards, suggestions and chat panels
+- [x] 07-10-PLAN.md — Settings, Learn and the token-themed stock chart
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 07-11-PLAN.md — Phase gate, mocked review harness (D-16), push and open PR
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 07-12-PLAN.md — D-10 human checkpoint and one-way merge to main

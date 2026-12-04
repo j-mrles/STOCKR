@@ -1,221 +1,125 @@
-.analytics-wrapper {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 40px 24px;
+// Analytics (Phase 7 plan 07-08). Layout only: .card, .chip, .table-card, .btn-* and .page-wrap are global
+// primitives in styles.scss and are never redefined here (UI-SPEC Rule 7).
+$phone: 767.98px;
+
+:host {
+  display: block;
+}
+
+.allocation-section,
+.trades-section {
   display: flex;
   flex-direction: column;
-  gap: 32px;
-  font-family: 'Inter', sans-serif;
-}
+  gap: 16px;
 
-.page-header {
-  padding-bottom: 24px;
-  border-bottom: 1px solid var(--border);
-
-  h1 {
-    font-size: 32px;
-    font-weight: 700;
-    color: var(--text-primary);
-    margin: 0;
-    font-family: inherit;
-  }
-
-  p {
-    color: var(--text-secondary);
-    margin: 4px 0 0;
-    font-size: 14px;
-  }
-}
-
-.loading-state {
-  text-align: center;
-  padding: 60px 0;
-  color: var(--text-secondary);
-
-  .spinner {
-    width: 32px;
-    height: 32px;
-    margin: 0 auto 16px;
-    border: 2px solid var(--border);
-    border-top-color: var(--accent);
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-  }
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-@keyframes gradientFlow {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-.allocation-section, .trades-section {
   h2 {
-    font-size: 12px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    color: var(--text-secondary);
-    margin: 0 0 16px;
-    font-family: inherit;
+    margin: 0;
+    color: var(--fg);
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.15;
   }
 }
 
+// ── Allocation list ──
 .allocation-list {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: var(--card-shadow);
-  padding: 16px 20px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  transition: box-shadow 0.2s ease;
-
-  &:hover {
-    box-shadow: var(--card-shadow-hover);
-  }
+  gap: 16px;
 }
 
 .alloc-row {
   display: grid;
-  grid-template-columns: 160px 1fr 60px;
+  grid-template-columns: 160px minmax(0, 1fr) 64px;
   align-items: center;
   gap: 16px;
+
+  @media (max-width: $phone) {
+    grid-template-columns: 96px minmax(0, 1fr) 64px;
+    gap: 12px;
+  }
 }
 
 .alloc-info {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .alloc-symbol {
-  font-weight: 600;
-  font-size: 14px;
-  color: var(--text-primary);
-  font-family: inherit;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 800;
 }
 
 .alloc-value {
-  font-size: 12px;
-  color: var(--text-secondary);
+  color: var(--ink-secondary);
+  font-size: 14px;
 }
 
 .alloc-bar-track {
   height: 8px;
-  background: var(--bg-alt);
-  border-radius: 4px;
   overflow: hidden;
+  background: var(--cream-200);
+  border-radius: var(--radius-pill);
 }
 
 .alloc-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, #0ea5e9, #059669, #0ea5e9);
-  background-size: 200% 100%;
-  animation: gradientFlow 3s ease infinite;
-  border-radius: 4px;
-  transition: width 0.3s ease;
+  background: var(--green-900);
+  border-radius: var(--radius-pill);
 }
 
 .alloc-pct {
-  text-align: right;
-  font-size: 13px;
-  color: var(--text-secondary);
-  font-family: inherit;
-}
-
-.trades-table {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: var(--card-shadow);
-  overflow: hidden;
-  transition: box-shadow 0.2s ease;
-
-  &:hover {
-    box-shadow: var(--card-shadow-hover);
-  }
-}
-
-.table-head {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr 0.7fr repeat(3, 1fr);
-  padding: 12px 20px;
-  font-size: 12px;
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  background: var(--table-header-bg);
-  border-bottom: 1px solid var(--border);
-}
-
-.table-row {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr 0.7fr repeat(3, 1fr);
-  padding: 14px 20px;
+  min-width: 64px;
+  color: var(--ink);
   font-size: 14px;
-  color: var(--text-primary);
-  border-bottom: 1px solid var(--border);
-
-  &:last-child { border-bottom: none; }
-  &:hover { background: var(--hover-bg); }
+  font-weight: 600;
+  text-align: right;
 }
 
-.col-symbol { font-weight: 600; }
-.col-num { text-align: right; }
-.col-side { text-align: center; font-weight: 600; font-size: 12px; }
-.col-date { font-size: 13px; color: var(--text-secondary); }
-.buy { color: var(--success); }
-.sell { color: var(--error); }
-.mono { font-family: inherit; }
-.empty-state { color: var(--text-secondary); text-align: center; padding: 40px; }
-
-@media (max-width: 768px) {
-  .analytics-wrapper {
-    padding: 24px 16px;
-    gap: 24px;
-  }
-
-  .page-header h1 { font-size: 24px; }
-
-  .alloc-row { grid-template-columns: 120px 1fr 50px; gap: 12px; }
-
-  .table-head, .table-row { grid-template-columns: 1fr 1fr 0.6fr 1fr; }
-  .col-num:nth-child(5) { display: none; }
-  .col-date { display: none; }
-
-  .trades-table {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
+// ── Trade history table ──
+.trades-table .tbl-head,
+.trades-table .tbl-row {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.7fr) repeat(2, minmax(0, 1fr));
+  gap: 16px;
 }
 
-@media (max-width: 480px) {
-  .analytics-wrapper {
-    padding: 16px 12px;
-    gap: 20px;
-  }
+.col-symbol {
+  font-weight: 800;
+}
 
-  .page-header h1 { font-size: 22px; }
+.col-num {
+  min-width: 0;
+}
 
-  .alloc-row {
-    grid-template-columns: 1fr 50px;
+@media (max-width: $phone) {
+  // Rows keep 640px minimum from the global table rule; columns are fixed so header and rows align
+  .trades-table .tbl-head,
+  .trades-table .tbl-row {
+    grid-template-columns: 112px 72px 80px 48px 96px 104px;
     gap: 8px;
+    padding-inline: 16px;
+    font-size: 14px;
+  }
+}
 
-    .alloc-bar-track { display: none; }
+// ── Empty state card ──
+.card.empty-state {
+  padding: 32px 24px;
+  gap: 8px;
+
+  p {
+    margin: 0;
   }
 
-  .allocation-list { padding: 12px 14px; }
-
-  .table-head, .table-row {
-    grid-template-columns: 1fr 0.6fr 1fr;
-    padding: 10px 14px;
-    font-size: 13px;
+  .btn-primary {
+    margin-top: 8px;
   }
-  .col-num:nth-child(4) { display: none; }
+}
+
+.empty-lead {
+  color: var(--ink);
+  font-weight: 800;
 }

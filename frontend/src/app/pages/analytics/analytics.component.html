@@ -1,11 +1,13 @@
-<section class="analytics-wrapper">
+<section class="analytics-wrapper page-wrap">
   <header class="page-header">
-    <h1>Analytics</h1>
-    <p>Trade history and portfolio allocation</p>
+    <div>
+      <h1>Analytics</h1>
+      <p>Trade history and portfolio allocation</p>
+    </div>
   </header>
 
   <div class="loading-state" *ngIf="isLoading()">
-    <div class="spinner"></div>
+    <div class="spinner spinner--lg"></div>
     <p>Loading analytics...</p>
   </div>
 
@@ -13,11 +15,11 @@
     <!-- Allocation Breakdown -->
     <div class="allocation-section" *ngIf="positions().length > 0">
       <h2>Portfolio Allocation</h2>
-      <div class="allocation-list">
+      <div class="allocation-list card">
         <div class="alloc-row" *ngFor="let pos of sortedByAllocation()">
           <div class="alloc-info">
             <span class="alloc-symbol mono">{{ pos.symbol }}</span>
-            <span class="alloc-value">{{ formatCurrency(pos.totalValue) }}</span>
+            <span class="alloc-value mono">{{ formatCurrency(pos.totalValue) }}</span>
           </div>
           <div class="alloc-bar-track">
             <div class="alloc-bar-fill" [style.width.%]="allocationPercent(pos)"></div>
@@ -30,27 +32,34 @@
     <!-- Trade History -->
     <div class="trades-section">
       <h2>Trade History</h2>
-      <div class="trades-table" *ngIf="trades().length > 0">
-        <div class="table-head">
+      <div class="trades-table table-card" *ngIf="trades().length > 0"
+           role="region" tabindex="0" aria-label="Trade history table">
+        <div class="table-head tbl-head">
           <span class="col-date">Date</span>
           <span class="col-symbol">Symbol</span>
           <span class="col-side">Side</span>
-          <span class="col-num">Qty</span>
-          <span class="col-num">Price</span>
-          <span class="col-num">Total</span>
+          <span class="col-num num">Qty</span>
+          <span class="col-num num">Price</span>
+          <span class="col-num num">Total</span>
         </div>
-        <div class="table-row" *ngFor="let trade of trades()">
+        <div class="table-row tbl-row" *ngFor="let trade of trades()">
           <span class="col-date">{{ formatDate(trade.date) }}</span>
           <span class="col-symbol mono">{{ trade.symbol }}</span>
           <span class="col-side" [class.buy]="trade.side === 'buy'" [class.sell]="trade.side === 'sell'">
-            {{ trade.side | uppercase }}
+            <span class="chip chip--action"
+                  [class.chip--solid-buy]="trade.side === 'buy'"
+                  [class.chip--solid-sell]="trade.side === 'sell'">{{ trade.side | uppercase }}</span>
           </span>
-          <span class="col-num mono">{{ trade.quantity }}</span>
-          <span class="col-num mono">{{ formatCurrency(trade.price) }}</span>
-          <span class="col-num mono">{{ formatCurrency(trade.total) }}</span>
+          <span class="col-num num mono">{{ trade.quantity }}</span>
+          <span class="col-num num mono">{{ formatCurrency(trade.price) }}</span>
+          <span class="col-num num mono">{{ formatCurrency(trade.total) }}</span>
         </div>
       </div>
-      <p class="empty-state" *ngIf="trades().length === 0">No trade history found.</p>
+      <div class="card empty-state" *ngIf="trades().length === 0">
+        <p class="empty-lead">No trade history found.</p>
+        <p>Approve a recommendation to place your first trade.</p>
+        <a class="btn-primary btn-primary--sm" routerLink="/approvals">Go to Approvals</a>
+      </div>
     </div>
   </ng-container>
 </section>

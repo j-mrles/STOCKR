@@ -1,181 +1,151 @@
 <!-- Header -->
-<header class="lp-header" [class.menu-open]="mobileMenuOpen">
+<header class="lp-header">
   <div class="lp-header-inner">
     <a routerLink="/" class="lp-logo">STOCKR</a>
 
-    <nav class="lp-nav">
+    <nav class="lp-nav" aria-label="Landing">
       <a href="#features">Features</a>
       <a href="#showcase">AI Engine</a>
       <a href="#metrics">Metrics</a>
     </nav>
 
     <div class="lp-header-right">
-      <a routerLink="/login" class="btn-cta">Sign in</a>
+      <a routerLink="/login" class="lp-signin">Sign in</a>
+      <a routerLink="/login" class="btn-primary">Deal me in</a>
     </div>
 
-    <button class="lp-menu-toggle" (click)="mobileMenuOpen = !mobileMenuOpen" aria-label="Toggle menu">
+    <button
+      type="button"
+      class="lp-menu-toggle"
+      (click)="mobileMenuOpen = !mobileMenuOpen"
+      aria-label="Toggle menu"
+      [attr.aria-expanded]="mobileMenuOpen"
+    >
       <span></span><span></span><span></span>
     </button>
-  </div>
 
-  <!-- Mobile menu -->
-  <div class="lp-mobile-menu" *ngIf="mobileMenuOpen">
-    <a href="#features" (click)="mobileMenuOpen = false">Features</a>
-    <a href="#showcase" (click)="mobileMenuOpen = false">AI Engine</a>
-    <a href="#metrics" (click)="mobileMenuOpen = false">Metrics</a>
-    <a routerLink="/login" class="btn-cta" (click)="mobileMenuOpen = false">Sign in</a>
+    <!-- Mobile menu -->
+    <div class="lp-mobile-menu card" *ngIf="mobileMenuOpen">
+      <a href="#features" class="lp-menu-link" (click)="mobileMenuOpen = false">Features</a>
+      <a href="#showcase" class="lp-menu-link" (click)="mobileMenuOpen = false">AI Engine</a>
+      <a href="#metrics" class="lp-menu-link" (click)="mobileMenuOpen = false">Metrics</a>
+      <a routerLink="/login" class="lp-menu-link" (click)="mobileMenuOpen = false">Sign in</a>
+      <a routerLink="/login" class="btn-primary" (click)="mobileMenuOpen = false">Deal me in</a>
+    </div>
   </div>
 </header>
 
-<!-- Hero Section -->
-<section class="hero">
-  <div class="hero-content">
-    <div class="hero-chip">
-      <span class="chip-dot"></span>
-      <span>Real-time Intelligence</span>
+<main>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-content">
+      <h1>Trading, one card at a time.</h1>
+      <p class="hero-sub">Every morning STOCKR deals you a short deck of trade ideas, each with its reasons. Tap the check to approve or the cross to pass. Nothing trades until you approve.</p>
+      <div class="hero-ctas">
+        <a routerLink="/login" class="btn-primary btn-primary--lg">Get started free</a>
+        <a href="#features" class="btn-secondary hero-secondary">See a sample deck</a>
+      </div>
     </div>
-    <h1>AI-driven sentiment analysis for smarter trades</h1>
-    <p class="hero-sub">Aggregate real-time stock data, news feeds, and machine learning models into one actionable dashboard. Built for traders who move on signal, not noise.</p>
-    <div class="hero-ctas">
-      <a routerLink="/login" class="btn-primary">Get Started Free
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-      </a>
-      <a href="#features" class="btn-secondary">Learn More</a>
-    </div>
-  </div>
-  <div class="hero-image">
-    <img src="https://images.unsplash.com/photo-1535320903710-d993d3d77d29?w=700&q=80&auto=format" alt="Trading dashboard"/>
-  </div>
-</section>
 
-<!-- Features -->
-<section class="section" id="features">
-  <div class="section-inner">
-    <span class="section-label gradient-text">HOW IT WORKS</span>
-    <h2 class="section-title">Everything you need in one platform</h2>
+    <figure class="sample-deck" aria-label="Example signal card">
+      <div class="stack-wrap">
+        <div class="card card--xl stack stack--landing sample-card">
+          <div class="sample-top">
+            <span class="chip chip--solid-buy chip--action">BUY</span>
+            <span class="sample-strength">Strong</span>
+          </div>
+          <p class="sample-ticker">NVDA</p>
+          <p class="sample-line">NVIDIA · $142.18 <span class="sample-delta">▲ +2.31%</span></p>
+          <svg class="sample-spark" aria-hidden="true" viewBox="0 0 400 70" preserveAspectRatio="none" fill="none">
+            <polyline points="0,62 40,56 80,60 120,46 160,50 200,34 240,38 280,22 320,26 360,12 400,6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+          </svg>
+          <p class="sample-pitch">Momentum just turned up and the news is on its side.</p>
+        </div>
+      </div>
+      <div class="sample-actions" aria-hidden="true">
+        <span class="btn-round btn-round--reject sample-reject">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </span>
+        <span class="btn-round btn-round--approve sample-approve">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </span>
+      </div>
+      <figcaption>Sample card for illustration. Not a recommendation.</figcaption>
+    </figure>
+  </section>
 
+  <!-- Features -->
+  <section class="section" id="features" aria-labelledby="lp-features-title">
+    <h2 id="lp-features-title" class="section-title">What’s in every card</h2>
     <div class="card-grid">
-      <div class="feature-card">
-        <div class="card-icon">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="url(#lp-grad)" stroke-width="2" stroke-linecap="round"><polyline points="22,7 13.5,15.5 8.5,10.5 2,17"/><polyline points="16,7 22,7 22,13"/></svg>
-        </div>
-        <h3>Live Market Data</h3>
-        <p>Real-time quotes streaming from multiple providers with 15-second refresh intervals and instant price alerts.</p>
-        <img class="card-img" src="https://images.unsplash.com/photo-1559526324-4b87b5e36e44?w=400&q=80&auto=format" alt="Stock market data"/>
+      <div class="card--deep">
+        <h3>Live market data</h3>
+        <p>Prices from multiple providers, refreshed every 15 seconds.</p>
       </div>
-
-      <div class="feature-card">
-        <div class="card-icon">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="url(#lp-grad)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-        </div>
-        <h3>Sentiment Engine</h3>
-        <p>AI-powered analysis of breaking financial news, scored and ranked by market impact across multiple sources.</p>
-        <img class="card-img" src="https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?w=400&q=80&auto=format" alt="News and sentiment"/>
+      <div class="card--deep">
+        <h3>Sentiment engine</h3>
+        <p>The news behind the move, scored by impact.</p>
       </div>
-
-      <div class="feature-card">
-        <div class="card-icon">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="url(#lp-grad)" stroke-width="2" stroke-linecap="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
-        </div>
-        <h3>Portfolio Tracking</h3>
-        <p>Monitor your positions with real-time P&L calculations, performance analytics, and Robinhood integration.</p>
-        <img class="card-img" src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=400&q=80&auto=format" alt="Portfolio analytics"/>
+      <div class="card--deep">
+        <h3>Portfolio tracking</h3>
+        <p>Real-time profit and loss, straight from Robinhood.</p>
       </div>
     </div>
-  </div>
+  </section>
 
-  <!-- SVG gradient def -->
-  <svg width="0" height="0" style="position:absolute">
-    <defs>
-      <linearGradient id="lp-grad" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#0ea5e9"/>
-        <stop offset="100%" stop-color="#059669"/>
-      </linearGradient>
-    </defs>
-  </svg>
-</section>
-
-<!-- Showcase -->
-<section class="section section--alt" id="showcase">
-  <div class="section-inner">
-    <div class="showcase">
-      <div class="showcase-img">
-        <img src="https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=600&q=80&auto=format" alt="Financial charts"/>
-      </div>
-      <div class="showcase-text">
-        <span class="section-label gradient-text">POWERED BY AI</span>
-        <h2>Make data-driven decisions with confidence</h2>
-        <p>Our sentiment engine processes thousands of news articles, earnings reports, and social signals in real-time. Every stock in your watchlist gets a continuously updated sentiment score backed by machine learning.</p>
-        <a routerLink="/login" class="btn-primary btn-primary--sm">Explore Analytics
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-        </a>
-      </div>
+  <!-- Showcase -->
+  <section class="section showcase" id="showcase">
+    <div class="showcase-img">
+      <img src="https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=600&q=80&auto=format" alt="Financial charts"/>
     </div>
-  </div>
-</section>
+    <div class="showcase-text">
+      <span class="eyebrow">POWERED BY AI</span>
+      <h2 class="section-title">Make data-driven decisions with confidence</h2>
+      <p>Our sentiment engine processes thousands of news articles, earnings reports, and social signals in real-time. Every stock in your watchlist gets a continuously updated sentiment score backed by machine learning.</p>
+      <a routerLink="/login" class="btn-primary btn-primary--sm">Explore Analytics</a>
+    </div>
+  </section>
 
-<!-- Metrics -->
-<section class="section" id="metrics">
-  <div class="section-inner">
+  <!-- Metrics -->
+  <section class="section" id="metrics">
     <div class="metrics-strip">
-      <div class="metric-cell">
-        <span class="metric-value gradient-text">15<span class="metric-unit">s</span></span>
+      <div class="metric-cell card--deep">
+        <span class="metric-value">15<span class="metric-unit">s</span></span>
         <span class="metric-label">Refresh interval</span>
       </div>
-      <div class="metric-cell">
-        <span class="metric-value gradient-text">3<span class="metric-unit">src</span></span>
+      <div class="metric-cell card--deep">
+        <span class="metric-value">3<span class="metric-unit">src</span></span>
         <span class="metric-label">Data providers</span>
       </div>
-      <div class="metric-cell">
-        <span class="metric-value gradient-text">24<span class="metric-unit">/7</span></span>
+      <div class="metric-cell card--deep">
+        <span class="metric-value">24<span class="metric-unit">/7</span></span>
         <span class="metric-label">Market monitoring</span>
       </div>
-      <div class="metric-cell">
-        <span class="metric-value gradient-text">&lt;50<span class="metric-unit">ms</span></span>
+      <div class="metric-cell card--deep">
+        <span class="metric-value">&lt;50<span class="metric-unit">ms</span></span>
         <span class="metric-label">API response time</span>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<!-- CTA -->
-<section class="cta-section">
-  <img class="cta-bg" src="https://images.unsplash.com/photo-1518186285589-2f7649de83e0?w=1200&q=60&auto=format" alt=""/>
-  <h2>Start trading smarter</h2>
-  <p>Real-time data. AI sentiment. Zero noise.</p>
-  <a routerLink="/login" class="btn-primary">Enter Dashboard
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-  </a>
-</section>
+  <!-- CTA -->
+  <section class="cta-section">
+    <div class="cta-band">
+      <h2 class="section-title">Start trading smarter</h2>
+      <p>Real-time data. AI sentiment. Zero noise.</p>
+      <a routerLink="/login" class="btn-primary btn-primary--lg">Enter Dashboard</a>
+    </div>
+  </section>
+</main>
 
 <!-- Footer -->
 <footer class="lp-footer">
-  <div class="footer-grid">
-    <div class="footer-col">
-      <h4>STOCKR</h4>
-      <a routerLink="/login">Dashboard</a>
-      <a href="https://galaxylabs.net" target="_blank" rel="noopener">GalaxyLabs</a>
-    </div>
-    <div class="footer-col">
-      <h4>Features</h4>
-      <a href="#features">Market Data</a>
-      <a href="#features">Sentiment Analysis</a>
-      <a href="#features">Portfolio Tracking</a>
-    </div>
-    <div class="footer-col">
-      <h4>Resources</h4>
-      <a href="#showcase">AI Engine</a>
-      <a href="#metrics">Performance</a>
-    </div>
-    <div class="footer-col">
-      <h4>Legal</h4>
+  <div class="lp-footer-inner">
+    <span>&copy; 2026 STOCKR · Built by <a href="https://galaxylabs.net" target="_blank" rel="noopener">GalaxyLabs</a></span>
+    <span class="lp-legal">
       <a href="#">Privacy Policy</a>
       <a href="#">Terms of Service</a>
       <a href="#">Disclaimer</a>
-    </div>
-  </div>
-  <div class="footer-bottom">
-    <span>Built by <a href="https://galaxylabs.net" target="_blank" rel="noopener">GalaxyLabs</a></span>
-    <span>&copy; 2026 STOCKR. All rights reserved.</span>
+    </span>
   </div>
 </footer>

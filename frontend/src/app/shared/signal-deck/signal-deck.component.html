@@ -1,0 +1,265 @@
+<div class="deck">
+  <!-- Load error: deck body omitted -->
+  <div class="alert alert--error deck-alert" role="alert" *ngIf="loadError()">
+    {{ loadError() }}
+    <p class="alert-next">{{ showApprovalsLink ? 'Reload the page. If it keeps happening, try again in a few minutes.' : 'Reload the page, then tap Analyze Now.' }}</p>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-state" *ngIf="loading()">
+    <div class="spinner spinner--lg" aria-hidden="true"></div>
+    <span>Loading recommendations...</span>
+  </div>
+
+  <ng-container *ngIf="!loading() && !loadError()">
+    <!-- Empty -->
+    <div class="card card--xl stack deck-empty" *ngIf="recommendations().length === 0">
+      <h2>No pending recommendations</h2>
+      <p>Run an analysis to generate trade recommendations for your watchlist.</p>
+    </div>
+
+    <ng-container *ngIf="recommendations().length > 0">
+      <div class="deck-column">
+        <div class="deck-eyebrow-row">
+          <p class="deck-eyebrow" aria-live="polite">{{ progressLabel() }}</p>
+          <a class="btn-link" routerLink="/approvals" *ngIf="showApprovalsLink">Go to Approvals</a>
+        </div>
+
+        <ng-container *ngFor="let rec of currentCard(); trackBy: trackById">
+          <!-- The wrapper carries the stack layers and the D-02 motion: a transform on the card itself
+               would make the card a stacking context and paint the layers over its own background. -->
+          <div class="deck-card-wrap stack" [class.deck-card-wrap--leaving]="leaving()">
+          <article
+            class="card card--xl deck-card"
+            [class.expired]="isExpired(rec.expiresAt)"
+            [class.deck-card--expanded]="getCardState(rec.id).expanded"
+            [class.deck-card--leaving]="leaving()"
+            [attr.aria-label]="isExpired(rec.expiresAt) ? 'Expired recommendation' : null"
+            [attr.aria-labelledby]="'deck-ticker-' + rec.id"
+            [attr.tabindex]="getCardState(rec.id).expanded ? 0 : null"
+          >
+            <div class="card-summary">
+              <span
+                class="verdict-badge chip chip--action"
+                [attr.data-verdict]="rec.action"
+                [class.chip--solid-buy]="rec.action === 'Buy'"
+                [class.chip--solid-sell]="rec.action === 'Sell'"
+                [class.chip--solid-hold]="rec.action === 'Hold'"
+              >{{ rec.action }}</span>
+              <span class="deck-strength">
+                <span class="sr-only">Strength:</span>
+                <span class="strength-badge" [attr.data-strength]="rec.strength">{{ rec.strength }}</span>
+                <span class="strength-dots" aria-hidden="true" [attr.data-level]="strengthLevel(rec.strength)"><i></i><i></i><i></i></span>
+              </span>
+            </div>
+
+            <h2
+              #deckTicker
+              class="card-symbol deck-ticker"
+              [class.deck-ticker--long]="rec.symbol.length > 5"
+              [id]="'deck-ticker-' + rec.id"
+              tabindex="-1"
+            >{{ rec.symbol }}</h2>
+
+            <div class="deck-meta">
+              <span class="deck-meta-label">Risk</span>
+              <span
+                class="risk-badge chip"
+                [attr.data-risk]="rec.riskLevel"
+                [class.chip--gain]="rec.riskLevel === 'Low'"
+                [class.chip--warning]="rec.riskLevel === 'Medium'"
+                [class.chip--loss]="rec.riskLevel === 'High'"
+              >{{ rec.riskLevel }}</span>
+              <span
+                class="expiry-chip chip"
+                [class.expired-chip]="isExpired(rec.expiresAt)"
+                [class.chip--loss]="isExpired(rec.expiresAt)"
+                [class.chip--neutral]="!isExpired(rec.expiresAt)"
+              >{{ getTimeRemaining(rec.expiresAt) }}</span>
+              <span class="age-label">{{ getAge(rec.generatedAt) }}</span>
+            </div>
+
+            <p class="card-reasoning deck-pitch">{{ pitch(rec) }}</p>
+
+            <ul class="deck-chips" *ngIf="rec.indicatorData">
+              <li class="chip chip--neutral" *ngIf="rec.indicatorData.rsi !== null">RSI {{ formatSignalValue(rec.indicatorData.rsi) }}</li>
+              <li class="chip chip--neutral" *ngIf="rec.indicatorData.momentum_5d !== null">5d momentum {{ formatSignalValue(rec.indicatorData.momentum_5d) }}</li>
+              <li class="chip chip--neutral" *ngIf="rec.indicatorData.sentiment_score !== null">Sentiment {{ formatSignalValue(rec.indicatorData.sentiment_score) }}</li>
+            </ul>
+
+            <!-- Expanded block: always rendered so aria-controls resolves -->
+            <div class="card-expanded" [id]="'card-details-' + rec.id" [hidden]="!getCardState(rec.id).expanded">
+              <p class="deck-full-reasoning" *ngIf="showFullReasoning(rec)">{{ rec.reasoning }}</p>
+
+              <div class="signal-grid" *ngIf="rec.indicatorData; else noSignals">
+                <div class="signal-cell">
+                  <span class="signal-label">RSI</span>
+                  <span class="signal-value">{{ formatSignalValue(rec.indicatorData.rsi) }}</span>
+                </div>
+                <div class="signal-cell">
+                  <span class="signal-label">MACD</span>
+                  <span class="signal-value">{{ formatSignalValue(rec.indicatorData.macd) }}</span>
+                </div>
+                <div class="signal-cell">
+                  <span class="signal-label">BB Position</span>
+                  <span class="signal-value">
+                    {{ formatSignalValue(rec.indicatorData.bb_upper) }} /
+                    {{ formatSignalValue(rec.indicatorData.bb_lower) }}
+                  </span>
+                </div>
+                <div class="signal-cell">
+                  <span class="signal-label">EMA-20</span>
+                  <span class="signal-value">{{ formatSignalValue(rec.indicatorData.ema_20) }}</span>
+                </div>
+                <div class="signal-cell">
+                  <span class="signal-label">EMA-50</span>
+                  <span class="signal-value">{{ formatSignalValue(rec.indicatorData.ema_50) }}</span>
+                </div>
+                <div class="signal-cell">
+                  <span class="signal-label">SMA-50</span>
+                  <span class="signal-value">{{ formatSignalValue(rec.indicatorData.sma_50) }}</span>
+                </div>
+                <div class="signal-cell">
+                  <span class="signal-label">SMA-200</span>
+                  <span class="signal-value">{{ formatSignalValue(rec.indicatorData.sma_200) }}</span>
+                </div>
+                <div class="signal-cell">
+                  <span class="signal-label">Volume Z-Score</span>
+                  <span class="signal-value">{{ formatSignalValue(rec.indicatorData.volume_zscore) }}</span>
+                </div>
+                <div class="signal-cell">
+                  <span class="signal-label">Momentum (5d)</span>
+                  <span class="signal-value">{{ formatSignalValue(rec.indicatorData.momentum_5d) }}</span>
+                </div>
+                <div class="signal-cell">
+                  <span class="signal-label">Momentum (20d)</span>
+                  <span class="signal-value">{{ formatSignalValue(rec.indicatorData.momentum_20d) }}</span>
+                </div>
+                <div class="signal-cell">
+                  <span class="signal-label">Sentiment</span>
+                  <span class="signal-value">{{ formatSignalValue(rec.indicatorData.sentiment_score) }}</span>
+                </div>
+              </div>
+
+              <ng-template #noSignals>
+                <p class="no-signals">Signal data unavailable for this recommendation.</p>
+              </ng-template>
+            </div>
+          </article>
+          </div>
+
+          <!-- Idle area: action row, confirmation, order error (existing conditions) -->
+          <ng-container *ngIf="!isExpired(rec.expiresAt) && getCardState(rec.id).outcome === null && !getCardState(rec.id).submitting">
+            <div class="order-error alert alert--error" role="alert" *ngIf="getCardState(rec.id).errorMessage">
+              {{ getCardState(rec.id).errorMessage }}
+              <p class="alert-next">Tap Approve to try again, or Reject to skip this signal.</p>
+            </div>
+
+            <div class="action-row" *ngIf="getCardState(rec.id).pendingConfirm === null">
+              <button
+                type="button"
+                class="btn-round btn-round--reject btn-reject"
+                (click)="startConfirm(rec.id, 'reject')"
+                [disabled]="leaving()"
+                [attr.aria-label]="'Reject ' + rec.symbol + ' recommendation'"
+              >
+                <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                <span class="sr-only">Reject</span>
+              </button>
+              <button
+                type="button"
+                class="btn-link"
+                (click)="toggleExpand(rec.id)"
+                [attr.aria-expanded]="getCardState(rec.id).expanded"
+                [attr.aria-controls]="'card-details-' + rec.id"
+              >{{ getCardState(rec.id).expanded ? 'Show less' : 'Tell me more' }}</button>
+              <button
+                type="button"
+                class="btn-round btn-round--approve btn-approve"
+                (click)="startConfirm(rec.id, 'approve')"
+                [disabled]="leaving()"
+                [attr.aria-label]="'Approve ' + rec.symbol + ' recommendation'"
+              >
+                <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                <span class="sr-only">Approve</span>
+              </button>
+            </div>
+
+            <div class="confirmation-row card--deep" *ngIf="getCardState(rec.id).pendingConfirm !== null">
+              <p class="confirm-text">{{ getConfirmText(rec, getCardState(rec.id).pendingConfirm!) }}</p>
+              <button
+                #confirmBtn
+                type="button"
+                class="btn-primary btn-primary--sm"
+                (click)="confirmAction(rec.id)"
+                [disabled]="getCardState(rec.id).submitting || getCardState(rec.id).outcome !== null || isExpired(rec.expiresAt)"
+              >Confirm</button>
+              <button type="button" class="btn-ghost" (click)="cancelConfirm(rec.id)">Go Back</button>
+            </div>
+          </ng-container>
+
+          <!-- Submitting -->
+          <div class="submitting-row card--deep" *ngIf="getCardState(rec.id).submitting" aria-busy="true">
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Placing order...</span>
+          </div>
+
+          <!-- Outcome (approved or rejected) -->
+          <div class="outcome-row card--deep" *ngIf="getCardState(rec.id).outcome !== null">
+            <span
+              class="outcome-badge chip"
+              [class.chip--gain]="getCardState(rec.id).outcome === 'approved'"
+              [class.chip--neutral]="getCardState(rec.id).outcome === 'rejected'"
+              [attr.data-outcome]="getCardState(rec.id).outcome"
+            >{{ getCardState(rec.id).outcome === 'approved' ? 'Approved' : 'Rejected' }}</span>
+            <div class="order-success alert alert--success" *ngIf="getCardState(rec.id).outcome === 'approved' && getCardState(rec.id).orderId">
+              <span class="order-label">Order placed</span>
+              <span class="order-id">ID: {{ getCardState(rec.id).orderId }}</span>
+            </div>
+            <button type="button" class="btn-primary" [disabled]="leaving()" (click)="advance()">{{ isLast() ? 'Finish' : 'Next signal' }}</button>
+          </div>
+
+          <!-- Expired with no outcome: action row is hidden, advance instead -->
+          <div class="outcome-row card--deep" *ngIf="isExpired(rec.expiresAt) && getCardState(rec.id).outcome === null && !getCardState(rec.id).submitting">
+            <button type="button" class="btn-primary" [disabled]="leaving()" (click)="advance()">{{ isLast() ? 'Finish' : 'Next signal' }}</button>
+          </div>
+        </ng-container>
+
+        <!-- Reject failure (re-homed from the page-level analyze error) -->
+        <div class="alert alert--error deck-alert" role="alert" *ngIf="actionError()">
+          {{ actionError() }}
+          <p class="alert-next">Reload the page. If it keeps happening, try again in a few minutes.</p>
+        </div>
+
+        <!-- Done -->
+        <div class="deck-done" *ngIf="isDone()">
+          <h2 #doneHeading class="deck-done-word" tabindex="-1">Done.</h2>
+          <p class="deck-done-copy">You’re through today’s deck. Approved trades are placed as market orders.</p>
+          <button type="button" class="btn-secondary" (click)="reviewSignals()">Review signals</button>
+        </div>
+      </div>
+
+      <!-- Tally -->
+      <aside class="deck-tally" aria-labelledby="deck-tally-title">
+        <h2 id="deck-tally-title">Today’s picks</h2>
+        <div class="tally-scroll" tabindex="0" role="region" aria-label="Today’s picks list">
+          <ul>
+            <li
+              class="card--deep tally-row"
+              *ngFor="let rec of recommendations(); let i = index"
+              [attr.aria-current]="i === deckIndex() ? 'true' : null"
+            >
+              <span class="tally-ticker">{{ rec.symbol }}</span>
+              <span class="tally-status" *ngIf="tallyStatus(rec, i) as status" [attr.data-status]="status" [ngSwitch]="status">
+                <ng-container *ngSwitchCase="'Now showing'">Now showing</ng-container>
+                <ng-container *ngSwitchCase="'Up next'">Up next</ng-container>
+                <ng-container *ngSwitchDefault>{{ status }}</ng-container>
+              </span>
+            </li>
+          </ul>
+        </div>
+        <p class="tally-note">Nothing trades until you approve and confirm.</p>
+      </aside>
+    </ng-container>
+  </ng-container>
+</div>

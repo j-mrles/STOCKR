@@ -1,0 +1,547 @@
+// Signal Deck layout and anatomy (UI-SPEC "Signal Deck", Deck.dc.html, PhoneDeck.dc.html).
+// Deck-specific rules only: .card, .card--deep, .btn-*, .chip, .alert, .spinner and .stack are global
+// primitives in styles.scss and are never redefined here (UI-SPEC Rule 7).
+$phone: 767.98px;
+$tablet: 1023.98px;
+
+:host {
+  display: block;
+}
+
+// ── Band ──
+// overflow-x: clip (never hidden or auto) keeps the rotated stack layers from causing page overflow
+// without turning an ancestor of the sticky action row into a scroll container.
+// isolation keeps the stack layers (z-index -1) behind their card.
+.deck {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 48px;
+  max-width: 1200px;
+  margin: 0 auto;
+  overflow-x: clip;
+  isolation: isolate;
+}
+
+.deck-alert,
+.loading-state {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.deck-column {
+  display: flex;
+  flex: 0 1 520px;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  min-width: 0;
+}
+
+.deck-tally {
+  display: flex;
+  flex: 0 1 300px;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+// Below 1024 the tally drops under the action row.
+@media (max-width: $tablet) {
+  .deck {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 32px;
+    // 16px of padding gives the rotated stack layers room inside the clip box.
+    margin-inline: -16px;
+    padding-inline: 16px;
+  }
+
+  .deck-column,
+  .deck-tally,
+  .deck-empty {
+    flex: 0 0 auto;
+    width: min(520px, 100%);
+  }
+
+  .deck-alert,
+  .loading-state {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+}
+
+// ── Eyebrow ──
+.deck-eyebrow-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  width: 100%;
+
+  .btn-link {
+    margin-left: auto;
+  }
+}
+
+.deck-eyebrow {
+  margin: 0;
+  color: var(--on-green-secondary);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+// ── Card ──
+// The wrapper owns the stack layers and the motion; the card itself never gets a transform.
+.deck-card-wrap {
+  width: 100%;
+  border-radius: var(--radius-xl);
+  animation: deckSettle 0.25s ease-out both;
+}
+
+.deck-card-wrap--leaving {
+  animation: deckLeave 0.25s ease-in forwards;
+  pointer-events: none;
+}
+
+@keyframes deckSettle {
+  from {
+    opacity: 0.6;
+    transform: translateY(14px) rotate(2deg) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes deckLeave {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(48px) rotate(6deg);
+  }
+}
+
+.deck-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  box-shadow: var(--shadow-deck);
+}
+
+// No opacity conveys meaning: expired is a surface change plus the Expired chip.
+.deck-card.expired {
+  background: var(--cream-200);
+}
+
+.deck-card--leaving {
+  pointer-events: none;
+}
+
+.deck-card--expanded {
+  max-height: min(70dvh, 640px);
+  overflow-y: auto;
+}
+
+.card-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.deck-strength {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.strength-badge {
+  color: var(--ink-secondary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.strength-dots {
+  display: inline-flex;
+  gap: 4px;
+
+  i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--cream-200);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  &[data-level='1'] i:nth-child(-n + 1),
+  &[data-level='2'] i:nth-child(-n + 2),
+  &[data-level='3'] i {
+    background: var(--ink);
+    box-shadow: none;
+  }
+}
+
+.deck-ticker {
+  margin: 0;
+  color: var(--ink);
+  font-size: 112px;
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+
+  &:focus-visible {
+    outline-offset: 6px;
+  }
+}
+
+.deck-ticker--long {
+  font-size: 72px;
+}
+
+.deck-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-secondary);
+  font-size: 16px;
+}
+
+.deck-meta-label {
+  color: var(--ink-secondary);
+  font-size: 16px;
+}
+
+.age-label {
+  color: var(--ink-muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+// D-06 safety net: the pitch is already the first sentence; the clamp only guards pathological text.
+.deck-pitch {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.deck-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// ── Expanded block ──
+.card-expanded {
+  container-type: inline-size;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.deck-full-reasoning {
+  margin: 0 0 16px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+// 2 columns by default, 3 and 4 as the card gets wider.
+.signal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+
+  @container (min-width: 420px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @container (min-width: 640px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.signal-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--cream-200);
+}
+
+.signal-label {
+  color: var(--ink-secondary);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.signal-value {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.no-signals {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 14px;
+}
+
+// ── Action row and panels ──
+.action-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.order-error {
+  width: 100%;
+  margin: 0;
+}
+
+.confirmation-row,
+.submitting-row,
+.outcome-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+
+.confirm-text {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--on-green);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.submitting-row {
+  color: var(--on-green);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.order-success {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.order-label {
+  font-weight: 600;
+}
+
+.order-id {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 639.98px) {
+  .confirmation-row {
+    flex-direction: column;
+    align-items: stretch;
+
+    .btn-primary,
+    .btn-ghost {
+      width: 100%;
+    }
+  }
+}
+
+// ── Empty and done ──
+.deck-empty {
+  flex: 0 1 520px;
+  padding: 48px 24px;
+  text-align: center;
+
+  h2 {
+    margin: 0 0 8px;
+    color: var(--ink);
+    font-size: 24px;
+    font-weight: 800;
+  }
+
+  p {
+    margin: 0;
+    color: var(--ink-secondary);
+    font-size: 16px;
+  }
+}
+
+.deck-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.deck-done-word {
+  margin: 0;
+  color: var(--accent);
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.deck-done-copy {
+  max-width: 36ch;
+  margin: 0;
+  color: var(--on-green-secondary);
+  font-size: 24px;
+  font-weight: 400;
+}
+
+// ── Tally ──
+.deck-tally h2 {
+  margin: 0;
+  color: var(--on-green-secondary);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.tally-scroll {
+  max-height: 360px;
+  overflow-y: auto;
+
+  &:focus-visible {
+    outline-offset: -3px;
+  }
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.tally-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+}
+
+.tally-ticker {
+  color: var(--on-green);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.tally-status {
+  color: var(--on-green-secondary);
+  font-size: 14px;
+  font-weight: 600;
+
+  &[data-status='Approved'] {
+    color: var(--gain-on-green);
+  }
+
+  &[data-status='Rejected'] {
+    color: var(--loss-on-green);
+  }
+
+  &[data-status='Expired'] {
+    color: var(--on-green-muted);
+  }
+}
+
+.tally-note {
+  margin: 8px 0 0;
+  color: var(--on-green-secondary);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+// ── Phone (< 768; PhoneDeck.dc.html) ──
+@media (max-width: $phone) {
+  .deck-card-wrap {
+    border-radius: 28px;
+  }
+
+  // min-height 440 keeps the card the dominant object. Reduce to 400 if the sticky row ever fails to
+  // clear the raised Approvals tab at 360x640 (the tests below pin that).
+  .deck-card {
+    min-height: 440px;
+    padding: 24px;
+    border-radius: 28px;
+  }
+
+  .deck-ticker {
+    font-size: 88px;
+  }
+
+  .deck-ticker--long {
+    font-size: 72px;
+  }
+
+  .deck-done-word {
+    font-size: 64px;
+  }
+
+  // Reject and Approve sit at opposite ends and float above the tab bar (64px) plus its raised
+  // centre tab. No ancestor up to the page is a scroll container (.deck uses overflow-x: clip), so
+  // sticky resolves against the viewport. The green fill keeps card text from showing between buttons.
+  .action-row {
+    position: sticky;
+    bottom: calc(64px + 24px + env(safe-area-inset-bottom));
+    z-index: 1;
+    justify-content: space-between;
+    width: 100%;
+    gap: 8px;
+    padding: 8px 0;
+    background: var(--bg-app);
+
+    // "Tell me more" must stay on one line at 360 wide between the 72 and 88 round buttons.
+    .btn-link {
+      padding: 0 8px;
+      white-space: nowrap;
+    }
+  }
+}
+
+// ── Reduced motion (D-02): instant swap ──
+@media (prefers-reduced-motion: reduce) {
+  .deck-card-wrap,
+  .deck-card-wrap--leaving {
+    animation: none;
+  }
+}
