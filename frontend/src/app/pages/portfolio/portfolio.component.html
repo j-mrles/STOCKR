@@ -1,104 +1,145 @@
-<section class="portfolio-wrapper">
+<section class="portfolio-wrapper page-wrap">
   <header class="page-header">
-    <h1>Portfolio</h1>
-    <p>Your Robinhood holdings and activity</p>
+    <div>
+      <h1>Portfolio</h1>
+      <p>Your Robinhood holdings and activity</p>
+    </div>
   </header>
 
   <!-- Connection Message -->
-  <div class="connection-message" *ngIf="connectionMessage() as msg"
+  <div class="connection-message alert" *ngIf="connectionMessage() as msg"
+       [attr.role]="msg.includes('Failed') ? 'alert' : 'status'"
+       [class.alert--success]="msg.includes('successfully')"
+       [class.alert--error]="msg.includes('Failed')"
+       [class.alert--info]="!msg.includes('successfully') && !msg.includes('Failed')"
        [class.success]="msg.includes('successfully')"
        [class.error]="msg.includes('Failed')">
     {{ msg }}
   </div>
 
   <!-- Not Connected Banner -->
-  <div class="connect-banner" *ngIf="!isLoading() && !isRobinhoodConnected()">
-    <div class="banner-content">
-      <h2>Connect Your Robinhood Account</h2>
-      <p>Link your Robinhood account to see your real portfolio, positions, and trade history.</p>
-      <button class="connect-btn" (click)="connectRobinhood()">Connect Robinhood</button>
+  <div class="stack-wrap" *ngIf="!isLoading() && !isRobinhoodConnected()">
+    <div class="connect-banner card card--xl stack">
+      <div class="banner-content">
+        <h2>Connect Your Robinhood Account</h2>
+        <p>Link your Robinhood account to see your real portfolio, positions, and trade history.</p>
+        <button class="connect-btn btn-primary" (click)="connectRobinhood()">Connect Robinhood</button>
+      </div>
     </div>
   </div>
 
   <!-- Loading -->
   <div class="loading-state" *ngIf="isLoading()">
-    <div class="spinner"></div>
+    <div class="spinner spinner--lg"></div>
     <p>Loading portfolio...</p>
   </div>
 
   <!-- Error -->
-  <div class="error-state" *ngIf="error() && !isLoading()">
+  <div class="error-state alert alert--error" role="alert" *ngIf="error() && !isLoading()">
     <p>{{ error() }}</p>
+    <p class="alert-next">Check your connection and reload the page. If it keeps failing, reconnect Robinhood in Settings.</p>
   </div>
 
   <ng-container *ngIf="!isLoading() && !error()">
     <!-- Account Summary -->
     <div class="account-summary" *ngIf="portfolio() as p">
-      <div class="summary-card">
-        <span class="summary-label">Total Value</span>
-        <span class="summary-value">{{ formatCurrency(p.totalValue) }}</span>
+      <div class="summary-card kpi-card">
+        <p class="summary-label kpi-label">Total Value</p>
+        <p class="summary-value kpi-value">{{ formatCurrency(p.totalValue) }}</p>
       </div>
-      <div class="summary-card">
-        <span class="summary-label">Buying Power</span>
-        <span class="summary-value">{{ formatCurrency(p.buyingPower) }}</span>
+      <div class="summary-card kpi-card">
+        <p class="summary-label kpi-label">Buying Power</p>
+        <p class="summary-value kpi-value">{{ formatCurrency(p.buyingPower) }}</p>
       </div>
-      <div class="summary-card">
-        <span class="summary-label">Day Change</span>
-        <span class="summary-value" [class.positive]="p.dayChange >= 0" [class.negative]="p.dayChange < 0">
-          {{ formatCurrency(p.dayChange) }} ({{ formatPercent(p.dayChangePercent) }})
-        </span>
+      <div class="summary-card kpi-card">
+        <p class="summary-label kpi-label">Day Change</p>
+        <p class="summary-value kpi-value" [class.positive]="p.dayChange >= 0" [class.negative]="p.dayChange < 0">
+          <span aria-hidden="true">{{ p.dayChange >= 0 ? '▲' : '▼' }}</span>
+          {{ p.dayChange >= 0 ? '+' : '' }}{{ formatCurrency(p.dayChange) }}
+          <span class="summary-delta">({{ formatPercent(p.dayChangePercent) }})</span>
+        </p>
       </div>
     </div>
 
     <!-- Holdings Table -->
     <div class="holdings-section">
       <h2>Holdings</h2>
-      <div class="holdings-table" *ngIf="positions().length > 0">
-        <div class="table-head">
-          <span class="col-symbol" (click)="sortBy('symbol')">Symbol</span>
-          <span class="col-num" (click)="sortBy('quantity')">Shares</span>
-          <span class="col-num" (click)="sortBy('averageCost')">Avg Cost</span>
-          <span class="col-num" (click)="sortBy('currentPrice')">Price</span>
-          <span class="col-num" (click)="sortBy('totalValue')">Value</span>
-          <span class="col-num" (click)="sortBy('pnL')">P&amp;L</span>
-          <span class="col-num" (click)="sortBy('pnLPercent')">P&amp;L %</span>
+      <div class="holdings-table table-card" *ngIf="positions().length > 0"
+           role="region" tabindex="0" aria-label="Holdings table">
+        <div class="table-head tbl-head">
+          <span class="col-symbol sort" role="button" tabindex="0"
+                (click)="sortBy('symbol')" (keydown.enter)="sortBy('symbol')"
+                (keydown.space)="$event.preventDefault(); sortBy('symbol')"
+                [class.is-sorted]="sortField() === 'symbol'">Symbol<span class="sr-only" *ngIf="sortField() === 'symbol'">, sorted {{ sortDir() === 'asc' ? 'ascending' : 'descending' }}</span><span class="sort-arrow" aria-hidden="true" *ngIf="sortField() === 'symbol'">{{ sortDir() === 'asc' ? '▲' : '▼' }}</span></span>
+          <span class="col-num num sort" role="button" tabindex="0"
+                (click)="sortBy('quantity')" (keydown.enter)="sortBy('quantity')"
+                (keydown.space)="$event.preventDefault(); sortBy('quantity')"
+                [class.is-sorted]="sortField() === 'quantity'">Shares<span class="sr-only" *ngIf="sortField() === 'quantity'">, sorted {{ sortDir() === 'asc' ? 'ascending' : 'descending' }}</span><span class="sort-arrow" aria-hidden="true" *ngIf="sortField() === 'quantity'">{{ sortDir() === 'asc' ? '▲' : '▼' }}</span></span>
+          <span class="col-num num sort" role="button" tabindex="0"
+                (click)="sortBy('averageCost')" (keydown.enter)="sortBy('averageCost')"
+                (keydown.space)="$event.preventDefault(); sortBy('averageCost')"
+                [class.is-sorted]="sortField() === 'averageCost'">Avg Cost<span class="sr-only" *ngIf="sortField() === 'averageCost'">, sorted {{ sortDir() === 'asc' ? 'ascending' : 'descending' }}</span><span class="sort-arrow" aria-hidden="true" *ngIf="sortField() === 'averageCost'">{{ sortDir() === 'asc' ? '▲' : '▼' }}</span></span>
+          <span class="col-num num sort" role="button" tabindex="0"
+                (click)="sortBy('currentPrice')" (keydown.enter)="sortBy('currentPrice')"
+                (keydown.space)="$event.preventDefault(); sortBy('currentPrice')"
+                [class.is-sorted]="sortField() === 'currentPrice'">Price<span class="sr-only" *ngIf="sortField() === 'currentPrice'">, sorted {{ sortDir() === 'asc' ? 'ascending' : 'descending' }}</span><span class="sort-arrow" aria-hidden="true" *ngIf="sortField() === 'currentPrice'">{{ sortDir() === 'asc' ? '▲' : '▼' }}</span></span>
+          <span class="col-num num sort" role="button" tabindex="0"
+                (click)="sortBy('totalValue')" (keydown.enter)="sortBy('totalValue')"
+                (keydown.space)="$event.preventDefault(); sortBy('totalValue')"
+                [class.is-sorted]="sortField() === 'totalValue'">Value<span class="sr-only" *ngIf="sortField() === 'totalValue'">, sorted {{ sortDir() === 'asc' ? 'ascending' : 'descending' }}</span><span class="sort-arrow" aria-hidden="true" *ngIf="sortField() === 'totalValue'">{{ sortDir() === 'asc' ? '▲' : '▼' }}</span></span>
+          <span class="col-num num sort" role="button" tabindex="0"
+                (click)="sortBy('pnL')" (keydown.enter)="sortBy('pnL')"
+                (keydown.space)="$event.preventDefault(); sortBy('pnL')"
+                [class.is-sorted]="sortField() === 'pnL'">P&amp;L<span class="sr-only" *ngIf="sortField() === 'pnL'">, sorted {{ sortDir() === 'asc' ? 'ascending' : 'descending' }}</span><span class="sort-arrow" aria-hidden="true" *ngIf="sortField() === 'pnL'">{{ sortDir() === 'asc' ? '▲' : '▼' }}</span></span>
+          <span class="col-num num sort" role="button" tabindex="0"
+                (click)="sortBy('pnLPercent')" (keydown.enter)="sortBy('pnLPercent')"
+                (keydown.space)="$event.preventDefault(); sortBy('pnLPercent')"
+                [class.is-sorted]="sortField() === 'pnLPercent'">P&amp;L %<span class="sr-only" *ngIf="sortField() === 'pnLPercent'">, sorted {{ sortDir() === 'asc' ? 'ascending' : 'descending' }}</span><span class="sort-arrow" aria-hidden="true" *ngIf="sortField() === 'pnLPercent'">{{ sortDir() === 'asc' ? '▲' : '▼' }}</span></span>
         </div>
-        <div class="table-row" *ngFor="let pos of sortedPositions()">
+        <div class="table-row tbl-row" *ngFor="let pos of sortedPositions()">
           <span class="col-symbol mono">{{ pos.symbol }}</span>
-          <span class="col-num mono">{{ pos.quantity }}</span>
-          <span class="col-num mono">{{ formatCurrency(pos.averageCost) }}</span>
-          <span class="col-num mono">{{ formatCurrency(pos.currentPrice) }}</span>
-          <span class="col-num mono">{{ formatCurrency(pos.totalValue) }}</span>
-          <span class="col-num mono" [class.positive]="pos.pnL >= 0" [class.negative]="pos.pnL < 0">
-            {{ formatCurrency(pos.pnL) }}
+          <span class="col-num num mono">{{ pos.quantity }}</span>
+          <span class="col-num num mono">{{ formatCurrency(pos.averageCost) }}</span>
+          <span class="col-num num mono">{{ formatCurrency(pos.currentPrice) }}</span>
+          <span class="col-num num mono">{{ formatCurrency(pos.totalValue) }}</span>
+          <span class="col-num num mono" [class.positive]="pos.pnL >= 0" [class.negative]="pos.pnL < 0">
+            <span aria-hidden="true">{{ pos.pnL >= 0 ? '▲' : '▼' }}</span>
+            {{ pos.pnL >= 0 ? '+' : '' }}{{ formatCurrency(pos.pnL) }}
           </span>
-          <span class="col-num mono" [class.positive]="pos.pnLPercent >= 0" [class.negative]="pos.pnLPercent < 0">
+          <span class="col-num num mono" [class.positive]="pos.pnLPercent >= 0" [class.negative]="pos.pnLPercent < 0">
+            <span aria-hidden="true">{{ pos.pnLPercent >= 0 ? '▲' : '▼' }}</span>
             {{ formatPercent(pos.pnLPercent) }}
           </span>
         </div>
       </div>
-      <p class="empty-state" *ngIf="positions().length === 0">No positions found.</p>
+      <div class="card empty-state" *ngIf="positions().length === 0">
+        <p class="empty-lead">No positions found.</p>
+        <p>Approve a trade to open your first position.</p>
+        <a class="btn-primary btn-primary--sm" routerLink="/approvals">Go to Approvals</a>
+      </div>
     </div>
 
     <!-- Active Orders -->
     <div class="orders-section" *ngIf="orders().length > 0">
       <h2>Active Orders</h2>
-      <div class="orders-table">
-        <div class="table-head">
+      <div class="orders-table table-card" role="region" tabindex="0" aria-label="Active orders table">
+        <div class="table-head tbl-head">
           <span class="col-symbol">Symbol</span>
           <span class="col-side">Side</span>
-          <span class="col-num">Qty</span>
+          <span class="col-num num">Qty</span>
           <span class="col-num">Type</span>
           <span class="col-num">Status</span>
         </div>
-        <div class="table-row" *ngFor="let order of orders()">
+        <div class="table-row tbl-row" *ngFor="let order of orders()">
           <span class="col-symbol mono">{{ order.symbol }}</span>
           <span class="col-side" [class.buy]="order.side === 'buy'" [class.sell]="order.side === 'sell'">
-            {{ order.side | uppercase }}
+            <span class="chip chip--action"
+                  [class.chip--solid-buy]="order.side === 'buy'"
+                  [class.chip--solid-sell]="order.side === 'sell'">{{ order.side | uppercase }}</span>
           </span>
-          <span class="col-num mono">{{ order.quantity }}</span>
+          <span class="col-num num mono">{{ order.quantity }}</span>
           <span class="col-num">{{ order.type }}</span>
-          <span class="col-num">{{ order.status }}</span>
+          <span class="col-num"><span class="chip chip--neutral">{{ order.status }}</span></span>
         </div>
       </div>
     </div>

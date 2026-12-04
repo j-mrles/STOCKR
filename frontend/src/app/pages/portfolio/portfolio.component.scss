@@ -1,199 +1,47 @@
-@keyframes gradientShift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
+// Portfolio (Phase 7 plan 07-08). Layout only: .card, .kpi-card, .chip, .table-card, .alert, .btn-* and
+// .page-wrap are global primitives in styles.scss and are never redefined here (UI-SPEC Rule 7).
+$phone: 767.98px;
+
+:host {
+  display: block;
 }
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-.portfolio-wrapper {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 40px 56px;
+.holdings-section,
+.orders-section {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 16px;
 
-  @media (max-width: 768px) {
-    padding: 24px 20px;
-    gap: 24px;
-  }
-}
-
-.page-header {
-  padding-bottom: 24px;
-  border-bottom: 1px solid var(--border);
-
-  h1 {
-    font-size: 32px;
-    font-weight: 700;
-    color: var(--text-primary);
-    margin: 0;
-
-    @media (max-width: 768px) { font-size: 26px; }
-  }
-
-  p {
-    color: var(--text-secondary);
-    margin: 4px 0 0;
-    font-size: 14px;
-  }
-}
-
-.loading-state, .error-state {
-  text-align: center;
-  padding: 60px 0;
-  color: var(--text-secondary);
-
-  .spinner {
-    width: 32px;
-    height: 32px;
-    margin: 0 auto 16px;
-    border: 2px solid var(--border);
-    border-top-color: var(--accent);
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-  }
-}
-
-.account-summary {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
-
-  @media (max-width: 768px) {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-}
-
-.summary-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: var(--card-shadow);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.summary-label {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 1px;
-}
-
-.summary-value {
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--text-primary);
-
-  @media (max-width: 768px) { font-size: 20px; }
-}
-
-.positive { color: var(--success) !important; }
-.negative { color: var(--error) !important; }
-
-.holdings-section, .orders-section {
   h2 {
-    font-size: 12px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    color: var(--text-secondary);
-    margin: 0 0 16px;
+    margin: 0;
+    color: var(--fg);
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.15;
   }
 }
 
-.holdings-table, .orders-table {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: var(--card-shadow);
+// ── Connection message and error ──
+.connection-message p,
+.error-state p {
+  margin: 0;
 }
 
-.table-head {
-  display: grid;
-  padding: 12px 24px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  border-bottom: 1px solid var(--border);
-  background: var(--table-header-bg);
-  cursor: pointer;
-  user-select: none;
+.error-state.alert {
+  align-items: flex-start;
+  gap: 0;
+  padding: 16px;
+  color: var(--ink);
+  text-align: left;
 }
 
-.holdings-table .table-head,
-.holdings-table .table-row {
-  grid-template-columns: 1.2fr repeat(6, 1fr);
+.error-state .alert-next {
+  margin-top: 8px;
 }
 
-.orders-table .table-head,
-.orders-table .table-row {
-  grid-template-columns: 1.2fr 0.8fr repeat(3, 1fr);
-}
-
-.table-row {
-  display: grid;
-  padding: 14px 24px;
-  font-size: 14px;
-  color: var(--text-primary);
-  border-bottom: 1px solid var(--border);
-  align-items: center;
-  transition: background 0.1s;
-
-  &:last-child { border-bottom: none; }
-  &:hover { background: var(--hover-bg); }
-}
-
-.col-symbol { font-weight: 600; }
-.col-num { text-align: right; }
-.col-side { text-align: center; font-weight: 600; font-size: 12px; }
-.buy { color: var(--success); }
-.sell { color: var(--error); }
-.mono { font-family: inherit; }
-
-.empty-state {
-  color: var(--text-secondary);
-  text-align: center;
-  padding: 40px;
-}
-
-.connection-message {
-  padding: 12px 20px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-
-  &.success {
-    background: rgba(26, 138, 66, 0.1);
-    color: var(--success);
-    border: 1px solid rgba(26, 138, 66, 0.2);
-  }
-
-  &.error {
-    background: rgba(209, 50, 18, 0.1);
-    color: var(--error);
-    border: 1px solid rgba(209, 50, 18, 0.2);
-  }
-}
-
+// ── Not connected banner ──
 .connect-banner {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 48px;
   text-align: center;
-  box-shadow: var(--card-shadow);
 }
 
 .banner-content {
@@ -201,82 +49,133 @@
   margin: 0 auto;
 
   h2 {
-    font-size: 22px;
-    font-weight: 700;
-    color: var(--text-primary);
     margin: 0 0 8px;
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 800;
   }
 
   p {
-    font-size: 14px;
-    color: var(--text-secondary);
     margin: 0 0 24px;
-    line-height: 1.6;
+    color: var(--ink-secondary);
+    font-size: 16px;
+    line-height: 1.5;
   }
 }
 
-.connect-btn {
+// ── KPI summary ──
+.account-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+
+  @media (max-width: $phone) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+.summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.summary-delta {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+// ── Tables ──
+.holdings-table .tbl-head,
+.holdings-table .tbl-row {
+  grid-template-columns: minmax(0, 1.2fr) repeat(6, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.orders-table .tbl-head,
+.orders-table .tbl-row {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 16px;
+}
+
+.col-num {
+  min-width: 0;
+}
+
+.orders-table .col-num:nth-child(n + 4) {
+  text-align: left;
+}
+
+.col-symbol {
+  font-weight: 800;
+}
+
+.orders-table .chip {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+// Sortable headers: 44px target, ink on hover, focus ring from the global :focus-visible rule
+.sort {
+  position: relative; // contains the absolutely positioned .sr-only sort text inside the scroll region
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  background: var(--gradient);
-  background-size: 200% 200%;
-  animation: gradientShift 4s ease infinite;
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  padding: 12px 32px;
-  font-size: 14px;
-  font-weight: 600;
-  font-family: inherit;
+  gap: 4px;
+  min-height: 44px;
   cursor: pointer;
-  transition: all 0.2s;
-  box-shadow: 0 2px 8px rgba(14, 165, 233, 0.3);
+  user-select: none;
 
-  &:hover {
-    opacity: 0.92;
-    transform: translateY(-1px);
+  &.num {
+    justify-content: flex-end;
+  }
+
+  &:hover,
+  &.is-sorted {
+    color: var(--ink);
   }
 }
 
-@media (max-width: 768px) {
-  .holdings-table .table-head,
-  .holdings-table .table-row {
-    grid-template-columns: 1fr 1fr 1fr;
-  }
-  .col-num:nth-child(3),
-  .col-num:nth-child(4) { display: none; }
+.sort-arrow {
+  font-size: 14px;
+}
 
-  .orders-table .table-head,
-  .orders-table .table-row {
-    grid-template-columns: 1.2fr 0.8fr 1fr 1fr;
+@media (max-width: $phone) {
+  // Columns keep their widths (rows are 640px minimum from the global table rule); numerics drop to 14px
+  .holdings-table .tbl-head,
+  .holdings-table .tbl-row {
+    grid-template-columns: 72px 56px 80px 80px 88px 108px 104px;
+    gap: 8px;
+    padding-inline: 16px;
+    font-size: 14px;
   }
-  .orders-table .col-num:nth-child(5) { display: none; }
 
-  .connect-banner { padding: 32px 20px; }
-  .banner-content {
-    max-width: 100%;
-    h2 { font-size: 18px; }
+  .orders-table .tbl-head,
+  .orders-table .tbl-row {
+    gap: 8px;
+    padding-inline: 16px;
   }
+
   .connect-btn {
     width: 100%;
-    justify-content: center;
-    min-height: 48px;
   }
 }
 
-@media (max-width: 480px) {
-  .holdings-table .table-head { display: none; }
-  .holdings-table .table-row {
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    padding: 12px 16px;
+// ── Empty state card ──
+.card.empty-state {
+  padding: 32px 24px;
+  gap: 8px;
+
+  p {
+    margin: 0;
   }
 
-  .orders-table .table-head { display: none; }
-  .orders-table .table-row {
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    padding: 12px 16px;
+  .btn-primary {
+    margin-top: 8px;
   }
+}
+
+.empty-lead {
+  color: var(--ink);
+  font-weight: 800;
 }
