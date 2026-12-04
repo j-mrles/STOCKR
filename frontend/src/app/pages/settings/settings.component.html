@@ -1,108 +1,129 @@
-<section class="settings-wrapper">
-  <header class="page-header">
-    <h1>Settings</h1>
-    <p>Manage your account connections</p>
-  </header>
+<section class="settings-wrapper page-wrap">
+  <div class="settings-column">
+    <header class="page-header">
+      <div class="header-content">
+        <h1>Settings</h1>
+        <p>Manage your account connections</p>
+      </div>
+    </header>
 
-  <div class="loading-state" *ngIf="isLoading()">
-    <div class="spinner"></div>
-    <p>Loading...</p>
-  </div>
-
-  <!-- Success message -->
-  <div class="success-msg" *ngIf="loginMessage()">{{ loginMessage() }}</div>
-
-  <!-- Robinhood Connection Card -->
-  <div class="settings-card" *ngIf="!isLoading()">
-    <div class="card-header">
-      <h2>Robinhood</h2>
-      <span class="status-badge" [class.connected]="isConnected()" [class.disconnected]="!isConnected()">
-        {{ isConnected() ? 'Connected' : 'Not Connected' }}
-      </span>
-    </div>
-    <p class="card-desc">Connect your Robinhood account to view portfolio data, positions, and trade history in STOCKR.</p>
-
-    <!-- Connected state -->
-    <button
-      class="action-btn disconnect"
-      *ngIf="isConnected()"
-      (click)="disconnectRobinhood()"
-    >
-      Disconnect
-    </button>
-
-    <!-- Not connected — show login button -->
-    <button
-      class="action-btn connect"
-      *ngIf="!isConnected() && !showLoginForm()"
-      (click)="openLoginForm()"
-    >
-      Connect Robinhood
-    </button>
-
-    <!-- Login Form -->
-    <div class="login-form" *ngIf="showLoginForm() && !isConnected()">
-      <div class="form-error" *ngIf="loginError()">{{ loginError() }}</div>
-
-      <!-- Username/Password -->
-      <ng-container *ngIf="!showMfaForm()">
-        <div class="form-field">
-          <label>Robinhood Username or Email</label>
-          <input type="text" [(ngModel)]="username" placeholder="Username or email" [disabled]="isLoggingIn()" />
-        </div>
-        <div class="form-field">
-          <label>Password</label>
-          <input type="password" [(ngModel)]="password" placeholder="Password" [disabled]="isLoggingIn()" (keydown.enter)="submitLogin()" />
-        </div>
-        <div class="form-actions">
-          <button class="action-btn connect" (click)="submitLogin()" [disabled]="isLoggingIn() || !username || !password">
-            {{ isLoggingIn() ? 'Signing in...' : 'Sign In' }}
-          </button>
-          <button class="action-btn cancel" (click)="cancelLogin()">Cancel</button>
-        </div>
-      </ng-container>
-
-      <!-- MFA Code -->
-      <ng-container *ngIf="showMfaForm()">
-        <p class="mfa-message">{{ loginMessage() }}</p>
-        <div class="form-field">
-          <label>Verification Code</label>
-          <input type="text" [(ngModel)]="mfaCode" placeholder="Enter code" [disabled]="isLoggingIn()" (keydown.enter)="submitMfa()" autofocus />
-        </div>
-        <div class="form-actions">
-          <button class="action-btn connect" (click)="submitMfa()" [disabled]="isLoggingIn() || !mfaCode">
-            {{ isLoggingIn() ? 'Verifying...' : 'Verify' }}
-          </button>
-          <button class="action-btn cancel" (click)="cancelLogin()">Cancel</button>
-        </div>
-      </ng-container>
-
-      <p class="form-note">Your credentials are sent directly to Robinhood's servers and are not stored by STOCKR.</p>
-    </div>
-  </div>
-
-  <!-- Dev Mode: Claude Code Sync -->
-  <div class="settings-card dev-card" *ngIf="isDevMode() && !isLoading()">
-    <div class="card-header">
-      <h2>Dev Mode: Claude Code Sync</h2>
-      <span class="status-badge" [class.connected]="devSynced()" [class.disconnected]="!devSynced()">
-        {{ devSynced() ? 'Synced (' + devSyncPositions() + ' positions)' : 'Not Synced' }}
-      </span>
-    </div>
-    <p class="card-desc">Connect your Robinhood account through Claude Code for local development.</p>
-
-    <div class="waiting-state" *ngIf="isWaitingForSync()">
-      <div class="spinner"></div>
-      <p>Waiting for Claude Code to sync...</p>
+    <div class="loading-state" *ngIf="isLoading()">
+      <div class="spinner spinner--lg"></div>
+      <p>Loading...</p>
     </div>
 
-    <button class="action-btn connect" *ngIf="!devSynced() && !isWaitingForSync()" (click)="connectViaClaude()">
-      Connect via Claude Code
-    </button>
+    <!-- Success message -->
+    <div class="success-msg alert alert--success" role="status" *ngIf="loginMessage()">{{ loginMessage() }}</div>
 
-    <div class="dev-connected" *ngIf="devSynced() && !isWaitingForSync()">
-      <p class="connected-msg">Portfolio data synced via Claude Code.</p>
-      <button class="action-btn connect" (click)="connectViaClaude()">Re-sync</button>
+    <!-- Robinhood Connection Card -->
+    <div class="settings-card card" *ngIf="!isLoading()">
+      <div class="card-header">
+        <h2>Robinhood</h2>
+        <span
+          class="status-badge chip"
+          [class.connected]="isConnected()"
+          [class.disconnected]="!isConnected()"
+          [class.chip--gain]="isConnected()"
+          [class.chip--neutral]="!isConnected()"
+        >
+          {{ isConnected() ? 'Connected' : 'Not Connected' }}
+        </span>
+      </div>
+      <p class="card-desc">Connect your Robinhood account to view portfolio data, positions, and trade history in STOCKR.</p>
+
+      <!-- Connected state -->
+      <button
+        class="action-btn disconnect btn-danger"
+        *ngIf="isConnected()"
+        (click)="disconnectRobinhood()"
+      >
+        Disconnect
+      </button>
+
+      <!-- Not connected — show login button -->
+      <button
+        class="action-btn connect btn-primary"
+        *ngIf="!isConnected() && !showLoginForm()"
+        (click)="openLoginForm()"
+      >
+        Connect Robinhood
+      </button>
+
+      <!-- Login Form -->
+      <div class="login-form" *ngIf="showLoginForm() && !isConnected()">
+        <div class="form-error alert alert--error" role="alert" *ngIf="loginError()">
+          <p class="alert-msg">{{ loginError() }}</p>
+          <p class="alert-next">
+            {{ showMfaForm() ? 'Check the code, then tap Verify again.' : 'Check your Robinhood username and password, then tap Sign In again.' }}
+          </p>
+        </div>
+
+        <!-- Username/Password -->
+        <ng-container *ngIf="!showMfaForm()">
+          <div class="form-field">
+            <label for="rh-username">Robinhood Username or Email</label>
+            <input id="rh-username" type="text" [(ngModel)]="username" placeholder="Username or email" [disabled]="isLoggingIn()" />
+          </div>
+          <div class="form-field">
+            <label for="rh-password">Password</label>
+            <input id="rh-password" type="password" [(ngModel)]="password" placeholder="Password" [disabled]="isLoggingIn()" (keydown.enter)="submitLogin()" />
+          </div>
+          <div class="form-actions">
+            <button class="action-btn connect btn-primary" (click)="submitLogin()" [disabled]="isLoggingIn() || !username || !password">
+              {{ isLoggingIn() ? 'Signing in...' : 'Sign In' }}
+            </button>
+            <button class="action-btn cancel btn-ghost" (click)="cancelLogin()">Cancel Robinhood sign-in</button>
+          </div>
+        </ng-container>
+
+        <!-- MFA Code -->
+        <ng-container *ngIf="showMfaForm()">
+          <p class="mfa-message">{{ loginMessage() }}</p>
+          <div class="form-field">
+            <label for="rh-mfa">Verification Code</label>
+            <input id="rh-mfa" type="text" [(ngModel)]="mfaCode" placeholder="Enter code" [disabled]="isLoggingIn()" (keydown.enter)="submitMfa()" autofocus />
+          </div>
+          <div class="form-actions">
+            <button class="action-btn connect btn-primary" (click)="submitMfa()" [disabled]="isLoggingIn() || !mfaCode">
+              {{ isLoggingIn() ? 'Verifying...' : 'Verify' }}
+            </button>
+            <button class="action-btn cancel btn-ghost" (click)="cancelLogin()">Cancel Robinhood sign-in</button>
+          </div>
+        </ng-container>
+
+        <p class="form-note">Your credentials are sent directly to Robinhood's servers and are not stored by STOCKR.</p>
+      </div>
+    </div>
+
+    <!-- Dev Mode: Claude Code Sync -->
+    <div class="settings-card card dev-card" *ngIf="isDevMode() && !isLoading()">
+      <div class="card-header">
+        <h2>Dev Mode: Claude Code Sync</h2>
+        <span
+          class="status-badge chip"
+          [class.connected]="devSynced()"
+          [class.disconnected]="!devSynced()"
+          [class.chip--gain]="devSynced()"
+          [class.chip--neutral]="!devSynced()"
+        >
+          {{ devSynced() ? 'Synced (' + devSyncPositions() + ' positions)' : 'Not Synced' }}
+        </span>
+      </div>
+      <p class="card-desc">Connect your Robinhood account through Claude Code for local development.</p>
+
+      <div class="waiting-state" *ngIf="isWaitingForSync()">
+        <div class="spinner"></div>
+        <p>Waiting for Claude Code to sync...</p>
+      </div>
+
+      <button class="action-btn connect btn-primary btn-primary--sm" *ngIf="!devSynced() && !isWaitingForSync()" (click)="connectViaClaude()">
+        Connect via Claude Code
+      </button>
+
+      <div class="dev-connected" *ngIf="devSynced() && !isWaitingForSync()">
+        <p class="connected-msg">Portfolio data synced via Claude Code.</p>
+        <button class="action-btn connect btn-primary btn-primary--sm" (click)="connectViaClaude()">Re-sync</button>
+      </div>
     </div>
   </div>
 </section>

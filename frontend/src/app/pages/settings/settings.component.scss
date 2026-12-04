@@ -1,304 +1,124 @@
-.settings-wrapper {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 40px 24px;
+// Settings (Phase 7 plan 07-10). Layout only: .card, .chip, .alert, .btn-*, .form-field, .spinner,
+// .page-wrap, .page-header and the state classes are global primitives in styles.scss.
+:host {
+  display: block;
+}
+
+.settings-column {
   display: flex;
   flex-direction: column;
   gap: 32px;
-}
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  min-width: 0;
 
-.page-header {
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 24px;
-
-  h1 {
-    font-size: 32px;
-    font-weight: 700;
-    color: var(--text-primary);
-    margin: 0;
-    font-family: inherit;
-  }
-  p {
-    color: var(--text-secondary);
-    margin: 4px 0 0;
-    font-size: 14px;
-    font-family: inherit;
+  @media (max-width: 767px) {
+    gap: 24px;
   }
 }
 
-.loading-state {
-  text-align: center;
-  padding: 60px 0;
-  color: var(--text-secondary);
-  .spinner {
-    width: 32px;
-    height: 32px;
-    margin: 0 auto 16px;
-    border: 2px solid var(--border);
-    border-top-color: var(--accent);
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-  }
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-@keyframes gradientShift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-.settings-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: var(--card-shadow);
+.header-content {
+  min-width: 0;
 }
 
 .card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
-  h2 {
-    font-size: 18px;
-    font-weight: 600;
-    color: var(--text-primary);
-    margin: 0;
-    font-family: inherit;
-  }
-}
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 16px;
 
-.status-badge {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 4px 12px;
-  border-radius: 20px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-family: inherit;
-  &.connected {
-    background: rgba(98, 192, 115, 0.15);
-    color: var(--success);
-  }
-  &.disconnected {
-    background: rgba(153, 153, 153, 0.15);
-    color: var(--text-secondary);
+  h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.2;
   }
 }
 
 .card-desc {
-  font-size: 14px;
-  color: var(--text-secondary);
-  margin: 0 0 20px;
+  margin: 0 0 24px;
+  color: var(--ink-secondary);
+  font-size: 16px;
   line-height: 1.5;
-  font-family: inherit;
-}
-
-.action-btn {
-  padding: 10px 24px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  border: none;
-  transition: opacity 0.2s, box-shadow 0.2s;
-  font-family: inherit;
-
-  &:hover { opacity: 0.85; }
-
-  &.connect {
-    background: var(--gradient);
-    background-size: 200% 200%;
-    animation: gradientShift 3s ease infinite;
-    color: #fff;
-    box-shadow: 0 4px 15px rgba(82, 168, 255, 0.3);
-
-    &:hover {
-      box-shadow: 0 6px 20px rgba(82, 168, 255, 0.45);
-    }
-  }
-
-  &.disconnect {
-    background: rgba(229, 83, 75, 0.15);
-    color: var(--error);
-  }
 }
 
 // Login form
 .login-form {
-  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   padding-top: 16px;
-  border-top: 1px solid var(--border);
-}
-
-.form-field {
-  margin-bottom: 16px;
-  label {
-    display: block;
-    font-size: 13px;
-    color: var(--text-secondary);
-    margin-bottom: 6px;
-    font-family: inherit;
-  }
-  input {
-    width: 100%;
-    padding: 10px 14px;
-    background: var(--bg-alt);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    color: var(--text-primary);
-    font-size: 14px;
-    font-family: inherit;
-    outline: none;
-    box-sizing: border-box;
-    transition: border-color 0.2s;
-
-    &:focus { border-color: var(--accent); }
-    &::placeholder { color: var(--text-secondary); opacity: 0.6; }
-    &:disabled { opacity: 0.5; }
-  }
+  border-top: 1px solid var(--line);
 }
 
 .form-actions {
   display: flex;
-  gap: 10px;
-  margin-top: 4px;
-}
-
-.action-btn.cancel {
-  background: transparent;
-  color: var(--text-secondary);
-  border: 1px solid var(--border);
-  &:hover { border-color: var(--text-secondary); }
-}
-
-.action-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .form-error {
-  background: rgba(229, 83, 75, 0.1);
-  color: var(--error);
-  padding: 10px 14px;
-  border-radius: 8px;
-  font-size: 13px;
-  margin-bottom: 16px;
-  font-family: inherit;
-}
-
-.form-note {
-  font-size: 11px;
-  color: var(--text-secondary);
-  margin: 16px 0 0;
-  font-style: italic;
-  font-family: inherit;
+  p {
+    margin: 0;
+  }
 }
 
 .mfa-message {
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.form-note {
+  margin: 0;
+  color: var(--ink-muted);
   font-size: 14px;
-  color: var(--accent);
-  margin: 0 0 16px;
-  font-family: inherit;
+  line-height: 1.4;
 }
 
 .success-msg {
-  background: rgba(98, 192, 115, 0.1);
-  color: var(--success);
-  padding: 12px 16px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  font-family: inherit;
+  font-size: 16px;
 }
 
+// Dev card: dashed outline on cream-200, no elevation
 .dev-card {
-  border-color: rgba(82, 168, 255, 0.3);
-}
-
-.dev-command {
-  background: var(--bg-alt);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 12px 16px;
-  margin: 12px 0;
-  code {
-    font-size: 14px;
-    color: var(--accent);
-  }
-}
-
-.dev-note {
-  font-size: 12px !important;
-  font-style: italic;
-  margin-top: 8px !important;
+  border: 2px dashed var(--border-input);
+  background: var(--cream-200);
+  box-shadow: none;
 }
 
 .waiting-state {
-  text-align: center;
-  padding: 20px 0;
-  color: var(--text-secondary);
-  .spinner {
-    width: 24px;
-    height: 24px;
-    margin: 0 auto 12px;
-    border: 2px solid var(--border);
-    border-top-color: var(--accent);
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-  }
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 0;
+  color: var(--ink-secondary);
+
   p {
-    margin: 0 0 4px;
-    font-size: 14px;
-    font-family: inherit;
+    margin: 0;
+    font-size: 16px;
   }
 }
 
 .dev-connected {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 16px;
 }
 
 .connected-msg {
-  font-size: 14px;
-  color: var(--success);
   margin: 0;
-  font-family: inherit;
+  color: var(--ink);
+  font-size: 16px;
 }
 
-@media (max-width: 768px) {
-  .settings-wrapper {
-    padding: 24px 16px;
-    gap: 24px;
-  }
-
-  .page-header h1 { font-size: 24px; }
-
-  .settings-card { padding: 20px; }
-
-  .action-btn {
+@media (max-width: 767px) {
+  .settings-wrapper .form-actions .action-btn,
+  .settings-wrapper .settings-card > .action-btn {
     width: 100%;
-    min-height: 48px;
-    padding: 12px 24px;
-  }
-}
-
-@media (max-width: 480px) {
-  .settings-wrapper {
-    padding: 16px 12px;
-  }
-
-  .page-header h1 { font-size: 22px; }
-
-  .card-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
   }
 }
