@@ -1,25 +1,25 @@
-<section class="news-wrapper">
+<section class="news-wrapper page-wrap">
   <header class="page-header">
     <div class="header-content">
-      <div>
-        <h1>News & Insights</h1>
-        <p>Stay informed with real-time market intelligence</p>
-      </div>
-      <button class="refresh-btn" (click)="refreshNews()" [disabled]="isLoading()">
-        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="23 4 23 10 17 10"></polyline>
-          <polyline points="1 20 1 14 7 14"></polyline>
-          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-        </svg>
-        Refresh
-      </button>
+      <h1>News & Insights</h1>
+      <p>Stay informed with real-time market intelligence</p>
     </div>
+    <button class="refresh-btn btn-secondary" (click)="refreshNews()" [disabled]="isLoading()">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="23 4 23 10 17 10"></polyline>
+        <polyline points="1 20 1 14 7 14"></polyline>
+        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+      </svg>
+      Refresh
+    </button>
   </header>
 
   <!-- Tabs -->
-  <nav class="news-tabs">
+  <nav class="news-tabs segmented" role="tablist" aria-label="News source">
     <button
       class="tab-btn"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'market'"
       [class.active]="activeTab() === 'market'"
       (click)="switchTab('market')"
     >
@@ -27,49 +27,52 @@
     </button>
     <button
       class="tab-btn"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'portfolio'"
       [class.active]="activeTab() === 'portfolio'"
       (click)="switchTab('portfolio')"
     >
       My Portfolio
-      <span class="tab-badge" *ngIf="watchlistSymbols().length > 0">{{ watchlistSymbols().length }}</span>
+      <span class="tab-badge chip chip--neutral" *ngIf="watchlistSymbols().length > 0">{{ watchlistSymbols().length }}</span>
     </button>
   </nav>
 
   <!-- Loading State -->
   <div class="loading-state" *ngIf="isLoading()">
-    <div class="spinner"></div>
+    <div class="spinner spinner--lg"></div>
     <p>{{ activeTab() === 'portfolio' ? 'Finding news for your stocks...' : 'Loading latest news...' }}</p>
   </div>
 
   <!-- Error State -->
-  <div class="error-state" *ngIf="error() && !isLoading()">
+  <div class="error-state card card--xl" role="alert" *ngIf="error() && !isLoading()">
     <div class="error-icon">
-      <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
-        <path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke="#e5534b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path class="error-icon-stroke" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
     </div>
     <p>{{ error() }}</p>
-    <button class="retry-btn" (click)="refreshNews()">Try Again</button>
+    <button class="retry-btn btn-secondary" (click)="refreshNews()">Try Again</button>
   </div>
 
   <!-- Portfolio: not logged in -->
-  <div class="empty-state" *ngIf="!isLoading() && !error() && activeTab() === 'portfolio' && !isAuthenticated()">
-    <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
-      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke="var(--text-secondary)" stroke-width="1.5" stroke-linecap="round"/>
-      <circle cx="12" cy="7" r="4" stroke="var(--text-secondary)" stroke-width="1.5"/>
+  <div class="empty-state card card--xl" *ngIf="!isLoading() && !error() && activeTab() === 'portfolio' && !isAuthenticated()">
+    <svg class="empty-icon" width="48" height="48" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="12" cy="7" r="4" stroke-width="1.5"/>
     </svg>
     <p>Sign in to see news for your watchlist</p>
   </div>
 
   <!-- Portfolio: logged in but watchlist empty -->
-  <div class="empty-state" *ngIf="!isLoading() && !error() && activeTab() === 'portfolio' && isAuthenticated() && watchlistSymbols().length === 0">
+  <div class="empty-state card card--xl" *ngIf="!isLoading() && !error() && activeTab() === 'portfolio' && isAuthenticated() && watchlistSymbols().length === 0">
     <p>Add stocks to your watchlist to see portfolio news here.</p>
   </div>
 
   <!-- News Articles -->
   <div class="articles-grid" *ngIf="!isLoading() && !error() && articles.length > 0">
     <article
-      class="article-card"
+      class="article-card card card-hover"
+      tabindex="0"
       *ngFor="let article of articles"
       (click)="openArticle(article.url)"
     >
@@ -81,9 +84,9 @@
       <p class="article-summary" *ngIf="article.summary">{{ article.summary }}</p>
       <div class="article-footer">
         <div class="symbol-tags" *ngIf="article.relevant_symbols && article.relevant_symbols.length > 0">
-          <span class="symbol-tag" *ngFor="let sym of article.relevant_symbols">{{ sym }}</span>
+          <span class="symbol-tag chip chip--neutral" *ngFor="let sym of article.relevant_symbols">{{ sym }}</span>
         </div>
-        <a class="article-link" [href]="article.url" target="_blank" (click)="$event.stopPropagation()">
+        <a class="article-link" [href]="article.url" target="_blank" rel="noopener" (click)="$event.stopPropagation()">
           Read more →
         </a>
       </div>
@@ -91,7 +94,8 @@
   </div>
 
   <!-- Empty State (articles loaded but empty) -->
-  <div class="empty-state" *ngIf="!isLoading() && !error() && articles.length === 0 && (activeTab() === 'market' || (isAuthenticated() && watchlistSymbols().length > 0))">
+  <div class="empty-state card card--xl" *ngIf="!isLoading() && !error() && articles.length === 0 && (activeTab() === 'market' || (isAuthenticated() && watchlistSymbols().length > 0))">
     <p>No news available at the moment.</p>
+    <p>Tap Refresh to check again.</p>
   </div>
 </section>
