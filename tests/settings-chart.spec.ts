@@ -66,3 +66,57 @@ test('settings sign-in error shows the recovery line', async ({ page }) => {
   expect(state.requests).toContain('POST /api/robinhood/auth/login');
   expect(state.unexpected).toEqual([]);
 });
+
+// ── Stock chart (on /home) ──
+
+test('chart sizes and themes @1440 and @390', async ({ page }) => {
+  const state = await openPage(page, '/home');
+
+  const container = page.locator('app-stock-chart .chart-container');
+  await expect(container.locator('canvas').first()).toBeAttached();
+  await expect(page.locator('app-stock-chart .chart-overlay')).toHaveCount(0);
+
+  // 1440x900: 360px tall
+  await expect.poll(async () => Math.round((await container.boundingBox())!.height)).toBe(360);
+
+  // The chart sits on a cream card; the canvas is painted from the --card token read at init.
+  const cssCard = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--card').trim());
+  expect(cssCard).not.toBe('');
+  const wrapperBg = await page.locator('app-stock-chart .chart-card').evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(wrapperBg).toBe('rgb(255, 248, 236)');
+  const pixel = await container.locator('canvas').first().evaluate((c: HTMLCanvasElement) => {
+    const ctx = c.getContext('2d');
+    return ctx ? Array.from(ctx.getImageData(2, 2, 1, 1).data) : null;
+  });
+  expect(pixel).not.toBeNull();
+  expect(pixel!.slice(0, 3)).toEqual([255, 248, 236]);
+
+  // 390x844: 280px tall, and the chart follows its container width without overflow
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(async () => Math.round((await container.boundingBox())!.height)).toBe(280);
+  await expect
+    .poll(async () => {
+      const w = (await container.boundingBox())!.width;
+      const cw = (await container.locator('canvas').first().boundingBox())!.width;
+      return cw <= w + 1;
+    })
+    .toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
+
+  expect(state.unexpected).toEqual([]);
+});
+
+test('chart period tabs expose selection', async ({ page }) => {
+  const state = await openPage(page, '/home');
+
+  const tabs = page.locator('.period-tabs [role="tab"]');
+  await expect(tabs).toHaveCount(5);
+  await expect(page.locator('.period-tabs [role="tab"][aria-selected="true"]')).toHaveCount(1);
+  await expect(page.locator('.period-tabs [role="tab"][aria-selected="true"]')).toHaveText('1M');
+
+  await tabs.filter({ hasText: '1Y' }).click();
+  await expect(page.locator('.period-tabs [role="tab"][aria-selected="true"]')).toHaveText('1Y');
+  await expect(page.locator('.period-tabs [role="tab"][aria-selected="true"]')).toHaveCount(1);
+
+  expect(state.unexpected).toEqual([]);
+});

@@ -30,10 +30,8 @@ export interface ChartStock {
   compositeScore?: number;
 }
 
-const PALETTE = [
-  '#00e5ff', '#7c4dff', '#ff6d00', '#00e676',
-  '#ff4081', '#ffea00', '#00bfa5', '#ff6e40',
-];
+// Series colors: categorical, >= 4.73:1 on the cream card. The only color literals in this file.
+const CHART_PALETTE = ['#1D4ED8', '#B45309', '#7E22CE', '#0F766E', '#BE185D', '#4D7C0F', '#0369A1', '#52524E'] as const;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyLineSeries = ISeriesApi<any>;
@@ -124,34 +122,33 @@ export class StockChartComponent implements AfterViewInit, OnChanges, OnDestroy 
 
   colorFor(symbol: string): string {
     const idx = this.stocks.findIndex(s => s.symbol === symbol);
-    return PALETTE[idx % PALETTE.length];
+    return CHART_PALETTE[idx % CHART_PALETTE.length];
   }
 
   private initChart(): void {
     const el = this.chartContainer.nativeElement;
+    // lightweight-charts accepts color strings only, so the CSS tokens are read once here.
+    const css = getComputedStyle(document.documentElement);
+    const token = (name: string): string => css.getPropertyValue(name).trim();
+
     this.chart = createChart(el, {
       layout: {
-        background: { type: ColorType.Solid, color: '#0d1117' },
-        textColor: '#8b949e',
+        background: { type: ColorType.Solid, color: token('--card') },
+        textColor: token('--ink-secondary'),
       },
       grid: {
-        vertLines: { color: '#1c2128' },
-        horzLines: { color: '#1c2128' },
+        vertLines: { color: token('--cream-200') },
+        horzLines: { color: token('--cream-200') },
       },
       crosshair: {
-        vertLine: { color: '#444c56' },
-        horzLine: { color: '#444c56' },
+        vertLine: { color: token('--ink-muted') },
+        horzLine: { color: token('--ink-muted') },
       },
-      rightPriceScale: { borderColor: '#1c2128' },
-      timeScale: { borderColor: '#1c2128', timeVisible: true },
-      width: el.clientWidth,
-      height: 320,
+      rightPriceScale: { borderColor: token('--cream-200') },
+      timeScale: { borderColor: token('--cream-200'), timeVisible: true },
+      // Width and height follow the container (360px, 280px below 768px) via its own ResizeObserver.
+      autoSize: true,
     });
-
-    const resizeObserver = new ResizeObserver(() => {
-      this.chart?.applyOptions({ width: el.clientWidth });
-    });
-    resizeObserver.observe(el);
   }
 
   private clearSeries(): void {
@@ -189,7 +186,7 @@ export class StockChartComponent implements AfterViewInit, OnChanges, OnDestroy 
         const data = batchResults[stock.symbol];
         if (!data || !this.chart) return;
 
-        const color = PALETTE[idx % PALETTE.length];
+        const color = CHART_PALETTE[idx % CHART_PALETTE.length];
         const visible = this.stockToggles()[stock.symbol] ?? true;
 
         const priceSeries = this.chart.addSeries(LineSeries, {
