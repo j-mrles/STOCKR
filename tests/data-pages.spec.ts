@@ -108,3 +108,62 @@ test('data portfolio error state', async ({ page }) => {
   await expect(alert).toContainText('reconnect Robinhood in Settings.');
   expect(state.unexpected).toEqual([]);
 });
+
+// ── Analytics ──
+
+test('data analytics renders allocation and trades', async ({ page }) => {
+  const state = await openPage(page, '/analytics');
+
+  await expect(page.getByRole('heading', { name: 'Analytics', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Portfolio Allocation' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Trade History' })).toBeVisible();
+  await expect(page.locator('.alloc-row')).toHaveCount(3);
+
+  const rows = page.locator('.trades-table .tbl-row');
+  await expect(rows).toHaveCount(3);
+  for (let i = 0; i < 3; i++) {
+    await expect(rows.nth(i).locator('.chip--action')).toHaveText(/^(BUY|SELL)$/);
+  }
+  await expect(page.locator('.trades-table .chip--solid-buy')).toHaveCount(2);
+  await expect(page.locator('.trades-table .chip--solid-sell')).toHaveCount(1);
+  expect(state.unexpected).toEqual([]);
+});
+
+test('data analytics empty state', async ({ page }) => {
+  const state = await openPage(page, '/analytics', { fixtures: { '/api/robinhood/history': [] } });
+
+  const empty = page.locator('.empty-state');
+  await expect(empty).toBeVisible();
+  const lines = (await empty.locator('p').allInnerTexts()).map((t) => t.trim());
+  expect(lines).toEqual(['No trade history found.', 'Approve a recommendation to place your first trade.']);
+
+  await empty.getByRole('link', { name: 'Go to Approvals' }).click();
+  await expect(page).toHaveURL(/\/approvals$/);
+  expect(state.unexpected).toEqual([]);
+});
+
+test('data tables scroll inside their region @390', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const state = await mockedOpen(page);
+
+  for (const route of ['/portfolio', '/analytics']) {
+    await page.goto(route);
+    const regions = page.locator('.table-card[role="region"]');
+    await expect(regions.first()).toBeVisible();
+    const count = await regions.count();
+    expect(count).toBeGreaterThan(0);
+    for (let i = 0; i < count; i++) {
+      const m = await regions.nth(i).evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth, tab: el.getAttribute('tabindex') }));
+      expect(m.sw).toBeGreaterThan(m.cw);
+      expect(m.tab).toBe('0');
+    }
+    const pageOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(pageOverflow).toBeLessThanOrEqual(0);
+  }
+  expect(state.unexpected).toEqual([]);
+});
+
+async function mockedOpen(page: Page) {
+  await seedAuth(page);
+  return mockApi(page, { fixtures: { '/api/robinhood/orders': ACTIVE_ORDERS } });
+}
