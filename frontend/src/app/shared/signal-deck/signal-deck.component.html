@@ -186,9 +186,8 @@
             </div>
 
             <div class="confirmation-row card--deep" *ngIf="getCardState(rec.id).pendingConfirm !== null">
-              <p class="confirm-text">{{ getConfirmText(rec, getCardState(rec.id).pendingConfirm!) }}</p>
+              <p class="confirm-text" #confirmText tabindex="-1">{{ getConfirmText(rec, getCardState(rec.id).pendingConfirm!) }}</p>
               <button
-                #confirmBtn
                 type="button"
                 class="btn-primary btn-primary--sm"
                 (click)="confirmAction(rec.id)"
