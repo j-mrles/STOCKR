@@ -34,7 +34,7 @@
 **Goal:** Restyle every page and component of the Angular frontend to follow the "K · Deck" design direction (forest-green app, cream cards, butter-yellow actions, Bricolage Grotesque, 32px radii, one theme; signal deck as the Approvals layout and top of Home) without changing app behavior. Origin reference: the Red Otter design system (C:\Users\javie\Desktop\DEV\red-otter-app\red-otter). Contract: .planning/phases/07-ui-rebuild/07-UI-SPEC.md.
 **Requirements**: TBD
 **Depends on:** Phase 6
-**Plans:** 10/12 plans executed
+**Plans:** 12/12 plans executed
 
 Plans:
 **Wave 1**
@@ -60,7 +60,7 @@ Plans:
 - [x] 07-10-PLAN.md — Settings, Learn and the token-themed stock chart
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 07-11-PLAN.md — Phase gate, mocked review harness (D-16), push and open PR
+- [x] 07-11-PLAN.md — Phase gate, mocked review harness (D-16), push and open PR
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 07-12-PLAN.md — D-10 human checkpoint and one-way merge to main
+- [x] 07-12-PLAN.md — D-10 human checkpoint and one-way merge to main
