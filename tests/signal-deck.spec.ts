@@ -205,17 +205,19 @@ test('deck load error', async ({ page }) => {
   expect(state.unexpected).toEqual([]);
 });
 
-test('deck focus moves to Confirm, then to the next card heading', async ({ page }) => {
+test('deck focus moves to the confirm sentence (never the Confirm button), then to the next card heading', async ({ page }) => {
   await seedAuth(page);
   const state = await mockApi(page, { recs: THREE_RECS });
   await page.goto('/approvals');
 
   await page.locator('button.btn-approve').click();
-  await expect(confirmBtn(page)).toBeFocused();
+  await expect(page.locator('.confirm-text')).toBeFocused();
+  await expect(confirmBtn(page)).not.toBeFocused();
   await page.getByRole('button', { name: 'Go Back' }).click();
 
   await page.locator('button.btn-reject').click();
-  await expect(confirmBtn(page)).toBeFocused();
+  await expect(page.locator('.confirm-text')).toBeFocused();
+  await expect(confirmBtn(page)).not.toBeFocused();
   await confirmBtn(page).click();
   await page.getByRole('button', { name: 'Next signal' }).click();
   await expect(page.locator('#deck-ticker-2')).toBeFocused();
@@ -460,5 +462,57 @@ test('deck analyze error shows the recovery line', async ({ page }) => {
   await expect(alert).toBeVisible();
   await expect(alert).toContainText('Tap Analyze Now to try again.');
   expect(state.orderPosts).toEqual([]);
+  expect(state.unexpected).toEqual([]);
+});
+
+// Hotfix CR-01: a held Enter key (keyboard auto-repeat) on Approve must never fall through into Confirm.
+test('deck held Enter on Approve cannot confirm an order (CR-01)', async ({ page }) => {
+  await seedAuth(page);
+  const state = await mockApi(page, { recs: THREE_RECS });
+  await page.goto('/approvals');
+
+  await page.locator('button.btn-approve').focus();
+  // First press opens the confirm step; the repeats model keyboard auto-repeat while the key is held.
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('You are about to place a market buy order for NVDA. Confirm?')).toBeVisible();
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press('Enter');
+  }
+  await expect(page.locator('.confirm-text')).toBeFocused();
+  expect(state.orderPosts).toHaveLength(0);
+  await expect(confirmBtn(page)).toBeVisible();
+
+  // A deliberate press on Confirm still works and places exactly one order.
+  await confirmBtn(page).click();
+  await expect(page.getByText('ID: ord-123')).toBeVisible();
+  expect(state.orderPosts).toHaveLength(1);
+  expect(state.unexpected).toEqual([]);
+});
+
+// Hotfix WR-02: a recommendation without reasoning must not crash the deck.
+test('deck renders a recommendation with null reasoning (WR-02)', async ({ page }) => {
+  await seedAuth(page);
+  const recs = [{ ...THREE_RECS[0], reasoning: null as unknown as string }, THREE_RECS[1]];
+  const state = await mockApi(page, { recs });
+  await page.goto('/approvals');
+
+  await expect(page.getByText('Signal 1 of 2')).toBeVisible();
+  await expect(page.locator('button.btn-approve')).toBeVisible();
+  await page.getByRole('button', { name: 'Tell me more' }).click();
+  await expect(page.getByRole('button', { name: 'Show less' })).toBeVisible();
+  expect(state.unexpected).toEqual([]);
+});
+
+// Hotfix WR-01: a fast double press on Confirm for a reject sends exactly one reject.
+test('deck double Confirm on Reject sends one reject (WR-01)', async ({ page }) => {
+  await seedAuth(page);
+  const state = await mockApi(page, { recs: THREE_RECS });
+  await page.goto('/approvals');
+
+  await page.locator('button.btn-reject').click();
+  await confirmBtn(page).dblclick();
+  await expect(page.getByRole('button', { name: 'Next signal' })).toBeVisible();
+  expect(state.rejectPosts).toHaveLength(1);
+  expect(state.orderPosts).toHaveLength(0);
   expect(state.unexpected).toEqual([]);
 });
