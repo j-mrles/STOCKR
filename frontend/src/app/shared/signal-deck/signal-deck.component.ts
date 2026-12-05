@@ -25,8 +25,9 @@ import {
  * D-06 pitch rule: the first sentence of the reasoning. Splits on the first . ! or ?
  * that is followed by whitespace, so decimals such as "61.2" never split.
  */
-export function firstSentence(text: string): string {
-  const trimmed = text.trim();
+export function firstSentence(text: string | null | undefined): string {
+  // WR-02: a recommendation with null reasoning must not crash the whole deck.
+  const trimmed = (text ?? '').trim();
   const match = trimmed.match(/^[\s\S]*?[.!?](?=\s)/);
   return match ? match[0] : trimmed;
 }
@@ -75,10 +76,18 @@ export class SignalDeckComponent implements OnInit, OnDestroy {
   /** Set after an advance so the next card heading receives focus (Pitfall 5). */
   private focusNextHeading = false;
 
-  @ViewChild('confirmBtn')
-  set confirmBtn(ref: ElementRef<HTMLButtonElement> | undefined) {
+  /**
+   * CR-01: when the confirmation row opens, focus goes to the confirm SENTENCE, never to the
+   * Confirm button. Focusing the button let a held Enter key (keyboard auto-repeat) on Approve
+   * fall straight through into Confirm and place a real order without a deliberate second press.
+   */
+  @ViewChild('confirmText')
+  set confirmText(ref: ElementRef<HTMLElement> | undefined) {
     ref?.nativeElement.focus();
   }
+
+  /** WR-01: rejects currently in flight, so a second Confirm cannot send a duplicate reject. */
+  private readonly rejectInFlight = new Set<number>();
 
   @ViewChild('deckTicker')
   set deckTicker(ref: ElementRef<HTMLElement> | undefined) {
@@ -155,6 +164,11 @@ export class SignalDeckComponent implements OnInit, OnDestroy {
   confirmAction(id: number): void {
     const state = this.getCardState(id);
     if (!state.pendingConfirm) return;
+    // WR-01: enforce in the component what the template's [disabled] binding expresses, so a
+    // stale OnPush view (expired while the row sat open) or a fast second press cannot act.
+    if (state.submitting || state.outcome !== null || this.rejectInFlight.has(id)) return;
+    const rec = this.recommendations().find((r) => r.id === id);
+    if (!rec || this.isExpired(rec.expiresAt)) return;
 
     const action = state.pendingConfirm;
 
@@ -191,8 +205,10 @@ export class SignalDeckComponent implements OnInit, OnDestroy {
       });
     } else {
       this.actionError.set(null);
+      this.rejectInFlight.add(id);
       this.recommendationsService.reject(id).pipe(takeUntil(this.destroy$)).subscribe({
         next: () => {
+          this.rejectInFlight.delete(id);
           const newMap = new Map(this.cardState());
           newMap.set(id, {
             ...this.getCardState(id),
@@ -202,6 +218,7 @@ export class SignalDeckComponent implements OnInit, OnDestroy {
           this.cardState.set(newMap);
         },
         error: (err) => {
+          this.rejectInFlight.delete(id);
           console.error('Reject failed:', err);
           this.actionError.set('Rejection failed. Please try again.');
         }
@@ -310,6 +327,6 @@ export class SignalDeckComponent implements OnInit, OnDestroy {
 
   /** D-06: show the full reasoning under Tell me more only when it adds something. */
   showFullReasoning(rec: RecommendationResponse): boolean {
-    return rec.reasoning.trim() !== this.pitch(rec);
+    return (rec.reasoning ?? '').trim() !== this.pitch(rec);
   }
 }
