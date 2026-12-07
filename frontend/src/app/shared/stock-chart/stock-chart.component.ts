@@ -215,6 +215,8 @@ export class StockChartComponent implements AfterViewInit, OnChanges, OnDestroy 
       period
     ).pipe(
       catchError(() => {
+        // A failed load must not count as loaded, so the next equal input retries.
+        this.loadedKey = null;
         this.clearSeries();
         this.error.set('Failed to load chart data.');
         this.loading.set(false);
