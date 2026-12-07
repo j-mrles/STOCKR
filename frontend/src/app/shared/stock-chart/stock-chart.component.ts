@@ -22,6 +22,7 @@ import {
   UTCTimestamp,
   ColorType,
 } from 'lightweight-charts';
+import { EMPTY, Subscription } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { PriceHistoryService, ChartPeriod } from '../../core/prices/price-history.service';
 
@@ -82,6 +83,7 @@ export class StockChartComponent implements AfterViewInit, OnChanges, OnDestroy 
   private chart: IChartApi | null = null;
   private seriesMap: StockSeries[] = [];
   private initialized = false;
+  private loadSub: Subscription | null = null;
 
   ngAfterViewInit(): void {
     this.initChart();
@@ -99,7 +101,10 @@ export class StockChartComponent implements AfterViewInit, OnChanges, OnDestroy 
   }
 
   ngOnDestroy(): void {
+    this.loadSub?.unsubscribe();
+    this.loadSub = null;
     this.chart?.remove();
+    this.chart = null;
   }
 
   setPeriod(period: ChartPeriod): void {
@@ -173,29 +178,37 @@ export class StockChartComponent implements AfterViewInit, OnChanges, OnDestroy 
   }
 
   private loadAll(): void {
+    // Cancel any in-flight load first: unsubscribing aborts the XHR, so only the newest load can touch the chart.
+    this.loadSub?.unsubscribe();
+    this.loadSub = null;
+
     if (!this.chart || this.stocks.length === 0) return;
+
+    const stocks = this.stocks.slice();
+    const period = this.activePeriod();
+
     this.loading.set(true);
     this.error.set(null);
-    this.clearSeries();
 
     // init toggles for new stocks
     const toggles: Record<string, boolean> = { ...this.stockToggles() };
-    this.stocks.forEach(s => { if (toggles[s.symbol] === undefined) toggles[s.symbol] = true; });
+    stocks.forEach(s => { if (toggles[s.symbol] === undefined) toggles[s.symbol] = true; });
     this.stockToggles.set(toggles);
 
-    const period = this.activePeriod();
-
-    this.priceHistoryService.getBatchHistory(
-      this.stocks.map(s => ({ symbol: s.symbol, compositeScore: s.compositeScore })),
+    this.loadSub = this.priceHistoryService.getBatchHistory(
+      stocks.map(s => ({ symbol: s.symbol, compositeScore: s.compositeScore })),
       period
     ).pipe(
       catchError(() => {
+        this.clearSeries();
         this.error.set('Failed to load chart data.');
         this.loading.set(false);
-        return [];
+        return EMPTY;
       })
     ).subscribe(batchResults => {
-      this.stocks.forEach((stock, idx) => {
+      // Clear and rebuild inside the surviving callback, so the old lines stay under the scrim until new data lands.
+      this.clearSeries();
+      stocks.forEach((stock, idx) => {
         const data = batchResults[stock.symbol];
         if (!data || !this.chart) return;
 
