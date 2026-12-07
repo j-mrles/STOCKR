@@ -190,8 +190,11 @@ export class StockChartComponent implements AfterViewInit, OnChanges, OnDestroy 
     this.loadSub = null;
 
     if (!this.chart || this.stocks.length === 0) {
-      // Next non-empty input must always load.
+      // An emptied input ends the load just cancelled above, and drops the lines from the last load so the empty state shows.
+      // The next non-empty input must always load.
       this.loadedKey = null;
+      this.loading.set(false);
+      this.clearSeries();
       return;
     }
 
