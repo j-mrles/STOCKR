@@ -72,3 +72,13 @@ Plans:
 
 **Gap closure (re-verification 07-VERIFICATION.md, wave 1)**
 - [x] 07-16-PLAN.md — WR-01/WR-02/WR-03: chart empty-input branch resets loading and clears series; a failed load retries on the next equal input; overlap test sync fixed
+
+## Backlog
+
+### Phase 999.1: Follow-up — Phase 07 deferred UAT follow-up: Test 2 (BACKLOG)
+
+**Goal:** Resolve the UAT checkpoint deferred during Phase 07 verification
+**Source phase:** 07
+**Deferred at:** 2026-12-07 during /gsd-verify-work 07 session completion
+**Follow-ups:**
+- [ ] Test 2: Right-scale labels clip at the pane bottom when several series share nearly the same price (shared fixture puts AMZN/GOOGL/META/AMD at 100: AMD label missing at 1440, META and AMD missing at 390). Also the TradingView attribution logo overlaps the lowest lines bottom-left. (deferred 2026-12-07)
