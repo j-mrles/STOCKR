@@ -34,6 +34,11 @@ export interface ChartStock {
 // Series colors: categorical, >= 4.73:1 on the cream card. The only color literals in this file.
 const CHART_PALETTE = ['#1D4ED8', '#B45309', '#7E22CE', '#0F766E', '#BE185D', '#4D7C0F', '#0369A1', '#52524E'] as const;
 
+/** Identity of a chart input: symbols and composite scores only, so a new array with equal content compares equal. */
+function stocksKey(stocks: ChartStock[]): string {
+  return stocks.map(s => s.symbol + ':' + (s.compositeScore ?? '')).join('|');
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyLineSeries = ISeriesApi<any>;
 
@@ -84,6 +89,7 @@ export class StockChartComponent implements AfterViewInit, OnChanges, OnDestroy 
   private seriesMap: StockSeries[] = [];
   private initialized = false;
   private loadSub: Subscription | null = null;
+  private loadedKey: string | null = null;
 
   ngAfterViewInit(): void {
     this.initChart();
@@ -96,7 +102,8 @@ export class StockChartComponent implements AfterViewInit, OnChanges, OnDestroy 
       const toggles: Record<string, boolean> = {};
       this.stocks.forEach(s => { toggles[s.symbol] = this.stockToggles()[s.symbol] ?? true; });
       this.stockToggles.set(toggles);
-      this.loadAll();
+      // A fresh array with the same symbols and scores (quote refresh) must not reload the chart.
+      if (this.initialized && stocksKey(this.stocks) !== this.loadedKey) this.loadAll();
     }
   }
 
@@ -182,9 +189,14 @@ export class StockChartComponent implements AfterViewInit, OnChanges, OnDestroy 
     this.loadSub?.unsubscribe();
     this.loadSub = null;
 
-    if (!this.chart || this.stocks.length === 0) return;
+    if (!this.chart || this.stocks.length === 0) {
+      // Next non-empty input must always load.
+      this.loadedKey = null;
+      return;
+    }
 
     const stocks = this.stocks.slice();
+    this.loadedKey = stocksKey(stocks);
     const period = this.activePeriod();
 
     this.loading.set(true);
