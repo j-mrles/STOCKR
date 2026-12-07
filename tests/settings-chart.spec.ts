@@ -4,7 +4,7 @@
 // any other non-GET, production-host or unmocked request lands in state.unexpected and is asserted empty.
 // Disconnect is never clicked.
 import { test, expect, Page } from '@playwright/test';
-import { seedAuth, mockApi, MockOptions } from './helpers/mock-api';
+import { seedAuth, mockApi, MockOptions, MockState, THREE_RECS, DEFAULT_FIXTURES } from './helpers/mock-api';
 
 test.use({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
 // Playwright does not always reach matchMedia through test.use, so emulate it explicitly.
@@ -118,5 +118,56 @@ test('chart period tabs expose selection', async ({ page }) => {
   await expect(page.locator('.period-tabs [role="tab"][aria-selected="true"]')).toHaveText('1Y');
   await expect(page.locator('.period-tabs [role="tab"][aria-selected="true"]')).toHaveCount(1);
 
+  expect(state.unexpected).toEqual([]);
+});
+
+// ── Chart series integrity (G-07-4) ──
+// The probe attributes are synced from chart.panes()[*].getSeries(), so a duplicate series the chart still holds is visible here.
+
+const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+function batchRequests(state: MockState): number {
+  return state.requests.filter((r) => r === 'GET /api/prices/batch').length;
+}
+
+async function readSeries(page: Page): Promise<{ count: number; perSymbol: Record<string, number> }> {
+  const container = page.locator('app-stock-chart .chart-container');
+  const count = Number((await container.getAttribute('data-series-count')) ?? '0');
+  const titles = ((await container.getAttribute('data-series-titles')) ?? '').split(',').filter((t) => t.length > 0);
+  const perSymbol: Record<string, number> = {};
+  for (const t of titles) perSymbol[t] = (perSymbol[t] ?? 0) + 1;
+  return { count, perSymbol };
+}
+
+test('chart keeps one series set when loads overlap (G-07-4)', async ({ page }) => {
+  let served = 0;
+  const state = await openPage(page, '/home', {
+    overrides: {
+      'GET /api/recommendations': async (route) => {
+        await delay(300);
+        try {
+          await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(THREE_RECS) });
+        } catch { /* page already moved on */ }
+      },
+      'GET /api/prices/batch': async (route) => {
+        await delay(800);
+        try {
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(DEFAULT_FIXTURES['/api/prices/batch']),
+          });
+        } catch { /* an aborted (cancelled) request cannot be fulfilled; expected after the fix */ }
+        finally { served += 1; }
+      },
+    },
+  });
+
+  await expect.poll(() => served, { timeout: 15000 }).toBe(batchRequests(state));
+  expect(batchRequests(state)).toBeGreaterThanOrEqual(2);
+  await expect(page.locator('app-stock-chart .chart-overlay')).toHaveCount(0);
+  await expect
+    .poll(() => readSeries(page))
+    .toEqual({ count: 8, perSymbol: { AAPL: 1, MSFT: 1, NVDA: 1, TSLA: 1 } });
   expect(state.unexpected).toEqual([]);
 });

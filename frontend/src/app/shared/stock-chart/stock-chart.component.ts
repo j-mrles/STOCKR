@@ -76,6 +76,9 @@ export class StockChartComponent implements AfterViewInit, OnChanges, OnDestroy 
     return this.stocks.filter(s => toggles[s.symbol] !== false);
   });
 
+  /** Test hook: reflects the chart's ACTUAL series (not seriesMap), so any duplicate the chart holds is visible. */
+  readonly seriesProbe = signal<{ count: number; titles: string }>({ count: 0, titles: '' });
+
   private chart: IChartApi | null = null;
   private seriesMap: StockSeries[] = [];
   private initialized = false;
@@ -157,6 +160,16 @@ export class StockChartComponent implements AfterViewInit, OnChanges, OnDestroy 
       try { this.chart?.removeSeries(s.predSeries); } catch {}
     });
     this.seriesMap = [];
+    this.syncSeriesProbe();
+  }
+
+  private syncSeriesProbe(): void {
+    const all: AnyLineSeries[] = this.chart ? this.chart.panes().flatMap(p => p.getSeries()) : [];
+    const titles = all
+      .map(s => (s.options() as { title?: string }).title ?? '')
+      .filter(t => t.length > 0)
+      .join(',');
+    this.seriesProbe.set({ count: all.length, titles });
   }
 
   private loadAll(): void {
@@ -215,6 +228,7 @@ export class StockChartComponent implements AfterViewInit, OnChanges, OnDestroy 
       });
 
       this.chart?.timeScale().fitContent();
+      this.syncSeriesProbe();
       this.loading.set(false);
     });
   }
