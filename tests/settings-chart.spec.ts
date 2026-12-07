@@ -163,7 +163,7 @@ test('chart keeps one series set when loads overlap (G-07-4)', async ({ page }) 
     },
   });
 
-  await expect.poll(() => served, { timeout: 15000 }).toBe(batchRequests(state));
+  await expect.poll(() => served === batchRequests(state) && batchRequests(state) >= 2, { timeout: 15000 }).toBe(true);
   expect(batchRequests(state)).toBeGreaterThanOrEqual(2);
   await expect(page.locator('app-stock-chart .chart-overlay')).toHaveCount(0);
   await expect
