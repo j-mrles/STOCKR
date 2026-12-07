@@ -248,3 +248,82 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
     expect(state.unexpected).toEqual([]);
   });
 }
+
+// ── Chart empty input and failed-load retry (WR-01, WR-02; plan 07-16) ──
+
+const ONE_NVDA = {
+  '/api/watchlist': ['NVDA'],
+  '/api/stock/multiple': [stockPrice('NVDA', 135.4)],
+  '/api/prices/batch': { results: { NVDA: priceHistory('NVDA') } },
+};
+
+const DELETE_NVDA: NonNullable<MockOptions['overrides']> = {
+  'DELETE /api/watchlist/NVDA': async (route) => {
+    await route.fulfill({ status: 200, body: '' });
+  },
+};
+
+/** Real UI path: Configure Watchlist modal, Remove, wait for the list to empty, close with Escape. */
+async function removeLastSymbol(page: Page, symbol: string) {
+  await page.getByRole('button', { name: 'Configure Watchlist' }).click();
+  await page.getByRole('button', { name: `Remove ${symbol} from watchlist` }).click();
+  await expect(page.locator('.wl-item')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[role="dialog"][aria-modal="true"]')).toHaveCount(0);
+}
+
+test('chart clears the spinner when the last symbol is removed mid-load (WR-01)', async ({ page }) => {
+  let releaseBatch!: () => void;
+  const gate = new Promise<void>((resolve) => { releaseBatch = resolve; });
+  const overrides: NonNullable<MockOptions['overrides']> = {
+    ...DELETE_NVDA,
+    'GET /api/prices/batch': async (route) => {
+      await gate;
+      try {
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ONE_NVDA['/api/prices/batch']) });
+      } catch { /* the removal cancels the request; fulfilling an aborted request throws */ }
+    },
+  };
+  const batchReq = page.waitForRequest((r) => new URL(r.url()).pathname === '/api/prices/batch');
+  const state = await openPage(page, '/home', { fixtures: ONE_NVDA, overrides });
+  try {
+    await batchReq;
+    const overlay = page.locator('app-stock-chart .chart-overlay');
+    const empty = page.locator('app-stock-chart .chart-empty');
+    await expect(overlay).toHaveCount(1);
+
+    await removeLastSymbol(page, 'NVDA');
+    expect(state.requests).toContain('DELETE /api/watchlist/NVDA');
+
+    await expect(overlay).toHaveCount(0);
+    await expect(empty).toBeVisible();
+    await expect(empty).toHaveText('Add stocks to your watchlist to see the chart');
+    expect(await readSeries(page)).toEqual({ count: 0, perSymbol: {} });
+
+    const tab1y = page.locator('.period-tabs [role="tab"]').filter({ hasText: '1Y' });
+    await tab1y.click();
+    await expect(tab1y).toHaveAttribute('aria-selected', 'true');
+    await expect(overlay).toHaveCount(0);
+    await expect(empty).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(batchRequests(state)).toBe(1);
+  } finally {
+    releaseBatch();
+  }
+  expect(state.unexpected).toEqual([]);
+});
+
+test('chart drops stale series when the last symbol is removed (WR-01)', async ({ page }) => {
+  const quotes = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/stock/multiple');
+  const recs = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/recommendations');
+  const state = await openPage(page, '/home', { fixtures: ONE_NVDA, overrides: DELETE_NVDA });
+  await settle(page, [quotes, recs]);
+  expect(await readSeries(page)).toEqual({ count: 2, perSymbol: { NVDA: 1 } });
+
+  await removeLastSymbol(page, 'NVDA');
+  await expect.poll(() => readSeries(page)).toEqual({ count: 0, perSymbol: {} });
+  await expect(page.locator('app-stock-chart .chart-empty')).toBeVisible();
+  await expect(page.locator('app-stock-chart .chart-overlay')).toHaveCount(0);
+  expect(batchRequests(state)).toBe(1);
+  expect(state.unexpected).toEqual([]);
+});
