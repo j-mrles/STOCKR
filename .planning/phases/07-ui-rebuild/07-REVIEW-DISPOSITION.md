@@ -5,8 +5,28 @@ titles: json
 findings:
   - id: WR-01
     severity: warning
-    disposition: fixed
-    title: "Emptying the chart input leaves a stuck spinner and stale series"
+    disposition: open
+    title: "An exception inside the `subscribe` callback bypasses `catchError`, leaving a stuck spinner, no retry, and leaked series"
+  - id: IN-01
+    severity: info
+    disposition: open
+    title: "Redundant `initialized` check (carried over, unchanged)"
+  - id: IN-02
+    severity: info
+    disposition: open
+    title: "Empty `catch {}` in `clearSeries` is now on more paths (carried over)"
+  - id: IN-03
+    severity: info
+    disposition: open
+    title: "`visibleStocks` is dead code"
+  - id: IN-04
+    severity: info
+    disposition: open
+    title: "A failed load leaves a blank chart with no user-visible message"
+  - id: IN-05
+    severity: info
+    disposition: open
+    title: "Test coverage gaps and fixed sleeps around the 07-16 behaviour"
   - id: WR-02
     severity: warning
     disposition: fixed
@@ -23,26 +43,6 @@ findings:
     severity: warning
     disposition: open
     title: "Display fallback is calibrated for one ticker at 112px and 88px; the 72px `.deck-ticker--long` case and per-ticker variance are unguarded"
-  - id: IN-01
-    severity: info
-    disposition: open
-    title: "Redundant `initialized` check"
-  - id: IN-02
-    severity: info
-    disposition: open
-    title: "Empty `catch {}` blocks in `clearSeries` can hide the very duplicate-series defect this plan addresses"
-  - id: IN-03
-    severity: info
-    disposition: open
-    title: "Test-only probe attributes ship to production DOM"
-  - id: IN-04
-    severity: info
-    disposition: open
-    title: "The raised tab lift depends on implicit flex overflow, and the shell test's deck-clearance check can go vacuous"
-  - id: IN-05
-    severity: info
-    disposition: open
-    title: "Focus is dropped after \"Go Back\" and after the confirm row opens"
   - id: CR-01
     severity: critical
     disposition: fixed
@@ -58,25 +58,25 @@ findings:
   - id: IN-06
     severity: info
     disposition: open
-open: 12
+open: 13
 total: 15
-recorded: 2026-12-07T19:08:34.757Z
+recorded: 2026-12-07T19:44:46.022Z
 ---
 
 # Phase 07: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | fixed | PR #44: `confirmAction` re-checks submitting/outcome/expiry and an in-flight reject guard. Test: double Confirm on Reject sends one reject. |
-| WR-02 | warning | fixed | PR #44: `firstSentence` / `showFullReasoning` tolerate null reasoning. Test: null reasoning renders. |
-| WR-03 | warning | open | - |
-| WR-04 | warning | open | - |
-| WR-05 | warning | open | - |
+| WR-01 | warning | open | - |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 | IN-03 | info | open | - |
 | IN-04 | info | open | - |
 | IN-05 | info | open | - |
+| WR-02 | warning | fixed | PR #44: `firstSentence` / `showFullReasoning` tolerate null reasoning. Test: null reasoning renders. (not in the current review) |
+| WR-03 | warning | open | - (not in the current review) |
+| WR-04 | warning | open | - (not in the current review) |
+| WR-05 | warning | open | - (not in the current review) |
 | CR-01 | critical | fixed | Hotfix PR #44 (merge e510d911, live in production 2026-12-04). Focus goes to the confirm sentence, not the Confirm button; test "held Enter on Approve cannot confirm" fails on the old code and passes now. (not in the current review) |
 | WR-06 | warning | open | Footer `href="#"` links cause a full navigation. (not in the current review) |
 | WR-07 | warning | open | Chart period control uses tab roles without the tab pattern. (not in the current review) |
