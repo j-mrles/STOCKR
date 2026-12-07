@@ -1,232 +1,143 @@
 ---
 phase: 07-ui-rebuild
-reviewed: 2026-12-04T00:00:00Z
+reviewed: 2026-12-07T00:00:00Z
 depth: standard
-files_reviewed: 53
+diff_base: 561a9e0e2333f2616039ab1030a210f9c40ef0fb
+scope: incremental (561a9e0e..HEAD; gap-closure plans 07-13, 07-14, 07-15 plus the CR-01 / WR-01 / WR-02 hotfix lines in signal-deck)
+files_reviewed: 13
 files_reviewed_list:
-  - .gitattributes
-  - .gitignore
-  - frontend/src/app/app.component.html
   - frontend/src/app/app.component.scss
-  - frontend/src/app/app.component.ts
-  - frontend/src/app/pages/analytics/analytics.component.html
-  - frontend/src/app/pages/analytics/analytics.component.scss
-  - frontend/src/app/pages/analytics/analytics.component.ts
-  - frontend/src/app/pages/approvals/approvals.component.html
-  - frontend/src/app/pages/approvals/approvals.component.scss
-  - frontend/src/app/pages/approvals/approvals.component.ts
-  - frontend/src/app/pages/home/home.component.html
-  - frontend/src/app/pages/home/home.component.scss
-  - frontend/src/app/pages/home/home.component.ts
-  - frontend/src/app/pages/landing/landing.component.html
   - frontend/src/app/pages/landing/landing.component.scss
-  - frontend/src/app/pages/learn/learn.component.html
-  - frontend/src/app/pages/learn/learn.component.scss
-  - frontend/src/app/pages/login/login.component.html
-  - frontend/src/app/pages/login/login.component.scss
-  - frontend/src/app/pages/news/news.component.html
-  - frontend/src/app/pages/news/news.component.scss
-  - frontend/src/app/pages/portfolio/portfolio.component.html
-  - frontend/src/app/pages/portfolio/portfolio.component.scss
-  - frontend/src/app/pages/portfolio/portfolio.component.ts
-  - frontend/src/app/pages/register/register.component.html
-  - frontend/src/app/pages/register/register.component.scss
-  - frontend/src/app/pages/settings/settings.component.html
-  - frontend/src/app/pages/settings/settings.component.scss
-  - frontend/src/app/pages/trading/trading.component.html
-  - frontend/src/app/pages/trading/trading.component.scss
   - frontend/src/app/shared/signal-deck/signal-deck.component.html
   - frontend/src/app/shared/signal-deck/signal-deck.component.scss
   - frontend/src/app/shared/signal-deck/signal-deck.component.ts
   - frontend/src/app/shared/stock-chart/stock-chart.component.html
-  - frontend/src/app/shared/stock-chart/stock-chart.component.scss
   - frontend/src/app/shared/stock-chart/stock-chart.component.ts
-  - frontend/src/assets/favicon.svg
-  - frontend/src/index.html
   - frontend/src/styles.scss
-  - package.json
-  - playwright.config.ts
-  - tests/a11y.spec.ts
-  - tests/auth-pages.spec.ts
-  - tests/content-pages.spec.ts
-  - tests/data-pages.spec.ts
+  - tests/font-fallback.spec.ts
   - tests/helpers/mock-api.ts
-  - tests/home.spec.ts
-  - tests/primitives.spec.ts
-  - tests/review.spec.ts
-  - tests/screens.spec.ts
   - tests/settings-chart.spec.ts
   - tests/shell.spec.ts
   - tests/signal-deck.spec.ts
-  - tests/tools/audit-k-deck.sh
 findings:
-  critical: 1
-  warning: 8
-  info: 6
-  total: 15
+  critical: 0
+  warning: 5
+  info: 5
+  total: 10
 status: issues_found
 ---
 
-# Phase 7: Code Review Report
+# Phase 7: Code Review Report (incremental)
 
-**Reviewed:** 2026-12-04
+**Reviewed:** 2026-12-07
 **Depth:** standard
-**Files Reviewed:** 53 (TypeScript, templates and the test harness read in full; SCSS skimmed only where it affects behavior)
+**Files Reviewed:** 13
+**Status:** issues_found
+**Diff base:** 561a9e0e (this report replaces the prior 07-REVIEW.md; the old version is in git history)
 
 ## Summary
 
-The Signal Deck logic is a faithful move of the old ApprovalsComponent logic. The approve path still goes `startConfirm` then `confirmAction`, and nothing in `advance()`, `step()`, the leave timer or `reviewSignals()` calls the service. I found no path where the leave timer or a `deckIndex` race can send an order. The timer is cleared on destroy and on reload, and `advance()` ignores presses while `leaving()` is true. Test mocks cannot reach a real host: every request to the production host is aborted, every unmocked non-GET is aborted, and the specs assert `state.unexpected` is empty.
+This pass covers the changes since 561a9e0e. These are the chart load cancellation and reload gating (07-13), the raised Approvals tab circle (07-14), the metric-matched fallback faces and `--font-display` token (07-15), and the signal-deck confirm-focus, in-flight reject guard and null-reasoning hotfixes.
 
-One new behavior does weaken the "explicit Confirm" guarantee. Phase 7 added programmatic focus on the Confirm button (CR-01). The remaining findings are deck robustness and test-gate reliability gaps, plus a few carry-over defects in restyled pages.
+The core mechanics are sound:
+- `unsubscribe()` on the `HttpClient` observable does abort the XHR.
+- Clearing and rebuilding inside the surviving `subscribe` callback means only the newest load touches the chart.
+- `stocksKey` correctly keeps quote-refresh array churn from the home page from triggering reloads. `chartStocks` is a `computed` that emits a fresh array on every `trendSnapshots` update, and the key equality check absorbs that.
+- Focusing the confirm sentence instead of the Confirm button closes the held-Enter fall-through. The Approve button is destroyed by the `*ngIf` swap, so the key-repeat target is no longer a button.
+- The `confirmAction` guards are sound. The synchronous `submitting: true` write covers approve double-clicks, and `rejectInFlight` covers reject.
 
-## Critical Issues
-
-### CR-01: Auto-focusing Confirm lets a held Enter key place the order with no separate Confirm press
-
-**File:** `frontend/src/app/shared/signal-deck/signal-deck.component.ts:78-81` (setter), `signal-deck.component.html:190-196`
-**Issue:** The `@ViewChild('confirmBtn')` setter calls `.focus()` on the Confirm button as soon as it renders. That behavior is new in phase 7. The old Approvals template had no focus handling, and the focus test in `signal-deck.spec.ts:208` asserts it.
-
-A keyboard user who presses Enter on Approve fires the click on keydown. Angular re-renders, and focus moves to Confirm while the key is still down. Browsers fire repeated `keydown` events for a held Enter, and each repeat on a focused button synthesizes a click. After roughly 500ms of holding, the repeat events target Confirm and call `confirmAction()`. That posts `/approve` and places a real market order. The user never made a deliberate second keypress.
-
-The same applies to any assistive-tech or switch input that auto-repeats activation. Nothing in `confirmAction` blocks this, because it only checks `pendingConfirm`.
-
-**Fix:** Do not move focus onto the destructive control. Focus the confirmation text instead, and mark the paragraph focusable (`tabindex="-1"`, `#confirmText`). The user then has to Tab to Confirm.
-```ts
-@ViewChild('confirmText')
-set confirmText(ref: ElementRef<HTMLElement> | undefined) {
-  ref?.nativeElement.focus();
-}
-```
-```html
-<p #confirmText tabindex="-1" class="confirm-text" role="alert">...</p>
-```
-If you keep focus on Confirm, ignore repeats instead. Pass `$event` through `(keydown)` and swallow `event.repeat`, or require `event.detail > 0` on a pointer click. Also stop the setter from stealing focus again when a reload (`loadRecommendations`) recreates a preserved `pendingConfirm` row.
+No security or data-loss defects were found. The findings below are state-handling gaps introduced by the cancellation logic, plus several weak points in the new tests. The most important is WR-01, a permanently stuck loading spinner.
 
 ## Warnings
 
-### WR-01: `confirmAction` has no state guards, and the expiry gating on Confirm is stale
+### WR-01: Emptying the chart input leaves a stuck spinner and stale series
 
-**File:** `signal-deck.component.ts:155-210`, `signal-deck.component.html:195`
-**Issue:** `confirmAction` only checks `pendingConfirm`. The disabled conditions (`submitting`, `outcome`, `isExpired`) live only in the template.
+**File:** `frontend/src/app/shared/stock-chart/stock-chart.component.ts:187-196`
+**Issue:** `loadAll()` now unsubscribes the in-flight request first (line 189) and then takes the "no stocks" early return. That branch does not reset `loading`, and it does not clear the chart. If the user removes the last watchlist symbol while a history request is in flight, the request is cancelled but `loading()` stays `true`. This has two effects:
+- The `.chart-overlay` spinner never goes away.
+- The `.chart-empty` message (`*ngIf="!loading() && stocks.length === 0"`) can never show.
 
-The component is OnPush and nothing triggers change detection as time passes. If a card expires while its Confirm row is open, `isExpired()` is never re-evaluated. The button stays enabled and the "Expires in Xm" chip stays stale. A click on Confirm then POSTs `/approve` for an expired signal. The only protection is whatever the backend enforces.
-
-Reject has no `submitting` guard at all, so a second Confirm click before the response arrives sends a duplicate `/reject`. Approve is protected only because the idle area is removed on the next change detection.
-
-**Fix:** Guard in code, not only in the template.
-```ts
-confirmAction(id: number): void {
-  const state = this.getCardState(id);
-  const rec = this.recommendations().find(r => r.id === id);
-  if (!state.pendingConfirm || state.submitting || state.outcome !== null) return;
-  if (!rec || this.isExpired(rec.expiresAt)) { this.cancelConfirm(id); return; }
-  ...
-}
-```
-Set a `submitting` flag on the reject path as well. Add a coarse `interval(30000)` tick signal so expiry and age labels refresh.
-
-### WR-02: A recommendation with null or missing `reasoning` crashes the whole deck render
-
-**File:** `signal-deck.component.ts:28-32, 261-263, 312-314`
-**Issue:** `firstSentence(text)` calls `text.trim()`, and `showFullReasoning` calls `rec.reasoning.trim()`. The old template only interpolated `{{ rec.reasoning }}`, which is null-safe. One recommendation with `reasoning: null` (an LLM or backend failure) throws a template error during rendering. That takes down the entire deck and the Home embed, including the Reject path for every other signal. `rec.symbol.length` in the template has the same exposure.
-
+Before 07-13 the in-flight load would complete and clear `loading`, so the cancellation introduced the stuck state. Separately, when the chart was already loaded and the list is emptied, the old lines remain drawn behind the "Add stocks to your watchlist" text. The early return never calls `clearSeries()`.
 **Fix:**
 ```ts
-export function firstSentence(text: string | null | undefined): string {
-  const trimmed = (text ?? '').trim();
-  ...
+if (!this.chart || this.stocks.length === 0) {
+  this.loadedKey = null;
+  this.loading.set(false);
+  this.clearSeries();
+  return;
 }
-showFullReasoning(rec) { return (rec.reasoning ?? '').trim() !== this.pitch(rec); }
 ```
+Also add a test that removes the last symbol mid-load.
 
-### WR-03: Overlapping `loadRecommendations` calls can apply a stale response
+### WR-02: `loadedKey` is committed before the load succeeds, so a failed load is never retried by equal input
 
-**File:** `signal-deck.component.ts:109-132`, `approvals.component.ts:40`
-**Issue:** There is no `switchMap` or in-flight guard. `ngOnInit` loads, and Analyze Now calls `deck.loadRecommendations()` again. The Analyze button is only disabled while `analyzing()`. It is re-enabled before the reload GET finishes, so a second Analyze press starts a second GET. Responses can arrive out of order, and the older response wins. It also resets `deckIndex` to 0 and rebuilds `cardState` mid-interaction.
-
-**Fix:** Keep a `loadSub` field and unsubscribe from it before starting a new load, or push loads through a `Subject` with `switchMap`. Optionally disable Analyze until the reload completes.
-
-### WR-04: Portfolio "Symbol" sort never sorts (string subtraction)
-
-**File:** `frontend/src/app/pages/portfolio/portfolio.component.ts:124-131` (header at `portfolio.component.html:~66`)
-**Issue:** `sortedPositions()` compares with `aVal - bVal`. For `symbol` that yields `NaN`, which `Array.sort` treats as equal. The restyle made the Symbol header a keyboard-operable `role="button"` that announces "sorted ascending/descending", but the order never changes.
-
-**Fix:**
+**File:** `frontend/src/app/shared/stock-chart/stock-chart.component.ts:199, 106, 214-219`
+**Issue:** `loadedKey` is set at the start of `loadAll()`. If the request fails, `catchError` shows "Failed to load chart data." but leaves `loadedKey` equal to the current input. Any later `ngOnChanges` with the same symbols and scores, such as a parent re-emit, is then suppressed by the gate on line 106. Before 07-13 the same input re-triggered a load, so this is a behaviour regression. The user can still recover through the period tabs (`setPeriod` calls `loadAll` directly), but nothing else retries.
+**Fix:** Reset the key when the load fails.
 ```ts
-const cmp = typeof aVal === 'string'
-  ? (aVal as string).localeCompare(bVal as unknown as string)
-  : (aVal as number) - (bVal as number);
-return dir === 'asc' ? cmp : -cmp;
+catchError(() => {
+  this.loadedKey = null;
+  this.clearSeries();
+  ...
 ```
 
-### WR-05: Nested `<main>` landmarks, and the a11y gate cannot catch them
+### WR-03: `expect.poll(...).toBe(batchRequests(state))` evaluates its expected value once, before polling
 
-**File:** `frontend/src/app/pages/landing/landing.component.html:38`, `app.component.html:103`; `tests/a11y.spec.ts:19-27`
-**Issue:** `app.component.html` wraps `<router-outlet>` in `<main class="app-content">`, and the landing page renders its own `<main>`. That makes two main landmarks, one nested inside the other. axe reports `landmark-main-is-top-level` and `landmark-no-duplicate-main` as moderate, but `scan()` only keeps `serious` and `critical`. The header comment says no rule is disabled and every route is clean, yet the gate does not enforce moderate rules.
+**File:** `tests/settings-chart.spec.ts:166`
+**Issue:** The argument to `.toBe()` is computed eagerly, at the moment the assertion is built. Only the poll callback `() => served` is re-evaluated. If the second batch request has not been issued yet, the expected value is stale, for example 1. The poll then passes as soon as the first (cancelled) request has been counted, at roughly 800 ms. The "all requests served" synchronisation therefore does not hold. The test only works because the later `toHaveCount(0)` and series polls retry. This is the test guarding the G-07-4 race, so its sync point should not be accidental.
+**Fix:** Poll a single function that returns both counts, or assert `served === batchRequests(state) && batchRequests(state) >= 2` inside one `expect.poll(() => ...).toBe(true)`.
 
-**Fix:** Change the landing `<main>` to `<div>` (or drop the app-level `<main>` on the landing route). If moderate rules are meant to be gated, drop the impact filter in `scan()`.
+### WR-04: The font-swap tests silently skip on any machine without Google Fonts access or local Arial
 
-### WR-06: Footer `href="#"` links trigger a full navigation to the landing page
+**File:** `tests/font-fallback.spec.ts:134-162`
+**Issue:** The G-07-1 regression test depends on live `fonts.googleapis.com` and `fonts.gstatic.com`, and on Windows-metric local Arial. On Linux CI, in a sandbox, or on macOS it calls `test.skip(...)` and reports green. The header comment says "on the Windows dev machine a skip counts as a failure", but nothing enforces that. The tolerances are documented as measured on Chromium/Windows only. The Arial guard is also weaker than it looks. `local()` faces stay `unloaded` until some text uses them, so a missing Arial can produce a spurious width failure instead of a skip.
+**Fix:**
+- Make the skip conditional on an explicit opt-out, for example `process.env.ALLOW_FONT_SKIP`. Otherwise fail.
+- Or self-host a fixture woff2 and route `fonts.gstatic.com` to it, so the test is hermetic.
 
-**File:** `app.component.html:112-114`
-**Issue:** `index.html` has `<base href="/">`, so `href="#"` resolves to `/#`. From `/home` or `/approvals` that is a different document path, so the browser reloads and drops the user onto the landing page, losing deck state. The Privacy, Terms and Disclaimer pages also do not exist. This was already present before phase 7, but the footer was restyled and re-reviewed in this phase.
+### WR-05: Display fallback is calibrated for one ticker at 112px and 88px; the 72px `.deck-ticker--long` case and per-ticker variance are unguarded
 
-**Fix:** Remove the dead links, or point them at real routes with `routerLink` and `(click)="$event.preventDefault()"` until the pages exist.
-
-### WR-07: Chart period control uses `role="tablist"` and `role="tab"` without tab semantics
-
-**File:** `frontend/src/app/shared/stock-chart/stock-chart.component.html:8-17`
-**Issue:** The period buttons are given `role="tab"` and `aria-selected`, but there is no `role="tabpanel"`, no `aria-controls`, and no roving tabindex or arrow-key handling. Screen readers announce a tab widget that does not behave like one, so ARIA is worse than plain buttons here.
-
-**Fix:** Use `role="group"` with `aria-pressed` on the buttons, or implement the full tabs pattern.
-
-### WR-08: The mock safety counter can be bypassed by overrides, and routes are per page
-
-**File:** `tests/helpers/mock-api.ts:382-387, 354, 361`
-**Issue:** Per-test `overrides` run before the approve and reject handlers. An override such as `'POST /api/recommendations/1/approve'` is never recorded in `state.orderPosts`, so a spec can silently miss an order request. `page.route` covers only that page. A second tab or popup opened during the headed review harness (`review.spec.ts`) is not intercepted. If a real backend is on `localhost:5100`, that tab reaches it. The `STOCKR_REVIEW` harness is explicitly meant to be clicked through by hand.
-
-**Fix:** Record approve and reject posts before consulting overrides. Register the routes with `page.context().route(...)` so every page and popup in the context is covered.
+**File:** `frontend/src/styles.scss:108-117`, `frontend/src/app/shared/signal-deck/signal-deck.component.scss:213`, `tests/font-fallback.spec.ts:202-229`
+**Issue:** The 07-15 summary records a per-ticker width spread of about +/-8% (a 40-ticker range of -7.6% to +8.6% at 112px). The test gate is 5% and only NVDA is measured (-3.05% / -4.18%). The measured result sits 0.8 points inside the gate and passes by fitting one string. Long tickers use `.deck-ticker--long` at 72px. At that size `opsz` and therefore the glyph widths differ again from both calibration points (112 and 88), and it is not tested. The overrides are also tuned to Windows Arial advance widths. The face is declared with `local('Arial')`, so macOS or Linux may resolve a different font under the same `size-adjust`.
+**Fix:**
+- Add the `--long` case, for example a 6-letter ticker at 72px, to the swap test.
+- Either widen the gate to match the documented spread or test two or three tickers.
+- Note in the CSS comment that the values are Windows-Arial-specific.
 
 ## Info
 
-### IN-01: Debug `console.log` left in the app shell
+### IN-01: Redundant `initialized` check
 
-**File:** `app.component.ts:154`
-**Issue:** `console.log('Selected stock:', symbol)`. Existing code, but the file was edited this phase.
-**Fix:** Remove it, or route it to the search handler.
+**File:** `frontend/src/app/shared/stock-chart/stock-chart.component.ts:101, 106`
+**Issue:** The outer `if` on line 101 already requires `this.initialized`, so the repeat on line 106 is dead.
+**Fix:** Drop `this.initialized &&` on line 106.
 
-### IN-02: Settings shows the MFA prompt twice, styled as a success alert
+### IN-02: Empty `catch {}` blocks in `clearSeries` can hide the very duplicate-series defect this plan addresses
 
-**File:** `settings.component.html:17, 77`
-**Issue:** `loginMessage()` renders in the top `alert--success` banner (`role="status"`) and again as `.mfa-message` when `showMfaForm()` is true. The MFA challenge text is styled as success.
-**Fix:** Show it in one place, and use an info style for the MFA prompt.
+**File:** `frontend/src/app/shared/stock-chart/stock-chart.component.ts:171-172`
+**Issue:** If `removeSeries` throws, the series stays on the chart. `seriesMap` is still emptied, so the component loses its handle on it. The probe would show the extra series, but production gets no signal.
+**Fix:** At least `console.warn` in the catch, or remove only the entries that succeeded.
 
-### IN-03: Redundant ARIA on the deck card
+### IN-03: Test-only probe attributes ship to production DOM
 
-**File:** `signal-deck.component.html:37-38`
-**Issue:** `aria-label` and `aria-labelledby` are set on the same `<article>`. `aria-labelledby` wins, so the "Expired recommendation" label is never announced. Expiry is still conveyed by the chip text.
-**Fix:** Drop the unused `aria-label`, or include an expired indicator in the labelledby target.
+**File:** `frontend/src/app/shared/stock-chart/stock-chart.component.html:35-39`, `.ts:86, 178-185`
+**Issue:** `data-series-count` and `data-series-titles` are bound on every build. `syncSeriesProbe` walks `panes()` and `series.options()` after every load and clear.
+**Fix:** Acceptable as a deliberate test hook, but gate it (for example behind `isDevMode()`) or document it as permanent.
 
-### IN-04: `firstSentence` splits on abbreviations
+### IN-04: The raised tab lift depends on implicit flex overflow, and the shell test's deck-clearance check can go vacuous
 
-**File:** `signal-deck.component.ts:28-32`
-**Issue:** "U.S. markets rose." splits after "U.S." (period followed by whitespace). "Vs.", "Inc." and "approx." behave the same. The pitch is truncated mid-thought, although the full text is still available under Tell me more.
-**Fix:** Accept as a known limit, or add a small abbreviation exclusion list.
+**File:** `frontend/src/app/app.component.scss:170-175`, `tests/shell.spec.ts:219-226`
+**Issue:** The 16px lift comes from the `flex-end` overflow of a 56px circle in a 48px item (`label 12px + gap 4px`). Any change to label size, gap or item height silently changes the lift. The dependency is documented in a comment, and the tests pin 56x56 and at least 14.5px above the bar. The clearance block at lines 219-226 sits behind two `if` guards, which skip it when the row is not visible or is below the fold. The same check in `signal-deck.spec.ts` is unconditional, so coverage is fine, but this copy can assert nothing.
+**Fix:** Either set the lift explicitly (for example `margin-top: -16px` or `transform`), or drop the conditional block in `shell.spec.ts` in favour of the `signal-deck.spec.ts` check.
 
-### IN-05: The audit script's hex pattern false-positives on hex-like ids
+### IN-05: Focus is dropped after "Go Back" and after the confirm row opens
 
-**File:** `tests/tools/audit-k-deck.sh:A1 pattern`
-**Issue:** `#[0-9a-fA-F]{3,8}\b` also matches template refs and anchors like `#fade` or `#add`. These are false positives that fail the gate, not missed violations.
-**Fix:** Restrict A1 to `.scss` and `.ts`, or to color contexts (`:\s*#hex` and quoted strings).
-
-### IN-06: Landing page makes unsubstantiated performance claims
-
-**File:** `landing.component.html:104-123, 96`
-**Issue:** The page claims "<50ms API response time", "3 data providers" and "24/7 market monitoring". The hero image is hotlinked from Unsplash with query parameters. These are marketing claims for a trading product with no source, and the image can break or change without notice.
-**Fix:** Remove or verify the claims. Self-host the image.
+**File:** `frontend/src/app/shared/signal-deck/signal-deck.component.html:171-195`
+**Issue:** The action row and the confirmation row are swapped with `*ngIf`, so the previously focused button is destroyed. Opening the row now lands focus on the sentence, which is correct. `cancelConfirm` does not restore focus to the Approve or Reject button, so keyboard users fall back to `<body>` after "Go Back".
+**Fix:** After `cancelConfirm`, refocus the originating action button (a small `ViewChild` setter, like the existing ones).
 
 ---
 
-_Reviewed: 2026-12-04_
+_Reviewed: 2026-12-07_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: standard_
