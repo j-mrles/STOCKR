@@ -1,18 +1,18 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.0
-current_phase: 7
+current_phase: 07
 current_phase_name: UI Rebuild
-status: verifying
-stopped_at: Phase 7 context gathered
-last_updated: "2026-12-04T23:54:56.712Z"
-last_activity: 2026-12-03
-last_activity_desc: Phase 7 execution started
-state_head: 4a3336490f452ec044f523b0d30f19d8d1eb4c9f
+status: executing
+stopped_at: Completed 07-13-PLAN.md
+last_updated: "2026-12-07T18:56:00.734Z"
+last_activity: 2026-12-07
+last_activity_desc: Phase 07 execution started
+state_head: 798522159c4febe98e15abc372cce443f1689426
 progress:
   total_phases: 1
   completed_phases: 6
-  total_plans: 12
+  total_plans: 15
   completed_plans: 14
 milestone_name: AI Trading Intelligence
 ---
@@ -24,14 +24,14 @@ milestone_name: AI Trading Intelligence
 See: .planning/PROJECT.md (updated 2026-11-24)
 
 **Core value:** The AI analyzes your watchlist and tells you when and why to trade — you stay in control by approving before anything executes.
-**Current focus:** Phase 7 — UI Rebuild
+**Current focus:** Phase 07 — UI Rebuild
 
 ## Current Position
 
-Phase: 7 (UI Rebuild) — EXECUTING
-Plan: 12 of 12
-Status: Phase complete — ready for verification
-Last activity: 2026-12-03 — Phase 7 execution started
+Phase: 07 (UI Rebuild) — EXECUTING
+Plan: 13 of 15 complete (07-13 done, G-07-4 closed; 07-14 and 07-15 pending)
+Status: Ready to execute
+Last activity: 2026-12-07 — Completed 07-13 chart duplicate series / load race
 
 Progress: [##########] 100%
 
@@ -40,6 +40,7 @@ Progress: [##########] 100%
 ### Decisions
 
 All decisions logged in PROJECT.md Key Decisions table.
+- [Phase 07]: 07-13: chart load race fixed inside shared StockChartComponent (cancel-previous loadSub + stocksKey/loadedKey identical-input skip); Home untouched. The 15s quote refresh no longer re-fetches chart history.
 
 ### Pending Todos
 
@@ -53,6 +54,12 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-12-03T03:05:30.548Z
-Stopped at: Phase 7 context gathered
-Resume file: .planning/phases/07-ui-rebuild/07-CONTEXT.md
+Last session: 2026-12-07T18:56:00.683Z
+Stopped at: Completed 07-13-PLAN.md
+Resume file: None
+
+## Performance Metrics
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 07 P13 | 31 min | 2 tasks | 4 files |
