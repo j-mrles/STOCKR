@@ -1,9 +1,9 @@
 ---
-status: complete
+status: diagnosed
 phase: 07-ui-rebuild
 source: [07-VERIFICATION.md]
 started: 2026-12-04T00:00:00Z
-updated: 2026-12-04T23:30:00Z
+updated: 2026-12-07T00:00:00Z
 ---
 
 ## Current Test
@@ -72,8 +72,20 @@ blocked: 0
   reason: "Automated UAT: ticker glyphs narrow ~15% (318px to 270px at 1440) on swap; desktop nav links slide ~25px; line box stable (CLS 0.003)"
   severity: minor
   test: 1
-  artifacts: []
-  missing: []
+  root_cause: "The fallback stack (styles.scss:54) has no metric-adjusted face, and Google Fonts display=swap (index.html:10-15) swaps after first paint. Weight-800 Bricolage at opsz 96 is ~13% narrower than Segoe UI Black, and its ascent is 0.93 vs 1.079, so the ticker glyphs narrow 15.9% and jump up 9px. At 1440 the right-aligned .nav-links grows 26.9px (text is wider in Bricolage) and slides left. font-optical-sizing: auto makes the required size-adjust vary with font size, so one fallback face cannot serve both the ticker and the text."
+  artifacts:
+    - path: "frontend/src/styles.scss"
+      issue: "--font-sans has no metric-compatible @font-face fallback (line 54)"
+    - path: "frontend/src/app/shared/signal-deck/signal-deck.component.scss"
+      issue: ".deck-ticker (112/88/72px, 800) has no display-specific fallback family (198-210, 508-514)"
+    - path: "frontend/src/index.html"
+      issue: "Google Fonts CSS with display=swap; font arrives after the ticker paints"
+  missing:
+    - "Text fallback @font-face 'Bricolage Fallback' on local Arial (or Segoe) with size-adjust per weight (~105% 400, ~100.9% 600, ~98% 800) and ascent 93%/s, descent 27%/s, line-gap 0"
+    - "Display fallback @font-face 'Bricolage Fallback Display' (800, Arial Bold, size-adjust ~88%), applied to .deck-ticker only"
+    - "Font-weight descriptors 400/600/800 only (audit-k-deck A4 forbids 700)"
+    - "Regression test that holds fonts.gstatic.com and asserts ticker width delta <~5%, baseline delta ~0, nav shift <~2px"
+  debug_session: ".planning/debug/ticker-font-swap-shift.md"
 
 - gap_id: G-07-2
   truth: "Approvals center tab is a 56px circle lifted 16px above the tab bar (UI-SPEC); sticky action row never overlaps it"
@@ -81,8 +93,18 @@ blocked: 0
   reason: "Automated UAT: no overlap, but center tab renders 56x32 inside the bar, not raised"
   severity: minor
   test: 2
-  artifacts: []
-  missing: []
+  root_cause: "The .tab-bar__center .tab-bar__icon (56x56, app.component.scss:167-179) is a shrinkable flex item inside the 48px column .tab-bar__item (140-157). 56 + 4 gap + 12 label = 72px, so flexbox shrinks the icon to 32px. The 16px lift only appears as flex-end overflow of an unshrunk icon, and nothing prevents the shrink. tests/signal-deck.spec.ts:274-286 passes vacuously, and nothing pins the icon size or the lift."
+  artifacts:
+    - path: "frontend/src/app/app.component.scss"
+      issue: "center tab icon lacks flex-shrink: 0 (lines 159-179)"
+    - path: "tests/signal-deck.spec.ts"
+      issue: "row-clears-tab assertion (274-286) does not pin the raised-circle geometry"
+    - path: "tests/shell.spec.ts"
+      issue: "pins only the 48px link height (29-31)"
+  missing:
+    - "flex-shrink: 0 on the center tab icon (verified at runtime: 56x56 circle, top 80px above viewport bottom, row still clears it by 8px at 360x640 and 390x844)"
+    - "Geometry test at 360x640 and 390x844: icon is 56x56 and iconTop <= barTop - 15; keep the row-clears-icon check"
+  debug_session: ".planning/debug/approvals-center-tab-not-raised.md"
 
 - gap_id: G-07-4
   truth: "With 8 watchlist symbols all lines, projections and labels are legible"
@@ -90,5 +112,16 @@ blocked: 0
   reason: "Automated UAT: each symbol's price-scale label drawn 3x (also with 4 symbols); META/AMD labels missing at 8; label stack covers right third of plot at 390"
   severity: major
   test: 4
-  artifacts: []
-  missing: []
+  root_cause: "StockChartComponent.loadAll() (stock-chart.component.ts:162-220) calls clearSeries() synchronously but adds series inside an un-cancelled HTTP subscribe, so every overlapping load appends a full series set. Home's chartStocks computed (home.component.ts:196-201) returns a new array whenever trendSnapshots or compositeScores changes (set at 230, 260, 284). ngOnChanges (stock-chart 89-96) reloads on each change, which is 3 overlapping loads on page load, so 3 copies of every last-value label. 24 labels overflow the price scale, so META and AMD are dropped. The 15s interval (home 206-210) rebuilds the chart every refresh."
+  artifacts:
+    - path: "frontend/src/app/shared/stock-chart/stock-chart.component.ts"
+      issue: "loadAll() not safe against concurrent loads; ngOnChanges reloads on every reference change; callback reads the live this.stocks"
+    - path: "frontend/src/app/pages/home/home.component.ts"
+      issue: "chartStocks computed emits a new array on every snapshot or score update, including the 15s refresh"
+    - path: "frontend/src/app/pages/home/home.component.html"
+      issue: "binds [stocks]=\"chartStocks()\" (line 58)"
+  missing:
+    - "Stale-response guard in loadAll (switchMap / cancel previous subscription / request token), with clear and rebuild inside the surviving callback"
+    - "Skip reload when the symbol/score list is unchanged (ngOnChanges comparison or a stable computed with custom equality)"
+    - "Regression test: one series and label per symbol after load with 4 and 8 symbols; /api/prices/batch requested at most ~2 times"
+  debug_session: ".planning/debug/chart-price-labels-tripled.md"
