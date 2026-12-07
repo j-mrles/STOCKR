@@ -181,7 +181,7 @@ export const EXPIRED_REC: RecommendationFixture = makeRec({
 
 const WATCHLIST = ['NVDA', 'AAPL', 'TSLA', 'MSFT'];
 
-function stockPrice(symbol: string, price: number) {
+export function stockPrice(symbol: string, price: number) {
   return {
     symbol,
     currentPrice: price,
@@ -196,7 +196,7 @@ function stockPrice(symbol: string, price: number) {
 
 const BASE_PRICES: Record<string, number> = { NVDA: 135.4, AAPL: 227.9, TSLA: 248.3, MSFT: 418.6 };
 
-function priceHistory(symbol: string, period = '1mo') {
+export function priceHistory(symbol: string, period = '1mo') {
   const base = BASE_PRICES[symbol] ?? 100;
   const day = 24 * 60 * 60;
   const start = Math.floor(NOW / 1000) - 30 * day;

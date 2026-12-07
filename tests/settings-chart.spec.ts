@@ -4,7 +4,7 @@
 // any other non-GET, production-host or unmocked request lands in state.unexpected and is asserted empty.
 // Disconnect is never clicked.
 import { test, expect, Page } from '@playwright/test';
-import { seedAuth, mockApi, MockOptions, MockState, THREE_RECS, DEFAULT_FIXTURES } from './helpers/mock-api';
+import { seedAuth, mockApi, MockOptions, MockState, THREE_RECS, DEFAULT_FIXTURES, stockPrice, priceHistory } from './helpers/mock-api';
 
 test.use({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
 // Playwright does not always reach matchMedia through test.use, so emulate it explicitly.
@@ -171,3 +171,80 @@ test('chart keeps one series set when loads overlap (G-07-4)', async ({ page }) 
     .toEqual({ count: 8, perSymbol: { AAPL: 1, MSFT: 1, NVDA: 1, TSLA: 1 } });
   expect(state.unexpected).toEqual([]);
 });
+
+const ONE_EACH = { count: 8, perSymbol: { AAPL: 1, MSFT: 1, NVDA: 1, TSLA: 1 } };
+
+const delayedRecs: NonNullable<MockOptions['overrides']> = {
+  'GET /api/recommendations': async (route) => {
+    await delay(300);
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(THREE_RECS) });
+  },
+};
+
+/** Waits for the quotes and recommendations responses, then the overlay to go, then lets any stray reload show up. */
+async function settle(page: Page, responses: Promise<unknown>[]) {
+  await Promise.all(responses);
+  await expect(page.locator('app-stock-chart .chart-overlay')).toHaveCount(0);
+  await page.waitForTimeout(500);
+}
+
+test('chart loads once when inputs do not change (G-07-4)', async ({ page }) => {
+  const quotes = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/stock/multiple');
+  const recs = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/recommendations');
+  const state = await openPage(page, '/home');
+  await settle(page, [quotes, recs]);
+
+  // Same trendSnapshots.set path the 15s quote refresh uses: a fresh equal array must not reload.
+  expect(batchRequests(state)).toBe(1);
+  expect(await readSeries(page)).toEqual(ONE_EACH);
+  expect(state.unexpected).toEqual([]);
+});
+
+test('chart reloads on score and period changes only (G-07-4)', async ({ page }) => {
+  const quotes = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/stock/multiple');
+  const recs = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/recommendations');
+  const state = await openPage(page, '/home', { overrides: delayedRecs });
+  await settle(page, [quotes, recs]);
+
+  // One load without scores, one with.
+  expect(batchRequests(state)).toBe(2);
+  expect(await readSeries(page)).toEqual(ONE_EACH);
+
+  const periodRequest = page.waitForRequest(
+    (r) => new URL(r.url()).pathname === '/api/prices/batch' && r.url().includes('period=1y'),
+  );
+  await page.locator('.period-tabs [role="tab"]').filter({ hasText: '1Y' }).click();
+  const req = await periodRequest;
+  await expect.poll(() => batchRequests(state)).toBe(3);
+  expect(req.url()).toContain('period=1y');
+  await expect(page.locator('app-stock-chart .chart-overlay')).toHaveCount(0);
+  await expect.poll(() => readSeries(page)).toEqual(ONE_EACH);
+  expect(batchRequests(state)).toBe(3);
+  expect(state.unexpected).toEqual([]);
+});
+
+const EIGHT = ['NVDA', 'AAPL', 'TSLA', 'MSFT', 'AMZN', 'GOOGL', 'META', 'AMD'];
+
+for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+  test(`chart with 8 symbols shows each series once (G-07-4) @${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const quotes = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/stock/multiple');
+    const recs = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/recommendations');
+    const state = await openPage(page, '/home', {
+      recs: THREE_RECS,
+      fixtures: {
+        '/api/watchlist': EIGHT,
+        '/api/stock/multiple': EIGHT.map((s, i) => stockPrice(s, 100 + i * 10)),
+        '/api/prices/batch': { results: Object.fromEntries(EIGHT.map((s) => [s, priceHistory(s)])) },
+      },
+    });
+    await settle(page, [quotes, recs]);
+
+    const series = await readSeries(page);
+    expect(Object.keys(series.perSymbol).sort()).toEqual([...EIGHT].sort());
+    for (const s of EIGHT) expect(series.perSymbol[s]).toBe(1);
+    expect(series.count).toBe(16);
+    expect(batchRequests(state)).toBeLessThanOrEqual(2);
+    expect(state.unexpected).toEqual([]);
+  });
+}
