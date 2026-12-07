@@ -327,3 +327,53 @@ test('chart drops stale series when the last symbol is removed (WR-01)', async (
   expect(batchRequests(state)).toBe(1);
   expect(state.unexpected).toEqual([]);
 });
+
+test('chart retries a failed load when equal input re-emits (WR-02)', async ({ page }) => {
+  let batchCalls = 0;
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const overrides: NonNullable<MockOptions['overrides']> = {
+    'GET /api/prices/batch': async (route) => {
+      batchCalls += 1;
+      if (batchCalls === 1) {
+        await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'mock failure' }) });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(DEFAULT_FIXTURES['/api/prices/batch']),
+      });
+    },
+    'GET /api/stock/multiple': async (route) => {
+      await gate;
+      try {
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(DEFAULT_FIXTURES['/api/stock/multiple']) });
+      } catch { /* page already moved on */ }
+    },
+    'GET /api/recommendations': async (route) => {
+      await gate;
+      try {
+        await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+      } catch { /* page already moved on */ }
+    },
+  };
+  const failed = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/prices/batch' && r.status() === 500);
+  const state = await openPage(page, '/home', { overrides });
+  try {
+    await failed;
+    await expect(page.locator('app-stock-chart .chart-overlay')).toHaveCount(0);
+    expect(await readSeries(page)).toEqual({ count: 0, perSymbol: {} });
+    expect(batchRequests(state)).toBe(1);
+
+    release();
+    await expect.poll(() => batchRequests(state)).toBe(2);
+    await expect(page.locator('app-stock-chart .chart-overlay')).toHaveCount(0);
+    await expect.poll(() => readSeries(page)).toEqual(ONE_EACH);
+    await page.waitForTimeout(500);
+    expect(batchRequests(state)).toBe(2);
+  } finally {
+    release();
+  }
+  expect(state.unexpected).toEqual([]);
+});
