@@ -2,9 +2,9 @@
 phase: "7"
 slug: "ui-rebuild"
 # status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase §6)
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: validated
+nyquist_compliant: true
+wave_0_complete: true
 created: "2026-12-02"
 ---
 
@@ -41,12 +41,12 @@ Filled by the planner per task (each task's `<verify><automated>` + `<fails_when
 
 | Behavior | Test Type | Automated Command | File Exists | Status |
 |----------|-----------|-------------------|-------------|--------|
-| Production build passes under Netlify command | build | `cd frontend && npm run build -- --configuration production` | ✅ | ⬜ pending |
-| Deck flow; no order request before Confirm; expired/empty/error/done; D-06 first-sentence pitch | e2e (mocked) | `npx playwright test tests/signal-deck.spec.ts` | ❌ W0 | ⬜ pending |
-| All 11 routes render at 390/1440 with no horizontal overflow; screenshots saved | e2e (mocked) | `npx playwright test tests/screens.spec.ts` | ❌ W0 | ⬜ pending |
-| No serious/critical axe violations on all routes | e2e (mocked) | `npx playwright test tests/a11y.spec.ts` | ❌ W0 | ⬜ pending |
-| Existing selectors still pass | e2e (live backend) | `npx playwright test tests/stockr-dashboard.spec.ts tests/v1-uat.spec.ts` | ✅ (user env) | ⬜ pending |
-| Token-only styling (raw hex, legacy tokens, gradients/Inter, weights, sub-14px, theme leftovers) | static audit | greps A1–A6 in `07-RESEARCH.md` | ✅ | ⬜ pending |
+| Production build passes under Netlify command | build | `cd frontend && npm run build -- --configuration production` | ✅ | ✅ green |
+| Deck flow; no order request before Confirm; expired/empty/error/done; D-06 first-sentence pitch | e2e (mocked) | `npx playwright test tests/signal-deck.spec.ts` | ✅ | ✅ green |
+| All 11 routes render at 390/1440 with no horizontal overflow; screenshots saved | e2e (mocked) | `npx playwright test tests/screens.spec.ts` | ✅ | ✅ green |
+| No serious/critical axe violations on all routes | e2e (mocked) | `npx playwright test tests/a11y.spec.ts` | ✅ | ✅ green |
+| Existing selectors still pass | e2e (live backend) | `npx playwright test tests/stockr-dashboard.spec.ts tests/v1-uat.spec.ts` | ✅ (user env) | ⏸ manual (live backend, user env) |
+| Token-only styling (raw hex, legacy tokens, gradients/Inter, weights, sub-14px, theme leftovers) | static audit | greps A1–A6 in `07-RESEARCH.md` | ✅ | ✅ green (audit-k-deck.sh clean) |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -73,12 +73,12 @@ Filled by the planner per task (each task's `<verify><automated>` + `<fails_when
 
 ## Wave 0 Requirements
 
-- [ ] Branch `phase-07-ui-rebuild` created from `main` before any code task (D-08)
-- [ ] `npm install -D --save-exact @axe-core/playwright@4.14.0` at repo root; `npx playwright install chromium`
-- [ ] `tests/helpers/mock-api.ts` — catch-all + per-endpoint mocks + fixtures
-- [ ] `tests/signal-deck.spec.ts`, `tests/screens.spec.ts`, `tests/a11y.spec.ts`
-- [ ] `.gitignore`: `tests/screenshots/`, `test-results/`, `playwright-report/`
-- [ ] Record baselines: build size (714.10 kB) and a V3 run on `main` in the user's environment
+- [x] Branch `phase-07-ui-rebuild` created from `main` before any code task (D-08)
+- [x] `npm install -D --save-exact @axe-core/playwright@4.14.0` at repo root; `npx playwright install chromium`
+- [x] `tests/helpers/mock-api.ts` — catch-all + per-endpoint mocks + fixtures
+- [x] `tests/signal-deck.spec.ts`, `tests/screens.spec.ts`, `tests/a11y.spec.ts`
+- [x] `.gitignore`: `tests/screenshots/`, `test-results/`, `playwright-report/`
+- [x] Record baselines: build size (714.10 kB) and a V3 run on `main` in the user's environment
 
 ---
 
@@ -94,11 +94,23 @@ Filled by the planner per task (each task's `<verify><automated>` + `<fails_when
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 120s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 120s
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** validated 2026-12-07 (validate-phase audit)
+
+---
+
+## Validation Audit 2026-12-07
+
+Full mocked suite (signal-deck, screens, a11y, primitives, shell, home, auth-pages, data-pages, content-pages, settings-chart, font-fallback, review): 184 passed, 1 skipped (`review.spec.ts` opt-in harness, `STOCKR_REVIEW=1`). `audit-k-deck.sh`: clean. Production build: passes (initial bundle 726.15 kB, over the 500 kB budget warning; baseline was 714.10 kB). Backstop items (font swap, 8-series chart) closed by 07-UAT.md 2026-12-07.
+
+| Metric | Count |
+|--------|-------|
+| Gaps found | 0 |
+| Resolved | 0 |
+| Escalated | 0 |
