@@ -178,3 +178,52 @@ test('shell footer', async ({ page }) => {
 
   expect(state.unexpected).toEqual([]);
 });
+
+// G-07-2: the Approvals center tab is a 56x56 circle raised above the bar (UI-SPEC line 288), on the route that embeds the deck.
+for (const [w, h] of [
+  [360, 640],
+  [390, 844],
+] as const) {
+  test(`shell raised Approvals tab @${w}x${h}`, async ({ page }) => {
+    const state = await signedIn(page, w, h);
+    await page.goto('/home');
+    await expect(page.locator('nav.tab-bar')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+
+    const icon = (await page.locator('.tab-bar__center .tab-bar__icon').boundingBox())!;
+    const bar = (await page.locator('nav.tab-bar').boundingBox())!;
+    expect(icon).not.toBeNull();
+    expect(bar).not.toBeNull();
+    expect(icon.width).toBeCloseTo(56, 0);
+    expect(icon.height).toBeCloseTo(56, 0);
+    // 15px above the bar's outer border edge (16px above its padding edge).
+    expect(icon.y).toBeLessThanOrEqual(bar.y - 14.5);
+
+    // The raised part of the circle is tappable and resolves to the Approvals link.
+    const hit = await page.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.closest('a')?.getAttribute('href') ?? null,
+      { x: icon.x + icon.width / 2, y: icon.y + 4 },
+    );
+    expect(hit).toBe('/approvals');
+
+    // Labels still share one top, and every tab link keeps its 48px height.
+    const tops = await page.locator('nav.tab-bar .tab-bar__label').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
+    expect(tops).toHaveLength(5);
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+    for (const height of await page.locator('nav.tab-bar a').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) {
+      expect(height).toBeGreaterThanOrEqual(48);
+    }
+
+    // When the embedded deck's sticky row is on screen it clears the raised circle.
+    const rowLoc = page.locator('.action-row').first();
+    if (await rowLoc.isVisible()) {
+      const row = (await rowLoc.boundingBox())!;
+      const innerHeight = await page.evaluate(() => window.innerHeight);
+      if (row.y + row.height <= innerHeight) {
+        expect(row.y + row.height).toBeLessThanOrEqual(icon.y);
+      }
+    }
+
+    expect(state.unexpected).toEqual([]);
+  });
+}
