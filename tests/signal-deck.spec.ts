@@ -281,9 +281,36 @@ for (const [width, height] of [
 
     const row = await page.locator('.action-row').boundingBox();
     const tab = await page.locator('.tab-bar__center .tab-bar__icon').boundingBox();
+    const bar = await page.locator('nav.tab-bar').boundingBox();
     expect(row).not.toBeNull();
     expect(tab).not.toBeNull();
+    expect(bar).not.toBeNull();
+    // G-07-2: the center tab is a 56x56 circle, not a flex-shrunk pill.
+    expect(tab!.width).toBeCloseTo(56, 0);
+    expect(tab!.height).toBeCloseTo(56, 0);
+    // The debug-measured lift is 15px above the bar's outer border edge, which is 16px above its padding edge.
+    expect(tab!.y).toBeLessThanOrEqual(bar!.y - 14.5);
+    // With the lift this is a real 8px clearance check, not a vacuous one.
     expect(row!.y + row!.height).toBeLessThanOrEqual(tab!.y);
+
+    // Hit tests: the raised part of the circle is tappable, and Reject / Approve receive their own taps.
+    const circleHit = await page.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.closest('a')?.getAttribute('href') ?? null,
+      { x: tab!.x + tab!.width / 2, y: tab!.y + 4 },
+    );
+    expect(circleHit).toBe('/approvals');
+    for (const sel of ['button.btn-reject', 'button.btn-approve']) {
+      const box = (await page.locator(sel).boundingBox())!;
+      const own = await page.evaluate(
+        ({ sel, x, y }) => {
+          const hit = document.elementFromPoint(x, y);
+          const target = document.querySelector(sel);
+          return !!hit && !!target && (hit === target || target.contains(hit));
+        },
+        { sel, x: box.x + box.width / 2, y: box.y + box.height / 2 },
+      );
+      expect(own, `${sel} center hit`).toBe(true);
+    }
 
     for (const sel of ['button.btn-reject', 'button.btn-approve']) {
       const box = await page.locator(sel).boundingBox();
