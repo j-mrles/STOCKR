@@ -34,7 +34,7 @@
 **Goal:** Restyle every page and component of the Angular frontend to follow the "K · Deck" design direction (forest-green app, cream cards, butter-yellow actions, Bricolage Grotesque, 32px radii, one theme; signal deck as the Approvals layout and top of Home) without changing app behavior. Origin reference: the Red Otter design system (C:\Users\javie\Desktop\DEV\red-otter-app\red-otter). Contract: .planning/phases/07-ui-rebuild/07-UI-SPEC.md.
 **Requirements**: TBD
 **Depends on:** Phase 6
-**Plans:** 16/16 plans executed
+**Plans:** 16/18 plans executed
 
 Plans:
 **Wave 1**
@@ -72,6 +72,10 @@ Plans:
 
 **Gap closure (re-verification 07-VERIFICATION.md, wave 1)**
 - [x] 07-16-PLAN.md — WR-01/WR-02/WR-03: chart empty-input branch resets loading and clears series; a failed load retries on the next equal input; overlap test sync fixed
+
+**Gap closure (UI audit 07-UI-REVIEW.md)**
+- [ ] 07-17-PLAN.md — G-07-UI-1/G-07-UI-2 (wave 1): Approvals deck card clears the sticky row at 390x844, Home deck row stays in flow on phone, raised Approvals tab gets a deck glyph so only Approve shows the check
+- [ ] 07-18-PLAN.md — G-07-UI-3/G-07-UI-4 (wave 2): one-row scrolling chart legend on phone with chip color pinned to line color; score readout sized in ch, A7 sub-44px audit rule and /home touch-target sweep
 
 ## Backlog
 
