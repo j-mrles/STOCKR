@@ -206,3 +206,29 @@ test('font swap keeps the deck ticker and nav still @1440 (G-07-1)', async ({ pa
   expect(Math.abs(r.navDx as number), `nav moved ${(r.navDx ?? 0).toFixed(2)}px`).toBeLessThanOrEqual(2);
   expect(r.unexpected).toEqual([]);
 });
+
+test('font swap keeps the deck ticker still @390 (G-07-1)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const r = await measureSwap(page, { route: '/approvals', tickerSel: '.deck-ticker', signedIn: true });
+  expect(Math.abs(r.widthPct), `ticker width change ${r.widthPct.toFixed(2)}%`).toBeLessThanOrEqual(5);
+  expect(Math.abs(r.baselineDelta), `baseline moved ${r.baselineDelta.toFixed(2)}px`).toBeLessThanOrEqual(2);
+  expect(Math.abs(r.boxHDelta), `box height moved ${r.boxHDelta.toFixed(2)}px`).toBeLessThanOrEqual(0.5);
+  expect(r.unexpected).toEqual([]);
+});
+
+test('font swap keeps the landing sample ticker still @1440 (G-07-1)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const r = await measureSwap(page, {
+    route: '/',
+    tickerSel: '.sample-ticker',
+    navSel: 'nav.nav-links.desktop-nav',
+    signedIn: false,
+  });
+  expect(Math.abs(r.widthPct), `ticker width change ${r.widthPct.toFixed(2)}%`).toBeLessThanOrEqual(5);
+  expect(Math.abs(r.baselineDelta), `baseline moved ${r.baselineDelta.toFixed(2)}px`).toBeLessThanOrEqual(2);
+  expect(Math.abs(r.boxHDelta), `box height moved ${r.boxHDelta.toFixed(2)}px`).toBeLessThanOrEqual(0.5);
+  if (r.navDx !== null) {
+    expect(Math.abs(r.navDx), `nav moved ${r.navDx.toFixed(2)}px`).toBeLessThanOrEqual(2);
+  }
+  expect(r.unexpected).toEqual([]);
+});
