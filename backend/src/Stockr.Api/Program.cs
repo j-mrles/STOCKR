@@ -59,9 +59,13 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
-// Add SQLite database
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? "Data Source=stockr.db";
+// PostgreSQL (Supabase). Accepts either an Npgsql key/value string or a
+// postgres:// URI (the format Supabase shows in its dashboard).
+var configuredConnection = builder.Configuration.GetConnectionString("DefaultConnection");
+var connectionString = DatabaseConnectionString.Normalize(
+    string.IsNullOrWhiteSpace(configuredConnection)
+        ? Environment.GetEnvironmentVariable("DATABASE_URL")
+        : configuredConnection);
 
 var frontendUrl = builder.Configuration["FrontendUrl"]
     ?? Environment.GetEnvironmentVariable("FRONTEND_URL")
@@ -69,7 +73,7 @@ var frontendUrl = builder.Configuration["FrontendUrl"]
 builder.Services.AddSingleton(new FrontendConfig(frontendUrl));
 
 builder.Services.AddDbContext<StockrDbContext>(options =>
-    options.UseSqlite(connectionString));
+    options.UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure(3)));
 
 builder.Services.AddApplication();
 
