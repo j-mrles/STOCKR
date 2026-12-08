@@ -1,14 +1,18 @@
 ---
-status: complete
+status: testing
 phase: 07-ui-rebuild
 source: [07-VERIFICATION.md]
 started: 2026-12-07T19:46:49Z
-updated: 2026-12-07T21:40:00Z
+updated: 2026-12-08T01:02:23Z
 ---
 
 ## Current Test
 
-[testing complete]
+number: 3
+name: Card-stack glyph on the raised Approvals tab (07-17)
+expected: |
+  On a real phone, the 28px card-stack icon in the raised yellow circle reads as "Approvals" navigation and is not mistaken for an action; the in-deck Approve holds the only check.
+awaiting: user response
 
 ## Tests
 
@@ -24,12 +28,24 @@ result: pass
 source: automated-playwright
 evidence: "Realistic distinct prices: all 8 right-scale labels visible at 1440 and 390 (META, AMD included); toggle chip colors equal line colors (computed); dashed projections readable at 1440, short and mostly under the label stack at 390. User approved pass; clustered-price label clipping deferred."
 
+### 3. Card-stack glyph on the raised Approvals tab (07-17)
+expected: On a real phone, the 28px card-stack icon in the raised yellow circle reads as "Approvals" navigation and is not mistaken for an action; the in-deck Approve holds the only check.
+result: [pending]
+
+### 4. Home deck action row is one short scroll away on phone (07-17)
+expected: At 390x844 the whole NVDA card is visible above the tab bar on first paint, and the Reject / Tell me more / Approve row is reachable by one short scroll. The trade-off (card never covered, row not always on screen) is acceptable on Home.
+result: [pending]
+
+### 5. 8-symbol chart legend reads as horizontally scrollable on phone (07-18)
+expected: At 390 with 8 symbols the single legend row bleeds to the card edge so a partly cut-off chip signals that it scrolls; chip colors match line colors.
+result: [pending]
+
 ## Summary
 
-total: 2
+total: 5
 passed: 2
 issues: 0
-pending: 0
+pending: 3
 skipped: 0
 blocked: 0
 
