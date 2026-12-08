@@ -58,9 +58,11 @@ for (const name of PAGES) {
 
     if (name === 'news') {
       await page.getByRole('tab', { name: /My Portfolio/ }).click();
-      await page.waitForLoadState('networkidle', { timeout: 60000 }).catch(() => {});
-      await page.waitForTimeout(3000);
+      await expect(page.getByText('Finding news for your stocks')).toBeHidden({ timeout: 90000 });
       await page.screenshot({ path: `test-results/prod-news-portfolio.png`, fullPage: true });
+      const portfolioText = await page.locator('body').innerText();
+      expect.soft(portfolioText, 'portfolio news tab is empty').not.toMatch(/No news available/i);
+      expect.soft(await page.locator('article').count(), 'portfolio news article count').toBeGreaterThan(0);
       await page.getByRole('tab', { name: 'Market News' }).click();
     }
 
