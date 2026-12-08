@@ -4,6 +4,7 @@
 // any other non-GET, production-host or unmocked request lands in state.unexpected and is asserted empty.
 // Disconnect is never clicked.
 import { test, expect, Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { seedAuth, mockApi, MockOptions, MockState, THREE_RECS, DEFAULT_FIXTURES, stockPrice, priceHistory } from './helpers/mock-api';
 
 test.use({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
@@ -375,5 +376,152 @@ test('chart retries a failed load when equal input re-emits (WR-02)', async ({ p
   } finally {
     release();
   }
+  expect(state.unexpected).toEqual([]);
+});
+
+// ── Chart legend on phone (G-07-UI-3; plan 07-18) ──
+// Below 768 the legend is one horizontally scrolling row of full-size chips. The 999.1 chart items (right-scale
+// label clipping, TradingView logo overlap) are out of scope here.
+
+function eightFixtures() {
+  return {
+    '/api/watchlist': EIGHT,
+    '/api/stock/multiple': EIGHT.map((s, i) => stockPrice(s, 100 + i * 10)),
+    '/api/prices/batch': { results: Object.fromEntries(EIGHT.map((s) => [s, priceHistory(s)])) },
+  };
+}
+
+/** `#1D4ED8` -> `rgb(29, 78, 216)`, the format getComputedStyle returns. */
+function hexToRgb(hex: string): string {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+}
+
+/** Symbol -> hex, from the chart's own series options (data-series-colors). Empty when the attribute is absent. */
+async function readColors(page: Page): Promise<Record<string, string>> {
+  const raw = (await page.locator('app-stock-chart .chart-container').getAttribute('data-series-colors')) ?? '';
+  const out: Record<string, string> = {};
+  for (const pair of raw.split(',').filter((p) => p.length > 0)) {
+    const i = pair.indexOf(':');
+    out[pair.slice(0, i)] = pair.slice(i + 1);
+  }
+  return out;
+}
+
+/** Symbol -> computed background of its chip dot. */
+async function chipColors(page: Page): Promise<Record<string, string>> {
+  return page.locator('app-stock-chart .toggle-chip').evaluateAll((chips) =>
+    Object.fromEntries(
+      chips.map((c) => [(c.textContent ?? '').trim(), getComputedStyle(c.querySelector('.chip-dot')!).backgroundColor]),
+    ),
+  );
+}
+
+async function legendGeometry(page: Page) {
+  return page.evaluate(() => {
+    const legend = document.querySelector('app-stock-chart .stock-toggles') as HTMLElement;
+    const toolbar = document.querySelector('app-stock-chart .chart-toolbar') as HTMLElement;
+    const plot = document.querySelector('app-stock-chart .chart-container') as HTMLElement;
+    const card = document.querySelector('app-stock-chart .chart-card') as HTMLElement;
+    const cs = getComputedStyle(legend);
+    const chips = Array.from(legend.querySelectorAll('.toggle-chip')).map((c) => c.getBoundingClientRect());
+    return {
+      flexWrap: cs.flexWrap,
+      overflowX: cs.overflowX,
+      scrollWidth: legend.scrollWidth,
+      clientWidth: legend.clientWidth,
+      chipTops: chips.map((r) => Math.round(r.top)),
+      chipMinW: Math.min(...chips.map((r) => r.width)),
+      chipMinH: Math.min(...chips.map((r) => r.height)),
+      legendHeight: Math.round(legend.getBoundingClientRect().height),
+      toolbarToPlot: Math.round(plot.getBoundingClientRect().top - toolbar.getBoundingClientRect().bottom),
+      cardHeight: Math.round(card.getBoundingClientRect().height),
+      plotHeight: Math.round(plot.getBoundingClientRect().height),
+      pageOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    };
+  });
+}
+
+async function openEight(page: Page, width: number, height: number) {
+  await page.setViewportSize({ width, height });
+  const quotes = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/stock/multiple');
+  const recs = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/recommendations');
+  const state = await openPage(page, '/home', { recs: THREE_RECS, fixtures: eightFixtures() });
+  await settle(page, [quotes, recs]);
+  return state;
+}
+
+test('chart legend is one scrollable row on phone (G-07-UI-3) @390', async ({ page }) => {
+  const state = await openEight(page, 390, 844);
+
+  const geo = await legendGeometry(page);
+  console.log('G-07-UI-3 @390 geometry', JSON.stringify(geo));
+  expect(geo.flexWrap).toBe('nowrap');
+  expect(geo.overflowX).toBe('auto');
+  expect(geo.scrollWidth).toBeGreaterThan(geo.clientWidth);
+  expect(Math.max(...geo.chipTops) - Math.min(...geo.chipTops)).toBeLessThanOrEqual(1);
+  expect(geo.chipMinW).toBeGreaterThanOrEqual(44);
+  expect(geo.chipMinH).toBeGreaterThanOrEqual(44);
+  expect(geo.legendHeight).toBeLessThanOrEqual(68);
+  expect(geo.toolbarToPlot).toBeLessThanOrEqual(84);
+  await expect.poll(async () => (await legendGeometry(page)).plotHeight).toBe(280);
+  expect(geo.pageOverflow).toBe(false);
+
+  // Group name and toggle semantics.
+  const legend = page.getByRole('group', { name: 'Chart symbols' });
+  await expect(legend).toHaveCount(1);
+  await expect(legend.locator('button[aria-pressed]')).toHaveCount(8);
+
+  // Chip color == the color of the line the chart drew.
+  await expect.poll(async () => Object.keys(await readColors(page)).length).toBe(8);
+  const lines = await readColors(page);
+  expect(Object.keys(lines).sort()).toEqual([...EIGHT].sort());
+  const dots = await chipColors(page);
+  for (const s of EIGHT) expect(dots[s], `chip dot for ${s}`).toBe(hexToRgb(lines[s]));
+
+  // Keyboard: focusing the last (off-screen) chip scrolls it fully into the legend; Space toggles it.
+  const last = legend.locator('button.toggle-chip').last();
+  await last.focus();
+  await expect(last).toBeFocused();
+  await expect
+    .poll(async () => {
+      const lb = (await legend.boundingBox())!;
+      const cb = (await last.boundingBox())!;
+      return cb.x >= lb.x - 1 && cb.x + cb.width <= lb.x + lb.width + 1 && cb.y >= lb.y - 1 && cb.y + cb.height <= lb.y + lb.height + 1;
+    })
+    .toBe(true);
+  await page.keyboard.press('Space');
+  await expect(last).toHaveAttribute('aria-pressed', 'false');
+  await expect(last).toHaveClass(/\boff\b/);
+  await page.keyboard.press('Space');
+  await expect(last).toHaveAttribute('aria-pressed', 'true');
+  await expect(last).not.toHaveClass(/\boff\b/);
+
+  // axe: no serious or critical violation with 8 symbols at 390 (same scan as a11y.spec.ts).
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  const blocking = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  expect(blocking.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+
+  expect(state.unexpected).toEqual([]);
+});
+
+test('chart legend still wraps on desktop (G-07-UI-3) @1440', async ({ page }) => {
+  const state = await openEight(page, 1440, 900);
+
+  const geo = await legendGeometry(page);
+  console.log('G-07-UI-3 @1440 geometry', JSON.stringify(geo));
+  expect(geo.flexWrap).toBe('wrap');
+  expect(geo.overflowX).toBe('visible');
+  expect(geo.chipMinW).toBeGreaterThanOrEqual(44);
+  expect(geo.chipMinH).toBeGreaterThanOrEqual(44);
+  await expect.poll(async () => (await legendGeometry(page)).plotHeight).toBe(360);
+  expect(geo.pageOverflow).toBe(false);
+
+  await expect.poll(async () => Object.keys(await readColors(page)).length).toBe(8);
+  const lines = await readColors(page);
+  expect(Object.keys(lines).sort()).toEqual([...EIGHT].sort());
+  const dots = await chipColors(page);
+  for (const s of EIGHT) expect(dots[s], `chip dot for ${s}`).toBe(hexToRgb(lines[s]));
+
   expect(state.unexpected).toEqual([]);
 });
