@@ -1,0 +1,47 @@
+// Features-only layout. Shared sections come from ../public/public-sections.scss.
+.deck-explainer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  max-width: 760px;
+  box-shadow: var(--shadow-deck);
+
+  .section-title,
+  p {
+    margin: 0;
+  }
+}
+
+.deck-steps {
+  display: grid;
+  gap: 12px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+}
+
+.step-num {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--ink);
+  font-weight: 800;
+}
+
+@media (max-width: 767.98px) {
+  .deck-explainer.card--xl {
+    padding: 24px;
+  }
+}

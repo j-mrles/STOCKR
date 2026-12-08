@@ -1,0 +1,59 @@
+<app-public-header />
+
+<main>
+  <section class="page-hero" aria-labelledby="features-title">
+    <span class="eyebrow">Features</span>
+    <h1 id="features-title">Everything in the deck.</h1>
+    <p class="page-lede">STOCKR turns your watchlist into a short deck of trade ideas each morning. Each card gives its reasons. You decide what happens next.</p>
+  </section>
+
+  <!-- The deck -->
+  <section class="section deck-feature" aria-labelledby="deck-title">
+    <div class="card card--xl cream-copy deck-explainer">
+      <span class="chip chip--solid-buy chip--action">BUY</span>
+      <h2 id="deck-title" class="section-title">One card per stock</h2>
+      <p>Each card shows the call (Buy, Hold or Sell), how strong it is, the risk, when it expires and a one-line pitch. Tap <strong>Tell me more</strong> to see the indicators and the full reasoning behind it.</p>
+      <ol class="deck-steps">
+        <li><span class="step-num" aria-hidden="true">1</span><span><strong>Read the card.</strong> The pitch first, the evidence when you want it.</span></li>
+        <li><span class="step-num" aria-hidden="true">2</span><span><strong>Approve or pass.</strong> Two equal buttons, no default.</span></li>
+        <li><span class="step-num" aria-hidden="true">3</span><span><strong>Confirm.</strong> Only then is an order placed.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Guardrails -->
+  <section class="section" aria-labelledby="guardrails-title">
+    <h2 id="guardrails-title" class="section-title">Guardrails, built in</h2>
+    <p class="section-intro">STOCKR places real orders, so safety comes before speed.</p>
+    <div class="card-grid">
+      <div class="card--deep" *ngFor="let item of guardrails">
+        <h3>{{ item.title }}</h3>
+        <p>{{ item.body }}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tools -->
+  <section class="section" aria-labelledby="tools-title">
+    <h2 id="tools-title" class="section-title">Around the deck</h2>
+    <div class="card-grid">
+      <div class="card--deep" *ngFor="let item of tools">
+        <h3>{{ item.title }}</h3>
+        <p>{{ item.body }}</p>
+      </div>
+    </div>
+    <a routerLink="/ai-engine" class="section-more">How the cards are made →</a>
+  </section>
+
+  <section class="cta-section">
+    <div class="cta-band">
+      <h2 class="section-title">Get your first deck</h2>
+      <p>Connect Robinhood, pick a watchlist, and approve only what you like.</p>
+      <a routerLink="/login" class="btn-primary btn-primary--lg">Deal me in</a>
+    </div>
+  </section>
+
+  <p class="fine-print">STOCKR is a personal tool, not financial advice. Trading involves risk, including loss of principal.</p>
+</main>
+
+<app-public-footer />

@@ -1,0 +1,65 @@
+<app-public-header />
+
+<main>
+  <section class="page-hero" aria-labelledby="engine-title">
+    <span class="eyebrow">AI Engine</span>
+    <h1 id="engine-title">Numbers first, then reasons.</h1>
+    <p class="page-lede">Machine-computed signals find the setups. A language model explains them in plain English. You make the call.</p>
+  </section>
+
+  <!-- Pipeline -->
+  <section class="section" aria-labelledby="pipeline-title">
+    <h2 id="pipeline-title" class="section-title">From watchlist to card</h2>
+    <ol class="pipeline">
+      <li class="card--deep pipeline-step" *ngFor="let step of steps; let i = index">
+        <span class="step-num" aria-hidden="true">{{ i + 1 }}</span>
+        <h3>{{ step.title }}</h3>
+        <p>{{ step.body }}</p>
+      </li>
+    </ol>
+  </section>
+
+  <!-- Weights -->
+  <section class="section" aria-labelledby="weights-title">
+    <div class="card card--xl cream-copy weights-card">
+      <h2 id="weights-title" class="section-title">What goes into the score</h2>
+      <p>The opportunity score ranks your watchlist. These weights are fixed, so every stock is judged the same way.</p>
+      <ul class="weights" aria-label="Score weights">
+        <li *ngFor="let w of weights">
+          <div class="weight-head">
+            <span class="weight-label">{{ w.label }}</span>
+            <span class="weight-pct">{{ w.pct }}%</span>
+          </div>
+          <div class="weight-track" aria-hidden="true">
+            <span class="weight-fill" [style.width.%]="w.pct * 4"></span>
+          </div>
+          <span class="weight-detail">{{ w.detail }}</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Context -->
+  <section class="section" aria-labelledby="context-title">
+    <h2 id="context-title" class="section-title">Also on the card</h2>
+    <div class="card-grid">
+      <div class="card--deep" *ngFor="let item of context">
+        <h3>{{ item.title }}</h3>
+        <p>{{ item.body }}</p>
+      </div>
+    </div>
+    <a routerLink="/metrics" class="section-more">See the numbers →</a>
+  </section>
+
+  <section class="cta-section">
+    <div class="cta-band">
+      <h2 class="section-title">See it on your watchlist</h2>
+      <p>Run an analysis any time with Analyze now.</p>
+      <a routerLink="/login" class="btn-primary btn-primary--lg">Get started free</a>
+    </div>
+  </section>
+
+  <p class="fine-print">Signals are computed from public market data and news and can be wrong. STOCKR is not financial advice.</p>
+</main>
+
+<app-public-footer />

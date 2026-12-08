@@ -1,127 +1,5 @@
-// Layout only. Tokens, surfaces and buttons come from styles.scss; green page, on-green text.
-:host {
-  display: block;
-  color: var(--fg);
-}
-
-// ── Header ──
-.lp-header-inner {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 24px;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 24px;
-}
-
-.lp-logo {
-  color: var(--fg);
-  font-size: 24px;
-  font-weight: 800;
-  line-height: 1.15;
-  text-transform: lowercase;
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: none;
-  }
-}
-
-.lp-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 24px;
-
-  a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    color: var(--fg-2);
-    font-size: 16px;
-    font-weight: 600;
-    text-decoration: none;
-
-    &:hover {
-      color: var(--fg);
-    }
-  }
-}
-
-.lp-header-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.lp-signin {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 16px;
-  color: var(--fg);
-  font-size: 16px;
-  font-weight: 600;
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
-}
-
-.lp-menu-toggle {
-  display: none;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  width: 44px;
-  height: 44px;
-  margin-left: auto;
-  padding: 0;
-  border: 2px solid var(--outline);
-  border-radius: 50%;
-  background: transparent;
-  color: var(--fg);
-  cursor: pointer;
-
-  span {
-    display: block;
-    width: 18px;
-    height: 2px;
-    border-radius: 1px;
-    background: currentColor;
-  }
-}
-
-.lp-mobile-menu {
-  position: absolute;
-  top: calc(100% - 8px);
-  right: 24px;
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: min(320px, calc(100% - 48px));
-  padding: 16px;
-  box-shadow: var(--shadow-deck);
-
-  .lp-menu-link {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    color: var(--ink);
-    font-size: 16px;
-    font-weight: 600;
-    text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
-}
+// Landing-only layout (hero, sample card, showcase). Shared sections, metrics and CTA band
+// live in ../public/public-sections.scss; header/footer in shared/public-chrome.
 
 // ── Hero ──
 .hero {
@@ -262,39 +140,6 @@
   height: 84px;
 }
 
-// ── Sections ──
-.section {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 8px 24px 48px;
-}
-
-.section-title {
-  margin: 0 0 24px;
-  font-size: 40px;
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-
-.card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 16px;
-
-  h3 {
-    margin: 0;
-    font-size: 24px;
-    font-weight: 800;
-    line-height: 1.15;
-  }
-
-  p {
-    margin: 8px 0 0;
-    color: var(--fg-2);
-  }
-}
-
 // ── Showcase ──
 .showcase {
   display: grid;
@@ -328,110 +173,6 @@
   }
 }
 
-.eyebrow {
-  color: var(--fg-2);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-// ── Metrics ──
-.metrics-strip {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-}
-
-.metric-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.metric-value {
-  color: var(--fg);
-  font-size: 40px;
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-
-.metric-unit {
-  margin-left: 2px;
-  color: var(--fg-2);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0;
-}
-
-.metric-label {
-  color: var(--fg-2);
-  font-size: 14px;
-  font-weight: 400;
-}
-
-// ── CTA band ──
-.cta-section {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 8px 24px 56px;
-}
-
-.cta-band {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  padding: 64px 24px;
-  border-radius: var(--radius-xl);
-  background: var(--green-800);
-  text-align: center;
-
-  .section-title,
-  p {
-    margin: 0;
-  }
-
-  p {
-    color: var(--fg-2);
-  }
-
-  .btn-primary {
-    margin-top: 8px;
-  }
-}
-
-// ── Footer ──
-.lp-footer {
-  border-top: 1px solid var(--line-on-green);
-}
-
-.lp-footer-inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 24px;
-  color: var(--fg-2);
-  font-size: 14px;
-  line-height: 1.4;
-
-  a {
-    color: var(--fg-2);
-    text-decoration: underline;
-  }
-}
-
-.lp-legal {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 24px;
-}
-
 // ── Responsive ──
 @media (min-width: 1024px) {
   .showcase {
@@ -441,15 +182,6 @@
 }
 
 @media (max-width: 767.98px) {
-  .lp-nav,
-  .lp-header-right {
-    display: none;
-  }
-
-  .lp-menu-toggle {
-    display: flex;
-  }
-
   .hero-sub {
     font-size: 16px;
     line-height: 1.5;
@@ -461,21 +193,5 @@
 
   .sample-ticker {
     font-size: 72px;
-  }
-
-  .section-title {
-    font-size: 32px;
-  }
-
-  .metrics-strip {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .metric-value {
-    font-size: 32px;
-  }
-
-  .cta-band {
-    padding: 48px 24px;
   }
 }

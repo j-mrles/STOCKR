@@ -1,0 +1,36 @@
+<app-public-header />
+
+<main>
+  <section class="page-hero" aria-labelledby="metrics-title">
+    <span class="eyebrow">Metrics</span>
+    <h1 id="metrics-title">The numbers behind the deck.</h1>
+    <p class="page-lede">How much data STOCKR reads, how it ranks your watchlist, and the hard limits around every trade.</p>
+  </section>
+
+  <section class="section" *ngFor="let group of groups" [attr.aria-labelledby]="'metrics-' + group.id">
+    <h2 class="section-title" [id]="'metrics-' + group.id">{{ group.title }}</h2>
+    <p class="section-intro">{{ group.intro }}</p>
+    <div class="metrics-strip">
+      <div class="metric-cell card--deep" *ngFor="let m of group.metrics">
+        <span class="metric-value">{{ m.value }}<span class="metric-unit" *ngIf="m.unit">{{ m.unit }}</span></span>
+        <span class="metric-label">{{ m.label }}</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <a routerLink="/ai-engine" class="section-more">How these numbers become a card →</a>
+  </section>
+
+  <section class="cta-section">
+    <div class="cta-band">
+      <h2 class="section-title">Fewer, better trade ideas</h2>
+      <p>A short deck every morning, with the reasons attached.</p>
+      <a routerLink="/login" class="btn-primary btn-primary--lg">Deal me in</a>
+    </div>
+  </section>
+
+  <p class="fine-print">STOCKR is not financial advice. Past signals do not guarantee future results.</p>
+</main>
+
+<app-public-footer />

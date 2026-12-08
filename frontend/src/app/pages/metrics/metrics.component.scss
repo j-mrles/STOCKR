@@ -1,0 +1,4 @@
+// Metrics-only layout. Shared sections and the metric strip come from ../public/public-sections.scss.
+.section + .section {
+  padding-top: 0;
+}

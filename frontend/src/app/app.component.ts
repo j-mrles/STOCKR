@@ -22,6 +22,10 @@ export interface AppTab {
   center: boolean;
 }
 
+/** Logged-out marketing pages render their own header/footer, so the app shell hides its chrome. */
+const PUBLIC_PAGES = new Set(['/', '/features', '/ai-engine', '/metrics']);
+const isPublicPage = (url: string): boolean => PUBLIC_PAGES.has(url.split(/[?#]/)[0]);
+
 @Component({
   selector: 'app-root',
   standalone: true,
@@ -39,9 +43,9 @@ export class AppComponent {
   readonly isLandingPage = toSignal(
     this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),
-      map(e => e.urlAfterRedirects === '/')
+      map(e => isPublicPage(e.urlAfterRedirects))
     ),
-    { initialValue: this.router.url === '/' }
+    { initialValue: isPublicPage(this.router.url) }
   );
 
   readonly links = computed(() => {
