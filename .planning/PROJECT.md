@@ -33,6 +33,7 @@ See archive: `.planning/milestones/v1.0-ROADMAP.md`
 - ✓ Approved trades are actually placed via Robinhood (Validated in Phase 5: Order Execution)
 - ✓ User can manually trigger analysis from the dashboard (Validated in Phase 4: Approval Dashboard)
 - ✓ System runs analysis on a daily pre-market schedule (Validated in Phase 6: Scheduler & Automation)
+- ✓ Every page follows the K · Deck design (forest green, cream cards, butter-yellow actions, signal deck on Approvals and top of Home) with app behavior unchanged (Validated in Phase 7: UI Rebuild, UAT 5/5 on 2026-12-07)
 
 ### Active
 
