@@ -161,3 +161,67 @@ test('home empty watchlist line', async ({ page }) => {
   await expect(page.getByText('0 stocks')).toBeVisible();
   expect(state.unexpected).toEqual([]);
 });
+
+// ── Touch targets (G-07-UI-4; plan 07-18) ──
+// Every control inside the /home page is at least 44x44. `.score-num` is a non-interactive label (a span beside the
+// score bar), so its width is a text measure (ch), not a control size.
+
+const CONTROL_SELECTOR = 'a[href], button, [role="button"], [role="tab"], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+for (const [w, h] of [[390, 844], [1440, 900]] as const) {
+  test(`home controls are at least 44px and the score readout is a label (G-07-UI-4) @${w}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    const state = await openHome(page, { recs: THREE_RECS });
+
+    await expect(page.locator('.score-num').first()).toBeVisible();
+    await expect(page.locator('app-stock-chart .toggle-chip').first()).toBeVisible();
+    await expect(page.locator('app-stock-chart .chart-overlay')).toHaveCount(0);
+    await page.evaluate(() => document.fonts.ready);
+
+    // The chart container holds lightweight-charts' attribution link, which the library's NOTICE requires. The link is
+    // 35x19 and its placement is deferred to ROADMAP 999.1, so it is the only element skipped by this sweep.
+    const offenders = await page.evaluate((selector) => {
+      const out: { tag: string; cls: string; text: string; width: number; height: number }[] = [];
+      const controls = Array.from(document.querySelectorAll('.page-wrap')).flatMap((pw) => Array.from(pw.querySelectorAll(selector)));
+      for (const el of controls) {
+        if (el.closest('app-stock-chart .chart-container')) continue;
+        const r = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        if (r.width === 0 || r.height === 0 || cs.visibility === 'hidden' || cs.display === 'none') continue;
+        if (r.width < 44 || r.height < 44) {
+          out.push({
+            tag: el.tagName,
+            cls: String((el as HTMLElement).className),
+            text: (el.textContent ?? '').trim().slice(0, 30),
+            width: Math.round(r.width * 10) / 10,
+            height: Math.round(r.height * 10) / 10,
+          });
+        }
+      }
+      return out;
+    }, CONTROL_SELECTOR);
+    expect(offenders).toEqual([]);
+
+    // The score readout is a label: a span, not focusable, not inside a control, not styled as clickable.
+    const readout = await page.evaluate((selector) => {
+      const nums = Array.from(document.querySelectorAll('.score-num')) as HTMLElement[];
+      const rights = nums.map((n) => n.getBoundingClientRect().right);
+      return {
+        count: nums.length,
+        tags: Array.from(new Set(nums.map((n) => n.tagName))),
+        interactive: nums.filter((n) => n.hasAttribute('tabindex') || n.hasAttribute('role') || n.closest(selector) !== null).length,
+        pointer: nums.filter((n) => getComputedStyle(n).cursor === 'pointer').length,
+        clipped: nums.filter((n) => n.scrollWidth > n.clientWidth + 1).length,
+        rightSpread: Math.max(...rights) - Math.min(...rights),
+      };
+    }, CONTROL_SELECTOR);
+    expect(readout.count).toBeGreaterThan(0);
+    expect(readout.tags).toEqual(['SPAN']);
+    expect(readout.interactive).toBe(0);
+    expect(readout.pointer).toBe(0);
+    expect(readout.clipped).toBe(0);
+    expect(readout.rightSpread).toBeLessThanOrEqual(1);
+
+    expect(state.unexpected).toEqual([]);
+  });
+}

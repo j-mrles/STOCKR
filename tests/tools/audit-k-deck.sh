@@ -14,6 +14,7 @@
 #   A5  font-size under 14px          (skips lines carrying "tab-label-exception" in app.component.scss)
 #   A5b font-size in rem or em
 #   A6  theme leftovers
+#   A7  min-width / min-height under 44px in px (touch-target rule; size text measures in ch)
 set -u
 
 if [ "$#" -gt 0 ]; then
@@ -88,6 +89,7 @@ run_audit A4 'font-weight: *(500|700|900)'
 run_audit A5 'font-size: *(1[0-3]|[0-9])(\.\d+)?px'
 run_audit A5b 'font-size: *[0-9.]+(rem|em)\b'
 run_audit A6 'theme-toggle|mobile-theme|ThemeService|sentimentPalette'
+run_audit A7 'min-(width|height): *([0-9]|[1-3][0-9]|4[0-3])(\.[0-9]+)?px\b'
 
 if [ "$FOUND" -gt 0 ]; then
   echo "audit: $FOUND finding(s)"
