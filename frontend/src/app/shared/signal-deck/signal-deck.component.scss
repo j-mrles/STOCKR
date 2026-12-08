@@ -494,6 +494,12 @@ $tablet: 1023.98px;
 
 // ── Phone (< 768; PhoneDeck.dc.html) ──
 @media (max-width: $phone) {
+  // On phone the eyebrow, card and action row sit 16 apart so the Approvals card clears the stuck
+  // row at 390x844 (G-07-UI-1).
+  .deck-column {
+    gap: 16px;
+  }
+
   .deck-card-wrap {
     border-radius: 28px;
   }
