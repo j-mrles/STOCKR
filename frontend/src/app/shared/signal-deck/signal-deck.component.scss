@@ -543,6 +543,13 @@ $tablet: 1023.98px;
       white-space: nowrap;
     }
   }
+
+  // In the Home embed the deck sits under the Dashboard header, so a floating row would cover the
+  // card. In flow it sits under the card and is one short scroll away. Where it scrolls under the
+  // fixed tab bar (z-index 20), the bar receives the tap (G-07-UI-1).
+  .deck--embedded .action-row {
+    position: static;
+  }
 }
 
 // ── Reduced motion (D-02): instant swap ──

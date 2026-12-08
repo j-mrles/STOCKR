@@ -1,4 +1,5 @@
-<div class="deck">
+<!-- Home is the only host that passes showApprovalsLink, so deck--embedded marks the Home embed (G-07-UI-1). -->
+<div class="deck" [class.deck--embedded]="showApprovalsLink">
   <!-- Load error: deck body omitted -->
   <div class="alert alert--error deck-alert" role="alert" *ngIf="loadError()">
     {{ loadError() }}
