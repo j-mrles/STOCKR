@@ -26,6 +26,10 @@ human_verification:
   - test: "Verify 'Approvals' link appears in the navigation bar when logged in."
     expected: "Nav bar shows 'Approvals' link that navigates to /approvals."
     why_human: "Visual layout of authenticated nav requires running the app."
+audit_acknowledged:
+  milestone: v1.1
+  at: 2026-12-08
+  status: human_needed
 ---
 
 # Phase 4: Approval Dashboard Verification Report

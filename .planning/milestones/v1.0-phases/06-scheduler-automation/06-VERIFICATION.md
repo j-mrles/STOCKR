@@ -20,6 +20,10 @@ human_verification:
   - test: "Observe Render container uptime through a full trading-day window after keepalive is configured"
     expected: "No cold-start restarts appear in Render logs during active hours; GET /health returns 200 at regular 10-minute intervals visible in access logs"
     why_human: "Runtime/operational check requiring time and live observation of Render logs"
+audit_acknowledged:
+  milestone: v1.1
+  at: 2026-12-08
+  status: human_needed
 ---
 
 # Phase 6: Scheduler & Automation Verification Report

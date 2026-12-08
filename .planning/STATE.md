@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.0
-current_phase: 07
-status: completed
-stopped_at: Phase 07 complete — all phases complete
-last_updated: "2026-12-08T01:10:23.374Z"
+milestone: v1.1
+status: Awaiting next milestone
+stopped_at: Milestone v1.1 UI Rebuild archived
+last_updated: "2026-12-08T01:12:48.019Z"
 last_activity: 2026-12-07
-last_activity_desc: Phase 07 complete
-state_head: 134805ddad718f6e19d9a12661a8a7a7ea103a59
+last_activity_desc: Milestone v1.1 completed and archived
+state_head: 209c86dab41dbf4a7ae4197fe05b05b9aaf4d2ed
 progress:
   total_phases: 1
-  completed_phases: 6
+  completed_phases: 1
   total_plans: 18
   completed_plans: 18
-milestone_name: AI Trading Intelligence
+milestone_name: UI Rebuild
+current_phase: 07
 ---
 
 # State: STOCKR
@@ -23,16 +23,14 @@ milestone_name: AI Trading Intelligence
 See: .planning/PROJECT.md (updated 2026-12-07)
 
 **Core value:** The AI analyzes your watchlist and tells you when and why to trade — you stay in control by approving before anything executes.
-**Current focus:** Milestone wrap-up (all phases complete)
+**Current focus:** Planning next milestone
 
 ## Current Position
 
-Phase: 07
-Plan: Not started
-Status: All phases complete
-Last activity: 2026-12-07 — Phase 07 complete
-
-Progress: [##########] 100%
+Phase: Milestone v1.1 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-12-07 — Milestone v1.1 completed and archived
 
 ## Accumulated Context
 
@@ -56,10 +54,28 @@ All decisions logged in PROJECT.md Key Decisions table.
 
 None.
 
+## Deferred Items
+
+Items acknowledged and deferred at milestone close, most recent first:
+
+| Category | Item | Status | Deferred At | Milestone |
+|----------|------|--------|-------------|-----------|
+| debug_sessions | approvals-center-tab-not-raised | diagnosed (fixed by 07-14) | 2026-12-07 | v1.1 |
+| debug_sessions | chart-price-labels-tripled | diagnosed (fixed by 07-13) | 2026-12-07 | v1.1 |
+| debug_sessions | ticker-font-swap-shift | diagnosed (fixed by 07-15) | 2026-12-07 | v1.1 |
+| uat_gaps | 03/03-HUMAN-UAT.md (archived v1.0) | partial, 2 pending | 2026-12-07 | v1.1 |
+| uat_gaps | 04/04-HUMAN-UAT.md (archived v1.0) | partial, 7 pending | 2026-12-07 | v1.1 |
+| uat_gaps | 06/06-HUMAN-UAT.md (archived v1.0) | partial, 5 pending | 2026-12-07 | v1.1 |
+| verification_gaps | 03/03-VERIFICATION.md (archived v1.0) | human_needed | 2026-12-07 | v1.1 |
+| verification_gaps | 04/04-VERIFICATION.md (archived v1.0) | human_needed | 2026-12-07 | v1.1 |
+| verification_gaps | 05/05-VERIFICATION.md (archived v1.0) | human_needed | 2026-12-07 | v1.1 |
+| verification_gaps | 06/06-VERIFICATION.md (archived v1.0) | human_needed | 2026-12-07 | v1.1 |
+| deferred_items | 07/deferred-items.md: Portfolio sortedPositions() Symbol sort yields NaN | acknowledged | 2026-12-07 | v1.1 |
+
 ## Session Continuity
 
 Last session: 2026-12-07
-Stopped at: Phase 07 complete (UAT 5/5); milestone ready to close
+Stopped at: v1.1 UI Rebuild archived (override closeout, 11 items acknowledged)
 Resume file: None
 
 ## Performance Metrics
@@ -72,3 +88,7 @@ Resume file: None
 | Phase 07 P16 | 20min | 2 tasks | 2 files |
 | Phase 07 P17 | 6min | 3 tasks | 7 files |
 | Phase 07 P18 | 10min | 2 tasks | 8 files |
+
+## Operator Next Steps
+
+- Start the next milestone with /gsd-new-milestone

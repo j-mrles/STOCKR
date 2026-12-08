@@ -11,6 +11,10 @@ human_verification:
   - test: "GET /api/recommendations for the same user immediately after a successful analyze run"
     expected: "Returns the recommendations just persisted; repeating the GET call after ExpiresAt has passed returns an empty list (or fewer records)"
     why_human: "Verifies the ExpiresAt filter works end-to-end through the real Postgres database rather than the InMemory test database."
+audit_acknowledged:
+  milestone: v1.1
+  at: 2026-12-08
+  status: human_needed
 ---
 
 # Phase 3: Recommendation & Reasoning Verification Report
