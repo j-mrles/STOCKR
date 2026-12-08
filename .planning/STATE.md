@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 07
 current_phase_name: UI Rebuild
 status: executing
-stopped_at: Completed 07-17-PLAN.md
-last_updated: "2026-12-08T00:41:31.966Z"
+stopped_at: Completed 07-18-PLAN.md
+last_updated: "2026-12-08T00:48:46.191Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 07 execution started
-state_head: 7b9dec425bafe1b20bc425ebe62adda7ed37112d
+state_head: 91fdae125e15456ea53bdab1cfc2fa8f2611cf61
 progress:
   total_phases: 1
   completed_phases: 6
   total_plans: 18
-  completed_plans: 17
+  completed_plans: 18
 milestone_name: AI Trading Intelligence
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 07 (UI Rebuild) — EXECUTING
-Plan: 2 of 18
+Plan: 3 of 18
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 07 execution started
 
@@ -45,6 +45,7 @@ All decisions logged in PROJECT.md Key Decisions table.
 - [Phase 07]: 07-15: Bricolage swap fixed with metric-matched local Arial fallback faces (text 400/600/800 + display 800 at size-adjust 88%); index.html unchanged. Deck/landing ticker swap now within -4.2% width, 0px baseline, 0.3px nav (Chromium/Windows).
 - [Phase 07]: 07-16: chart empty-input branch resets loading and clears series; catchError resets loadedKey so equal input retries (input-driven, no loop)
 - [Phase 07]: 07-17: G-07-UI-1 closed with phone spacing cuts on Approvals (sticky row kept) and an in-flow action row for the Home embed via .deck--embedded; G-07-UI-2 closed by giving the raised Approvals tab a card-stack glyph so in-deck Approve holds the only check
+- [Phase 07]: 07-18: phone chart legend is a scrolling nowrap row (chips unchanged); chip color verified via data-series-colors probe from series options; .score-num sized 5ch as a label; audit A7 + /home sweep enforce the 44px rule; D16 added
 
 ### Pending Todos
 
@@ -58,8 +59,8 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-12-08T00:41:31.927Z
-Stopped at: Completed 07-17-PLAN.md
+Last session: 2026-12-08T00:48:46.151Z
+Stopped at: Completed 07-18-PLAN.md
 Resume file: None
 
 ## Performance Metrics
@@ -71,3 +72,4 @@ Resume file: None
 | Phase 07 P15 | 40 min | 2 tasks | 4 files |
 | Phase 07 P16 | 20min | 2 tasks | 2 files |
 | Phase 07 P17 | 6min | 3 tasks | 7 files |
+| Phase 07 P18 | 10min | 2 tasks | 8 files |
