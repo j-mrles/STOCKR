@@ -38,8 +38,20 @@ export class AuthService {
   // Computed signal for authentication status
   readonly isAuthenticated = computed(() => {
     const token = this.authToken();
-    return token !== null && token.length > 0;
+    return token !== null && token.length > 0 && !AuthService.isExpired(token);
   });
+
+  /** True when the JWT's exp claim is in the past (or the token can't be decoded). */
+  static isExpired(token: string): boolean {
+    try {
+      const payload = token.split('.')[1];
+      if (!payload) return true;
+      const json = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+      return typeof json.exp === 'number' && json.exp * 1000 <= Date.now();
+    } catch {
+      return true;
+    }
+  }
 
   login(request: LoginRequest): Observable<LoginResponse> {
     const url = `${this.config.apiUrl}/api/auth/login`;
@@ -96,7 +108,12 @@ export class AuthService {
   initializeAuth(): void {
     // Initialize auth state on app startup
     if (typeof window !== 'undefined') {
-      this.authToken.set(this.getToken());
+      const token = this.getToken();
+      if (token && AuthService.isExpired(token)) {
+        this.logout();
+        return;
+      }
+      this.authToken.set(token);
     }
   }
   

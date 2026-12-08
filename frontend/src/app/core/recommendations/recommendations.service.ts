@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Observable, retry, timer, throwError } from 'rxjs';
 import { APP_CONFIG } from '../config/app.config';
 
 export interface IndicatorData {
@@ -55,8 +55,18 @@ export class RecommendationsService {
   private readonly config = inject(APP_CONFIG);
 
   getRecommendations(): Observable<RecommendationResponse[]> {
+    // The API sleeps when idle and takes a while to wake, so the first request can fail
+    // with a network error or gateway status. Retry those a few times before giving up.
     return this.http.get<RecommendationResponse[]>(
       `${this.config.apiUrl}/api/recommendations`
+    ).pipe(
+      retry({
+        count: 3,
+        delay: (err: unknown, attempt: number) =>
+          err instanceof HttpErrorResponse && [0, 500, 502, 503, 504].includes(err.status)
+            ? timer(attempt * 3000)
+            : throwError(() => err),
+      })
     );
   }
 

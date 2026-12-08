@@ -79,3 +79,14 @@ for (const name of PAGES) {
     }
   });
 }
+
+test('expired session redirects to login instead of failing to load', async ({ page }) => {
+  // A well-formed JWT whose exp is in the past (signature is irrelevant client-side).
+  const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const expired = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: '1', exp: 1_000_000_000 })}.sig`;
+  await page.goto(`${BASE}/login`);
+  await page.evaluate((t) => localStorage.setItem('stockr_token', t), expired);
+  await page.goto(`${BASE}/home`);
+  await page.waitForURL(/\/login/, { timeout: 30000 });
+  await expect(page.locator('body')).not.toContainText(/Failed to load recommendations/i);
+});
