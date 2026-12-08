@@ -10,6 +10,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.SemanticKernel;
+using Stockr.Infrastructure.Ai;
 using Stockr.Application.News.Abstractions;
 using Stockr.Application.News.Dtos;
 
@@ -239,19 +240,7 @@ public class NewsService : INewsService
         }
     }
 
-    private Kernel BuildKernel()
-    {
-        var handler = new HttpClientHandler { CheckCertificateRevocationList = false };
-        var httpClient = new HttpClient(handler);
-        var builder = Kernel.CreateBuilder();
-#pragma warning disable SKEXP0070
-        builder.AddGoogleAIGeminiChatCompletion(
-            modelId: "gemini-3.1-flash-lite",
-            apiKey: _googleAiKey,
-            httpClient: httpClient);
-#pragma warning restore SKEXP0070
-        return builder.Build();
-    }
+    private Kernel BuildKernel() => GeminiKernelFactory.Build(_googleAiKey, _logger);
 
     private record TheNewsApiResponse(
         [property: JsonPropertyName("data")] List<TheNewsApiArticle>? Data);

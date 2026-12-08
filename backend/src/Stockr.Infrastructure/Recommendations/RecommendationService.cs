@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.SemanticKernel;
+using Stockr.Infrastructure.Ai;
 using Stockr.Application.Orders.Abstractions;
 using Stockr.Application.Recommendations.Abstractions;
 using Stockr.Application.Recommendations.Dtos;
@@ -372,23 +373,7 @@ public class RecommendationService : IRecommendationService
         }
     }
 
-    private Kernel BuildKernel()
-    {
-        var handler = new HttpClientHandler
-        {
-            CheckCertificateRevocationList = false
-        };
-        var httpClient = new HttpClient(handler);
-
-        var builder = Kernel.CreateBuilder();
-#pragma warning disable SKEXP0070
-        builder.AddGoogleAIGeminiChatCompletion(
-            modelId: "gemini-3.1-flash-lite",
-            apiKey: _apiKey,
-            httpClient: httpClient);
-#pragma warning restore SKEXP0070
-        return builder.Build();
-    }
+    private Kernel BuildKernel() => GeminiKernelFactory.Build(_apiKey, _logger);
 
     private record GeminiRecommendation(
         string? Action,

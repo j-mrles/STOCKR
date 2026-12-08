@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subscription, interval } from 'rxjs';
 import { RobinhoodService } from '../../core/robinhood/robinhood.service';
+import { APP_CONFIG } from '../../core/config/app.config';
 
 @Component({
   selector: 'app-settings',
@@ -13,6 +14,7 @@ import { RobinhoodService } from '../../core/robinhood/robinhood.service';
 })
 export class SettingsComponent implements OnInit, OnDestroy {
   private readonly robinhoodService = inject(RobinhoodService);
+  private readonly config = inject(APP_CONFIG);
   private pollSub?: Subscription;
 
   readonly isConnected = signal(false);
@@ -52,6 +54,11 @@ export class SettingsComponent implements OnInit, OnDestroy {
   }
 
   private checkDevSync(): void {
+    // Dev sync endpoints only exist when the API runs locally in Development.
+    if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(this.config.apiUrl)) {
+      this.isDevMode.set(false);
+      return;
+    }
     this.robinhoodService.getDevSyncStatus().subscribe({
       next: (status) => {
         this.isDevMode.set(true);

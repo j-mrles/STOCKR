@@ -1,0 +1,55 @@
+import { test, expect, Page } from '@playwright/test';
+
+// Production smoke: every authenticated page must load its data without API errors.
+// Run with: npx playwright test tests/prod-pages.spec.ts --config tests/prod.config.ts
+const BASE = process.env['PROD_URL'] ?? 'https://stockr.trade';
+const USERNAME = process.env['PROD_USER'] ?? 'admin';
+const PASSWORD = process.env['PROD_PASS'] ?? 'admin123';
+
+const PAGES = ['home', 'approvals', 'analytics', 'news', 'trading', 'portfolio', 'settings', 'learn'];
+
+// Visible text that means a page failed to populate.
+const ERROR_TEXT = /something went wrong|failed to load|unable to load|error loading|could not load|\bNaN\b|undefined|\[object Object\]/i;
+
+async function login(page: Page) {
+  await page.goto(`${BASE}/login`);
+  await page.fill('input[formcontrolname="username"]', USERNAME);
+  await page.fill('input[formcontrolname="password"]', PASSWORD);
+  await page.click('button[type="submit"]');
+  await page.waitForURL(`${BASE}/home`, { timeout: 30000 });
+}
+
+for (const name of PAGES) {
+  test(`${name} populates without errors`, async ({ page }) => {
+    const apiFailures: string[] = [];
+    const consoleErrors: string[] = [];
+
+    page.on('response', (res) => {
+      const url = res.url();
+      if (url.includes('/api/') && res.status() >= 400) {
+        apiFailures.push(`${res.status()} ${res.request().method()} ${url.replace(/^https?:\/\/[^/]+/, '')}`);
+      }
+    });
+    page.on('requestfailed', (req) => {
+      if (req.url().includes('/api/')) apiFailures.push(`FAILED ${req.method()} ${req.url()} ${req.failure()?.errorText}`);
+    });
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text().slice(0, 300));
+    });
+
+    await login(page);
+    await page.goto(`${BASE}/${name}`);
+    await page.waitForLoadState('networkidle', { timeout: 45000 }).catch(() => {});
+    await page.waitForTimeout(3000);
+    await page.screenshot({ path: `test-results/prod-${name}.png`, fullPage: true });
+
+    const bodyText = await page.locator('body').innerText();
+    const errorMatches = bodyText.split('\n').filter((l) => ERROR_TEXT.test(l)).slice(0, 10);
+
+    console.log(`\n=== ${name} ===\nAPI failures: ${JSON.stringify(apiFailures, null, 1)}\nConsole errors: ${JSON.stringify(consoleErrors, null, 1)}\nError text: ${JSON.stringify(errorMatches)}`);
+
+    expect(page.url()).toContain(`/${name}`);
+    expect.soft(apiFailures, 'API calls failed').toEqual([]);
+    expect.soft(errorMatches, 'error text on page').toEqual([]);
+  });
+}

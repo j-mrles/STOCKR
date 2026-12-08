@@ -1,7 +1,9 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.SemanticKernel;
+using Stockr.Infrastructure.Ai;
 using Microsoft.SemanticKernel.ChatCompletion;
 using Microsoft.SemanticKernel.Connectors.Google;
 using Stockr.Application.Agent.Abstractions;
@@ -17,13 +19,14 @@ public class TradingAgentService : ITradingAgentService
     private readonly IStockPriceService _stockPriceService;
     private readonly string _apiKey;
     private readonly string _newsApiKey;
+    private readonly ILogger<TradingAgentService> _logger;
     private ChatHistory _chatHistory;
 
     private const string SystemPrompt = """
         You are STOCKR's AI trading assistant. You help users analyze their portfolio, market data, and news to make informed trading decisions.
 
         RULES:
-        - Use the available tools to get real portfolio data, stock quotes, and news before making recommendations.
+        - Base your analysis on the LIVE DATA block provided (portfolio, positions, quotes, news). Do not invent numbers.
         - When you recommend a trade, include a JSON trade proposal in your response in this exact format:
           [TRADE_PROPOSAL]{"symbol":"AAPL","side":"buy","quantity":5,"estimatedCost":875.00}[/TRADE_PROPOSAL]
         - Never execute trades yourself — only suggest them for user approval.
@@ -36,8 +39,10 @@ public class TradingAgentService : ITradingAgentService
     public TradingAgentService(
         IRobinhoodService robinhoodService,
         IStockPriceService stockPriceService,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        ILogger<TradingAgentService> logger)
     {
+        _logger = logger;
         _robinhoodService = robinhoodService;
         _stockPriceService = stockPriceService;
         _apiKey = configuration["GoogleAI:ApiKey"]
@@ -56,16 +61,15 @@ public class TradingAgentService : ITradingAgentService
 
         _chatHistory.AddUserMessage(message);
 
-#pragma warning disable SKEXP0070
-        var executionSettings = new GeminiPromptExecutionSettings
-        {
-            FunctionChoiceBehavior = FunctionChoiceBehavior.Auto()
-        };
-#pragma warning restore SKEXP0070
+        // Gemini rejects SK's tool-calling message format, so fetch the data up front
+        // and give it to the model as context instead of letting it call tools.
+        var context = await BuildDataContextAsync(ExtractTickers(message), cancellationToken);
+        var request = new ChatHistory(SystemPrompt + "\n\n" + context);
+        foreach (var turn in _chatHistory.Where(m => m.Role != AuthorRole.System))
+            request.Add(turn);
 
         var result = await chatCompletion.GetChatMessageContentAsync(
-            _chatHistory,
-            executionSettings: executionSettings,
+            request,
             kernel: kernel,
             cancellationToken: cancellationToken);
 
@@ -89,7 +93,7 @@ public class TradingAgentService : ITradingAgentService
         var suggestionsHistory = new ChatHistory("""
             You are STOCKR's AI trading assistant. Analyze the user's portfolio and recent market news to generate 3-5 actionable trade suggestions.
 
-            Use the tools to fetch the user's current positions, portfolio value, and latest news.
+            Use the LIVE DATA block below (positions, portfolio value, latest news).
 
             Return your suggestions as a JSON array in this exact format:
             [SUGGESTIONS][{"symbol":"AAPL","action":"buy","reasoning":"Strong earnings beat with positive guidance","estimatedAmount":200},{"symbol":"TSLA","action":"sell","reasoning":"Bearish sentiment after missed delivery targets","estimatedAmount":150}][/SUGGESTIONS]
@@ -97,18 +101,11 @@ public class TradingAgentService : ITradingAgentService
             Keep reasoning to 1-2 sentences. Only suggest stocks the user holds or that appear in their news feed.
             """);
 
+        suggestionsHistory.AddSystemMessage(await BuildDataContextAsync(Array.Empty<string>(), cancellationToken));
         suggestionsHistory.AddUserMessage("Analyze my portfolio and news, then give me trade suggestions.");
-
-#pragma warning disable SKEXP0070
-        var executionSettings = new GeminiPromptExecutionSettings
-        {
-            FunctionChoiceBehavior = FunctionChoiceBehavior.Auto()
-        };
-#pragma warning restore SKEXP0070
 
         var result = await chatCompletion.GetChatMessageContentAsync(
             suggestionsHistory,
-            executionSettings: executionSettings,
             kernel: kernel,
             cancellationToken: cancellationToken);
 
@@ -117,23 +114,46 @@ public class TradingAgentService : ITradingAgentService
 
     private Kernel BuildKernel()
     {
-        var builder = Kernel.CreateBuilder();
+        return GeminiKernelFactory.Build(_apiKey, _logger);
+    }
 
-        var httpClient = new HttpClient();
+    private static readonly HashSet<string> NonTickers = new(StringComparer.Ordinal)
+    {
+        "I", "A", "AI", "OK", "US", "USA", "CEO", "IPO", "ETF", "EPS", "PE", "RSI", "MACD", "THE", "AND", "OR", "IS", "IT", "BUY", "SELL", "HOLD",
+    };
 
-#pragma warning disable SKEXP0070
-        builder.AddGoogleAIGeminiChatCompletion(
-            modelId: "gemini-2.5-flash",
-            apiKey: _apiKey,
-            httpClient: httpClient);
-#pragma warning restore SKEXP0070
+    private static IReadOnlyList<string> ExtractTickers(string message) =>
+        Regex.Matches(message ?? "", @"\$?\b([A-Z]{1,5})\b")
+            .Select(m => m.Groups[1].Value)
+            .Where(t => !NonTickers.Contains(t))
+            .Distinct()
+            .Take(3)
+            .ToList();
 
-        var kernel = builder.Build();
-
+    private async Task<string> BuildDataContextAsync(IReadOnlyList<string> tickers, CancellationToken ct)
+    {
         var tools = new TradingTools(_robinhoodService, _stockPriceService, _newsApiKey);
-        kernel.Plugins.AddFromObject(tools, "Trading");
 
-        return kernel;
+        async Task<string> Safe(string label, Func<Task<string>> fetch)
+        {
+            try { return $"{label}:\n{await fetch()}"; }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Agent context fetch failed for {Label}", label);
+                return $"{label}: unavailable";
+            }
+        }
+
+        var parts = new List<Task<string>>
+        {
+            Safe("PORTFOLIO", tools.GetPortfolioAsync),
+            Safe("POSITIONS", tools.GetPositionsAsync),
+            Safe("LATEST NEWS", () => tools.GetLatestNewsAsync(8)),
+        };
+        parts.AddRange(tickers.Select(t => Safe($"QUOTE {t}", () => tools.GetStockQuoteAsync(t))));
+
+        var sections = await Task.WhenAll(parts);
+        return "LIVE DATA (fetched just now):\n" + string.Join("\n\n", sections);
     }
 
     private static TradeProposal? ExtractTradeProposal(string text)
