@@ -30,6 +30,7 @@ public class NewsService : INewsService
         "barrons.com,seekingalpha.com,fool.com,businessinsider.com," +
         "fortune.com,forbes.com,investopedia.com,apnews.com,benzinga.com";
     private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(15);
+    private const int MaxPortfolioSymbolQueries = 5;
 
     public NewsService(
         IHttpClientFactory httpClientFactory,
@@ -86,12 +87,25 @@ public class NewsService : INewsService
         if (_cache.TryGetValue(cacheKey, out NewsResult? cached) && cached is not null)
             return cached;
 
-        var symbolSearch = string.Join(" OR ", sortedSymbols.Take(10));
-        var articles = await FetchArticlesAsync(
-            search: symbolSearch,
-            fetchCount: 50,
-            ct: ct);
+        // TheNewsAPI's plan returns only a few articles per request, so query each symbol
+        // separately (capped to protect the daily quota) and remember which symbol found it.
+        var querySymbols = sortedSymbols.Take(MaxPortfolioSymbolQueries).ToList();
+        var perSymbol = await Task.WhenAll(querySymbols.Select(async sym =>
+            (Symbol: sym, Articles: await FetchArticlesAsync(search: sym, fetchCount: 10, ct: ct))));
 
+        var bySymbol = new Dictionary<string, (NewsArticleDto Article, List<string> Symbols)>();
+        foreach (var (sym, found) in perSymbol)
+        {
+            foreach (var article in found)
+            {
+                if (bySymbol.TryGetValue(article.Url, out var entry))
+                    entry.Symbols.Add(sym);
+                else
+                    bySymbol[article.Url] = (article, new List<string> { sym });
+            }
+        }
+
+        var articles = bySymbol.Values.Select(v => v.Article).ToList();
         if (articles.Count == 0)
         {
             var empty = new NewsResult("success", 0, Array.Empty<NewsArticleDto>());
@@ -100,6 +114,15 @@ public class NewsService : INewsService
         }
 
         var tagged = await TagBySymbolRelevanceAsync(articles, sortedSymbols, ct);
+        if (tagged.Count == 0)
+        {
+            // Gemini found nothing (or failed): fall back to the symbol each article was searched for.
+            tagged = bySymbol.Values
+                .OrderByDescending(v => v.Article.Timestamp, StringComparer.Ordinal)
+                .Select(v => v.Article with { RelevantSymbols = v.Symbols })
+                .ToList();
+        }
+
         var top = tagged.Take(limit).ToList();
         var result = new NewsResult("success", top.Count, top);
         _cache.Set(cacheKey, result, CacheTtl);
