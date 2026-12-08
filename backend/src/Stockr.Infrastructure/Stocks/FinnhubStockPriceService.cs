@@ -45,7 +45,8 @@ public class FinnhubStockPriceService : IStockPriceService
     {
         try
         {
-            var url = $"{MarketStackBaseUrl}/eod/latest?access_key={_marketStackApiKey}&symbols={symbol}&limit=1";
+            // Latest two sessions in one request: [0] = latest, [1] = previous close.
+            var url = $"{MarketStackBaseUrl}/eod?access_key={_marketStackApiKey}&symbols={symbol}&limit=2";
             var response = await _httpClient.GetAsync(url, cancellationToken);
             response.EnsureSuccessStatusCode();
 
@@ -56,6 +57,7 @@ public class FinnhubStockPriceService : IStockPriceService
                 return null;
 
             var stock = apiResponse.Data[0];
+            var previousClose = apiResponse.Data.Count > 1 ? apiResponse.Data[1].Close : null;
 
             return new StockPriceDto(
                 Symbol: symbol,
@@ -63,7 +65,7 @@ public class FinnhubStockPriceService : IStockPriceService
                 OpenPrice: stock.Open ?? stock.Close ?? 0,
                 HighPrice: stock.High ?? stock.Close ?? 0,
                 LowPrice: stock.Low ?? stock.Close ?? 0,
-                PreviousClose: stock.Close ?? 0,
+                PreviousClose: previousClose ?? stock.Close ?? 0,
                 Volume: stock.Volume.HasValue ? (long)stock.Volume.Value : 0,
                 Timestamp: DateTimeOffset.UtcNow.ToUnixTimeSeconds()
             );

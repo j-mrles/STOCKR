@@ -47,7 +47,10 @@ export class PriceHistoryService {
     let url = `${this.config.apiUrl}/api/prices/batch?symbols=${encodeURIComponent(symbols)}&period=${period}`;
     if (scores.replace(/,/g, '').length > 0) url += `&compositeScores=${encodeURIComponent(scores)}`;
     return this.http.get<{ results: Record<string, PriceHistory> }>(url).pipe(
-      map(r => r.results)
+      // The API camel-cases dictionary keys ("aapl"); normalize back to ticker case.
+      map(r => Object.fromEntries(
+        Object.entries(r.results ?? {}).map(([k, v]) => [k.toUpperCase(), v])
+      ))
     );
   }
 }

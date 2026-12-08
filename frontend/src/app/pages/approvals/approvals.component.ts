@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, OnDestroy, signal, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { RecommendationsService } from '../../core/recommendations/recommendations.service';
@@ -13,7 +13,7 @@ import { SignalDeckComponent } from '../../shared/signal-deck/signal-deck.compon
   styleUrls: ['./approvals.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ApprovalsComponent implements OnDestroy {
+export class ApprovalsComponent implements OnInit, OnDestroy {
   private readonly recommendationsService = inject(RecommendationsService);
   private readonly destroy$ = new Subject<void>();
 
@@ -22,6 +22,20 @@ export class ApprovalsComponent implements OnDestroy {
   readonly analyzing = signal(false);
   readonly analyzeError = signal<string | null>(null);
   readonly lastRunAt = signal<Date | null>(null);
+
+  ngOnInit(): void {
+    // Show when the newest existing recommendation was generated, not just runs from this session.
+    this.recommendationsService.getRecommendations().pipe(takeUntil(this.destroy$)).subscribe({
+      next: (recs) => {
+        const newest = recs
+          .map(r => new Date(r.generatedAt).getTime())
+          .filter(t => !Number.isNaN(t))
+          .reduce((a, b) => Math.max(a, b), 0);
+        if (newest > 0 && !this.lastRunAt()) this.lastRunAt.set(new Date(newest));
+      },
+      error: () => {}
+    });
+  }
 
   ngOnDestroy(): void {
     this.destroy$.next();

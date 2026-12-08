@@ -23,6 +23,7 @@ public class NewsService : INewsService
     private readonly ILogger<NewsService> _logger;
     private readonly string _theNewsApiKey;
     private readonly string _googleAiKey;
+    private readonly string _yahooNewsBaseUrl;
 
     private const string TheNewsApiUrl = "https://api.thenewsapi.com/v1/news/all";
     private const string TopSources =
@@ -47,6 +48,10 @@ public class NewsService : INewsService
         _googleAiKey = configuration.GetNonEmpty("GoogleAI:ApiKey")
             ?? Environment.GetEnvironmentVariable("GOOGLE_AI_API_KEY")
             ?? throw new InvalidOperationException("GOOGLE_AI_API_KEY is not configured.");
+        // Python signal service exposes yfinance news (/news) — no daily quota.
+        _yahooNewsBaseUrl = (configuration.GetNonEmpty("SignalService:BaseUrl")
+            ?? Environment.GetEnvironmentVariable("SIGNAL_SERVICE_URL")
+            ?? "http://localhost:8000").TrimEnd('/');
     }
 
     public async Task<NewsResult> GetGeneralNewsAsync(int limit, CancellationToken ct)
@@ -61,6 +66,13 @@ public class NewsService : INewsService
             search: "stock market OR earnings OR Fed OR inflation OR economy OR S&P OR Nasdaq OR Wall Street",
             fetchCount: Math.Min(limit * 2, 50),
             ct: ct);
+
+        if (articles.Count < limit)
+        {
+            var seen = articles.Select(a => a.Url).ToHashSet();
+            var yahoo = await FetchYahooNewsAsync(new[] { "SPY", "QQQ", "DIA" }, 10, ct);
+            articles.AddRange(yahoo.Select(y => y.Article).Where(a => seen.Add(a.Url)));
+        }
 
         if (articles.Count == 0)
         {
@@ -87,21 +99,27 @@ public class NewsService : INewsService
         if (_cache.TryGetValue(cacheKey, out NewsResult? cached) && cached is not null)
             return cached;
 
-        // TheNewsAPI's plan returns only a few articles per request, so query each symbol
-        // separately (capped to protect the daily quota) and remember which symbol found it.
-        var querySymbols = sortedSymbols.Take(MaxPortfolioSymbolQueries).ToList();
-        var perSymbol = await Task.WhenAll(querySymbols.Select(async sym =>
-            (Symbol: sym, Articles: await FetchArticlesAsync(search: sym, fetchCount: 10, ct: ct))));
-
         var bySymbol = new Dictionary<string, (NewsArticleDto Article, List<string> Symbols)>();
-        foreach (var (sym, found) in perSymbol)
+        foreach (var (article, syms) in await FetchYahooNewsAsync(sortedSymbols.Take(10), 8, ct))
+            bySymbol[article.Url] = (article, syms.ToList());
+
+        if (bySymbol.Count == 0)
         {
-            foreach (var article in found)
+            // TheNewsAPI's plan returns only a few articles per request, so query each symbol
+            // separately (capped to protect the daily quota) and remember which symbol found it.
+            var querySymbols = sortedSymbols.Take(MaxPortfolioSymbolQueries).ToList();
+            var perSymbol = await Task.WhenAll(querySymbols.Select(async sym =>
+                (Symbol: sym, Articles: await FetchArticlesAsync(search: sym, fetchCount: 10, ct: ct))));
+
+            foreach (var (sym, found) in perSymbol)
             {
-                if (bySymbol.TryGetValue(article.Url, out var entry))
-                    entry.Symbols.Add(sym);
-                else
-                    bySymbol[article.Url] = (article, new List<string> { sym });
+                foreach (var article in found)
+                {
+                    if (bySymbol.TryGetValue(article.Url, out var entry))
+                        entry.Symbols.Add(sym);
+                    else
+                        bySymbol[article.Url] = (article, new List<string> { sym });
+                }
             }
         }
 
@@ -128,6 +146,45 @@ public class NewsService : INewsService
         _cache.Set(cacheKey, result, CacheTtl);
         return result;
     }
+
+    private async Task<List<(NewsArticleDto Article, IReadOnlyList<string> Symbols)>> FetchYahooNewsAsync(
+        IEnumerable<string> symbols, int perSymbolLimit, CancellationToken ct)
+    {
+        var result = new List<(NewsArticleDto, IReadOnlyList<string>)>();
+        try
+        {
+            var url = $"{_yahooNewsBaseUrl}/news?symbols={Uri.EscapeDataString(string.Join(",", symbols))}&limit={perSymbolLimit}";
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromSeconds(60)); // free-tier Python service may be cold-starting
+            var response = await _httpClient.GetAsync(url, cts.Token);
+            response.EnsureSuccessStatusCode();
+
+            var payload = JsonSerializer.Deserialize<YahooNewsResponse>(
+                await response.Content.ReadAsStringAsync(cts.Token));
+            foreach (var a in payload?.Articles ?? new List<YahooNewsArticle>())
+            {
+                if (string.IsNullOrEmpty(a.Title) || string.IsNullOrEmpty(a.Url)) continue;
+                result.Add((new NewsArticleDto(
+                    a.Title, a.Summary ?? "", a.Source ?? "Yahoo Finance", a.Timestamp ?? "", a.Url,
+                    DateTime.UtcNow.ToString("o")), (IReadOnlyList<string>)(a.Symbols ?? new List<string>())));
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to fetch Yahoo news from signal service");
+        }
+        return result;
+    }
+
+    private record YahooNewsResponse([property: JsonPropertyName("articles")] List<YahooNewsArticle>? Articles);
+
+    private record YahooNewsArticle(
+        [property: JsonPropertyName("title")] string? Title,
+        [property: JsonPropertyName("summary")] string? Summary,
+        [property: JsonPropertyName("source")] string? Source,
+        [property: JsonPropertyName("timestamp")] string? Timestamp,
+        [property: JsonPropertyName("url")] string? Url,
+        [property: JsonPropertyName("symbols")] List<string>? Symbols);
 
     private async Task<List<NewsArticleDto>> FetchArticlesAsync(string search, int fetchCount, CancellationToken ct)
     {
@@ -250,9 +307,14 @@ public class NewsService : INewsService
             if (tagged is null || tagged.Count == 0)
                 return Array.Empty<NewsArticleDto>();
 
+            // Keep only symbols we asked about (the model occasionally invents tags).
+            var allowed = symbols.ToHashSet(StringComparer.OrdinalIgnoreCase);
             return tagged
-                .Where(t => t.Index >= 0 && t.Index < articles.Count && t.Symbols?.Count > 0)
-                .OrderByDescending(t => t.Symbols!.Count)
+                .Where(t => t.Index >= 0 && t.Index < articles.Count && t.Symbols is not null)
+                .Select(t => (t.Index, Symbols: t.Symbols!
+                    .Where(allowed.Contains).Select(x => x.ToUpperInvariant()).Distinct().ToList()))
+                .Where(t => t.Symbols.Count > 0)
+                .OrderByDescending(t => t.Symbols.Count)
                 .Select(t => articles[t.Index] with { RelevantSymbols = t.Symbols })
                 .ToList();
         }

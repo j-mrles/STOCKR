@@ -569,6 +569,65 @@ def get_price_history_batch(
     return {"results": results}
 
 
+# --- News endpoint (yfinance; no API quota) ---
+
+def _fetch_news_one(symbol: str, limit: int) -> list[dict]:
+    try:
+        items = yf.Ticker(symbol).news or []
+    except Exception as e:
+        logger.warning("News fetch failed for %s: %s", symbol, str(e))
+        return []
+    out = []
+    for item in items[:limit]:
+        c = item.get("content", item) or {}
+        url = ((c.get("canonicalUrl") or {}).get("url")
+               or (c.get("clickThroughUrl") or {}).get("url")
+               or c.get("link"))
+        title = c.get("title")
+        if not title or not url:
+            continue
+        out.append({
+            "symbol": symbol,
+            "title": title,
+            "summary": (c.get("summary") or c.get("description") or "")[:300],
+            "source": (c.get("provider") or {}).get("displayName") or c.get("publisher") or "Yahoo Finance",
+            "timestamp": c.get("pubDate") or c.get("displayTime") or "",
+            "url": url,
+        })
+    return out
+
+
+@app.get("/news")
+def get_news(symbols: str = "SPY,QQQ,DIA", limit: int = 10):
+    """
+    Latest news for comma-separated tickers (max 10), newest first, de-duplicated by URL.
+    Returns: { "articles": [ {symbol, title, summary, source, timestamp, url}, ... ] }
+    """
+    symbol_list = [s.strip().upper() for s in symbols.split(",") if s.strip()]
+    if not symbol_list or len(symbol_list) > 10:
+        raise HTTPException(status_code=400, detail="provide 1-10 symbols")
+    for sym in symbol_list:
+        if not SYMBOL_PATTERN.match(sym):
+            raise HTTPException(status_code=400, detail=f"invalid symbol format: {sym}")
+    limit = max(1, min(limit, 20))
+
+    by_url: dict[str, dict] = {}
+    with ThreadPoolExecutor(max_workers=min(len(symbol_list), 10)) as executor:
+        for articles in executor.map(lambda s: _fetch_news_one(s, limit), symbol_list):
+            for a in articles:
+                existing = by_url.get(a["url"])
+                if existing:
+                    existing["symbols"].append(a["symbol"])
+                else:
+                    a["symbols"] = [a.pop("symbol")]
+                    by_url[a["url"]] = a
+                    continue
+                a.pop("symbol", None)
+
+    articles = sorted(by_url.values(), key=lambda a: a["timestamp"], reverse=True)
+    return {"articles": articles}
+
+
 # --- Signal computation endpoint ---
 
 SYMBOL_PATTERN = re.compile(r"^[A-Z]{1,10}$")
