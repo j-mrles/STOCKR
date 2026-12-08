@@ -333,6 +333,71 @@ for (const [width, height] of [
   });
 }
 
+// ── G-07-UI-1: the deck card is never covered by the action row (plan 07-17) ──
+
+// True when the point 4px above the card's bottom edge resolves to the card (or a child), not to the row band.
+async function cardBottomHit(page: Page): Promise<boolean> {
+  const box = (await page.locator('.deck-card').boundingBox())!;
+  return page.evaluate(
+    ({ x, y }) => !!document.elementFromPoint(x, y)?.closest('.deck-card'),
+    { x: box.x + box.width / 2, y: box.y + box.height - 4 },
+  );
+}
+
+test('deck card sits fully above the sticky row on /approvals @390x844 (G-07-UI-1)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedAuth(page);
+  const state = await mockApi(page, { recs: THREE_RECS });
+  await page.goto('/approvals');
+  await expect(eyebrow(page)).toHaveText('Signal 1 of 3');
+  await page.evaluate(() => document.fonts.ready);
+
+  const card = (await page.locator('.deck-card').boundingBox())!;
+  const row = (await page.locator('.action-row').boundingBox())!;
+  const position = await page.locator('.action-row').evaluate((el) => getComputedStyle(el).position);
+  expect(position).toBe('sticky');
+  expect(row.y).toBeGreaterThanOrEqual(card.y + card.height + 8);
+  expect(await cardBottomHit(page)).toBe(true);
+
+  const chip = (await page.locator('.deck-chips li').nth(2).boundingBox())!;
+  const chipText = await page.evaluate(
+    ({ x, y }) => document.elementFromPoint(x, y)?.closest('li')?.textContent?.trim() ?? '',
+    { x: chip.x + chip.width / 2, y: chip.y + chip.height / 2 },
+  );
+  expect(chipText.startsWith('Sentiment')).toBe(true);
+  expect(state.unexpected).toEqual([]);
+});
+
+for (const [w, h] of [
+  [360, 640],
+  [390, 844],
+] as const) {
+  test(`deck card clears the row once the deck column is scrolled into place @${w}x${h} (G-07-UI-1)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await seedAuth(page);
+    const state = await mockApi(page, { recs: THREE_RECS });
+    await page.goto('/approvals');
+    await expect(eyebrow(page)).toHaveText('Signal 1 of 3');
+    await page.evaluate(() => document.fonts.ready);
+
+    // 88 is the sticky offset (64 tab bar + 24); the safe-area inset is 0 in Chromium.
+    await page.evaluate(() => {
+      const rect = document.querySelector('.deck-column')!.getBoundingClientRect();
+      window.scrollBy(0, Math.max(0, rect.bottom - (window.innerHeight - 88)));
+    });
+
+    const card = (await page.locator('.deck-card').boundingBox())!;
+    const row = (await page.locator('.action-row').boundingBox())!;
+    const icon = (await page.locator('.tab-bar__center .tab-bar__icon').boundingBox())!;
+    expect(card.y + card.height).toBeLessThanOrEqual(row.y);
+    expect(row.y + row.height).toBeLessThanOrEqual(icon.y);
+    expect(await cardBottomHit(page)).toBe(true);
+    expect(state.unexpected).toEqual([]);
+  });
+}
+
 test('deck keyboard shortcuts do nothing (D-03)', async ({ page }) => {
   await seedAuth(page);
   const state = await mockApi(page, { recs: THREE_RECS });
