@@ -1,39 +1,4 @@
-<!-- Header -->
-<header class="lp-header">
-  <div class="lp-header-inner">
-    <a routerLink="/" class="lp-logo">STOCKR</a>
-
-    <nav class="lp-nav" aria-label="Landing">
-      <a href="#features">Features</a>
-      <a href="#showcase">AI Engine</a>
-      <a href="#metrics">Metrics</a>
-    </nav>
-
-    <div class="lp-header-right">
-      <a routerLink="/login" class="lp-signin">Sign in</a>
-      <a routerLink="/login" class="btn-primary">Deal me in</a>
-    </div>
-
-    <button
-      type="button"
-      class="lp-menu-toggle"
-      (click)="mobileMenuOpen = !mobileMenuOpen"
-      aria-label="Toggle menu"
-      [attr.aria-expanded]="mobileMenuOpen"
-    >
-      <span></span><span></span><span></span>
-    </button>
-
-    <!-- Mobile menu -->
-    <div class="lp-mobile-menu card" *ngIf="mobileMenuOpen">
-      <a href="#features" class="lp-menu-link" (click)="mobileMenuOpen = false">Features</a>
-      <a href="#showcase" class="lp-menu-link" (click)="mobileMenuOpen = false">AI Engine</a>
-      <a href="#metrics" class="lp-menu-link" (click)="mobileMenuOpen = false">Metrics</a>
-      <a routerLink="/login" class="lp-menu-link" (click)="mobileMenuOpen = false">Sign in</a>
-      <a routerLink="/login" class="btn-primary" (click)="mobileMenuOpen = false">Deal me in</a>
-    </div>
-  </div>
-</header>
+<app-public-header />
 
 <main>
   <!-- Hero -->
@@ -91,6 +56,7 @@
         <p>Real-time profit and loss, straight from Robinhood.</p>
       </div>
     </div>
+    <a routerLink="/features" class="section-more">See every feature →</a>
   </section>
 
   <!-- Showcase -->
@@ -102,7 +68,7 @@
       <span class="eyebrow">POWERED BY AI</span>
       <h2 class="section-title">Make data-driven decisions with confidence</h2>
       <p>Our sentiment engine processes thousands of news articles, earnings reports, and social signals in real-time. Every stock in your watchlist gets a continuously updated sentiment score backed by machine learning.</p>
-      <a routerLink="/login" class="btn-primary btn-primary--sm">Explore Analytics</a>
+      <a routerLink="/ai-engine" class="btn-primary btn-primary--sm">How the AI works</a>
     </div>
   </section>
 
@@ -111,21 +77,22 @@
     <div class="metrics-strip">
       <div class="metric-cell card--deep">
         <span class="metric-value">15<span class="metric-unit">s</span></span>
-        <span class="metric-label">Refresh interval</span>
+        <span class="metric-label">Quote refresh on Home</span>
       </div>
       <div class="metric-cell card--deep">
-        <span class="metric-value">3<span class="metric-unit">src</span></span>
-        <span class="metric-label">Data providers</span>
+        <span class="metric-value">2<span class="metric-unit">yrs</span></span>
+        <span class="metric-label">Daily price history per stock</span>
       </div>
       <div class="metric-cell card--deep">
-        <span class="metric-value">24<span class="metric-unit">/7</span></span>
-        <span class="metric-label">Market monitoring</span>
+        <span class="metric-value">48<span class="metric-unit">h</span></span>
+        <span class="metric-label">News lookback for sentiment</span>
       </div>
       <div class="metric-cell card--deep">
-        <span class="metric-value">&lt;50<span class="metric-unit">ms</span></span>
-        <span class="metric-label">API response time</span>
+        <span class="metric-value">0</span>
+        <span class="metric-label">Orders placed without your approval</span>
       </div>
     </div>
+    <a routerLink="/metrics" class="section-more">See all the numbers →</a>
   </section>
 
   <!-- CTA -->
@@ -138,14 +105,4 @@
   </section>
 </main>
 
-<!-- Footer -->
-<footer class="lp-footer">
-  <div class="lp-footer-inner">
-    <span>&copy; 2026 STOCKR · Built by <a href="https://galaxylabs.net" target="_blank" rel="noopener">GalaxyLabs</a></span>
-    <span class="lp-legal">
-      <a href="#">Privacy Policy</a>
-      <a href="#">Terms of Service</a>
-      <a href="#">Disclaimer</a>
-    </span>
-  </div>
-</footer>
+<app-public-footer />

@@ -54,6 +54,23 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 16px;
+
+  // One row of full-size chips below 768 (G-07-UI-3). The -16px side margins bleed the row to the card edge
+  // (card padding is 16 here) so a cut-off chip signals there is more. The 8px block padding keeps the 3px focus
+  // ring and its 3px offset inside the scroll box. The -8px top margin plus the toolbar's 16px bottom margin keeps
+  // the chips 16px under the toolbar. scroll-padding makes keyboard focus stop 16px from the edge.
+  @media (max-width: 767px) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    margin: -8px -16px 8px;
+    padding: 8px 16px;
+    scroll-padding-inline: 16px;
+
+    .toggle-chip {
+      flex: 0 0 auto;
+    }
+  }
 }
 
 .toggle-chip {

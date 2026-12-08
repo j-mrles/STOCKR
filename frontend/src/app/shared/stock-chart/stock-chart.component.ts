@@ -22,6 +22,7 @@ import {
   UTCTimestamp,
   ColorType,
 } from 'lightweight-charts';
+import { EMPTY, Subscription } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { PriceHistoryService, ChartPeriod } from '../../core/prices/price-history.service';
 
@@ -32,6 +33,11 @@ export interface ChartStock {
 
 // Series colors: categorical, >= 4.73:1 on the cream card. The only color literals in this file.
 const CHART_PALETTE = ['#1D4ED8', '#B45309', '#7E22CE', '#0F766E', '#BE185D', '#4D7C0F', '#0369A1', '#52524E'] as const;
+
+/** Identity of a chart input: symbols and composite scores only, so a new array with equal content compares equal. */
+function stocksKey(stocks: ChartStock[]): string {
+  return stocks.map(s => s.symbol + ':' + (s.compositeScore ?? '')).join('|');
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyLineSeries = ISeriesApi<any>;
@@ -76,9 +82,14 @@ export class StockChartComponent implements AfterViewInit, OnChanges, OnDestroy 
     return this.stocks.filter(s => toggles[s.symbol] !== false);
   });
 
+  /** Test hook: reflects the chart's ACTUAL series (not seriesMap), so any duplicate the chart holds is visible. */
+  readonly seriesProbe = signal<{ count: number; titles: string; colors: string }>({ count: 0, titles: '', colors: '' });
+
   private chart: IChartApi | null = null;
   private seriesMap: StockSeries[] = [];
   private initialized = false;
+  private loadSub: Subscription | null = null;
+  private loadedKey: string | null = null;
 
   ngAfterViewInit(): void {
     this.initChart();
@@ -91,12 +102,16 @@ export class StockChartComponent implements AfterViewInit, OnChanges, OnDestroy 
       const toggles: Record<string, boolean> = {};
       this.stocks.forEach(s => { toggles[s.symbol] = this.stockToggles()[s.symbol] ?? true; });
       this.stockToggles.set(toggles);
-      this.loadAll();
+      // A fresh array with the same symbols and scores (quote refresh) must not reload the chart.
+      if (this.initialized && stocksKey(this.stocks) !== this.loadedKey) this.loadAll();
     }
   }
 
   ngOnDestroy(): void {
+    this.loadSub?.unsubscribe();
+    this.loadSub = null;
     this.chart?.remove();
+    this.chart = null;
   }
 
   setPeriod(period: ChartPeriod): void {
@@ -157,32 +172,66 @@ export class StockChartComponent implements AfterViewInit, OnChanges, OnDestroy 
       try { this.chart?.removeSeries(s.predSeries); } catch {}
     });
     this.seriesMap = [];
+    this.syncSeriesProbe();
+  }
+
+  private syncSeriesProbe(): void {
+    const all: AnyLineSeries[] = this.chart ? this.chart.panes().flatMap(p => p.getSeries()) : [];
+    const titles = all
+      .map(s => (s.options() as { title?: string }).title ?? '')
+      .filter(t => t.length > 0)
+      .join(',');
+    // SYMBOL:COLOR for each titled (price) series, read from the series' own options: the line the chart actually drew.
+    const colors = all
+      .map(s => ({ title: (s.options() as { title?: string }).title ?? '', color: (s.options() as { color?: string }).color ?? '' }))
+      .filter(o => o.title.length > 0)
+      .map(o => o.title + ':' + o.color)
+      .join(',');
+    this.seriesProbe.set({ count: all.length, titles, colors });
   }
 
   private loadAll(): void {
-    if (!this.chart || this.stocks.length === 0) return;
+    // Cancel any in-flight load first: unsubscribing aborts the XHR, so only the newest load can touch the chart.
+    this.loadSub?.unsubscribe();
+    this.loadSub = null;
+
+    if (!this.chart || this.stocks.length === 0) {
+      // An emptied input ends the load just cancelled above, and drops the lines from the last load so the empty state shows.
+      // The next non-empty input must always load.
+      this.loadedKey = null;
+      this.loading.set(false);
+      this.clearSeries();
+      return;
+    }
+
+    const stocks = this.stocks.slice();
+    this.loadedKey = stocksKey(stocks);
+    const period = this.activePeriod();
+
     this.loading.set(true);
     this.error.set(null);
-    this.clearSeries();
 
     // init toggles for new stocks
     const toggles: Record<string, boolean> = { ...this.stockToggles() };
-    this.stocks.forEach(s => { if (toggles[s.symbol] === undefined) toggles[s.symbol] = true; });
+    stocks.forEach(s => { if (toggles[s.symbol] === undefined) toggles[s.symbol] = true; });
     this.stockToggles.set(toggles);
 
-    const period = this.activePeriod();
-
-    this.priceHistoryService.getBatchHistory(
-      this.stocks.map(s => ({ symbol: s.symbol, compositeScore: s.compositeScore })),
+    this.loadSub = this.priceHistoryService.getBatchHistory(
+      stocks.map(s => ({ symbol: s.symbol, compositeScore: s.compositeScore })),
       period
     ).pipe(
       catchError(() => {
+        // A failed load must not count as loaded, so the next equal input retries.
+        this.loadedKey = null;
+        this.clearSeries();
         this.error.set('Failed to load chart data.');
         this.loading.set(false);
-        return [];
+        return EMPTY;
       })
     ).subscribe(batchResults => {
-      this.stocks.forEach((stock, idx) => {
+      // Clear and rebuild inside the surviving callback, so the old lines stay under the scrim until new data lands.
+      this.clearSeries();
+      stocks.forEach((stock, idx) => {
         const data = batchResults[stock.symbol];
         if (!data || !this.chart) return;
 
@@ -215,6 +264,7 @@ export class StockChartComponent implements AfterViewInit, OnChanges, OnDestroy 
       });
 
       this.chart?.timeScale().fitContent();
+      this.syncSeriesProbe();
       this.loading.set(false);
     });
   }

@@ -1,0 +1,45 @@
+<header class="lp-header">
+  <div class="lp-header-inner">
+    <a routerLink="/" class="lp-logo" (click)="closeMenu()">STOCKR</a>
+
+    <nav class="lp-nav" aria-label="Landing">
+      <a
+        *ngFor="let link of nav"
+        [routerLink]="link.path"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        >{{ link.label }}</a
+      >
+    </nav>
+
+    <div class="lp-header-right">
+      <a routerLink="/login" class="lp-signin">Sign in</a>
+      <a routerLink="/login" class="btn-primary">Deal me in</a>
+    </div>
+
+    <button
+      type="button"
+      class="lp-menu-toggle"
+      (click)="toggleMenu()"
+      aria-label="Toggle menu"
+      [attr.aria-expanded]="mobileMenuOpen()"
+    >
+      <span></span><span></span><span></span>
+    </button>
+
+    <!-- Mobile menu -->
+    <div class="lp-mobile-menu card" *ngIf="mobileMenuOpen()">
+      <a
+        *ngFor="let link of nav"
+        class="lp-menu-link"
+        [routerLink]="link.path"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        (click)="closeMenu()"
+        >{{ link.label }}</a
+      >
+      <a routerLink="/login" class="lp-menu-link" (click)="closeMenu()">Sign in</a>
+      <a routerLink="/login" class="btn-primary" (click)="closeMenu()">Deal me in</a>
+    </div>
+  </div>
+</header>

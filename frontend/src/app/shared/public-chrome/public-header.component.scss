@@ -1,0 +1,142 @@
+// Moved verbatim from landing.component.scss, plus the active-link state (underlined, like the app header).
+:host {
+  display: block;
+  color: var(--fg);
+}
+
+.lp-header-inner {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.lp-logo {
+  color: var(--fg);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-transform: lowercase;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: none;
+  }
+}
+
+.lp-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--fg-2);
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+    text-underline-offset: 6px;
+    text-decoration-thickness: 2px;
+
+    &:hover,
+    &.active {
+      color: var(--fg);
+    }
+
+    &.active {
+      text-decoration: underline;
+    }
+  }
+}
+
+.lp-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.lp-signin {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  color: var(--fg);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.lp-menu-toggle {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  padding: 0;
+  border: 2px solid var(--outline);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+
+  span {
+    display: block;
+    width: 18px;
+    height: 2px;
+    border-radius: 1px;
+    background: currentColor;
+  }
+}
+
+.lp-mobile-menu {
+  position: absolute;
+  top: calc(100% - 8px);
+  right: 24px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(320px, calc(100% - 48px));
+  padding: 16px;
+  box-shadow: var(--shadow-deck);
+
+  .lp-menu-link {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover,
+    &.active {
+      text-decoration: underline;
+    }
+  }
+}
+
+@media (max-width: 767.98px) {
+  .lp-nav,
+  .lp-header-right {
+    display: none;
+  }
+
+  .lp-menu-toggle {
+    display: flex;
+  }
+}

@@ -11,6 +11,9 @@ import { SettingsComponent } from './pages/settings/settings.component';
 import { TradingComponent } from './pages/trading/trading.component';
 import { LearnComponent } from './pages/learn/learn.component';
 import { ApprovalsComponent } from './pages/approvals/approvals.component';
+import { FeaturesComponent } from './pages/features/features.component';
+import { AiEngineComponent } from './pages/ai-engine/ai-engine.component';
+import { MetricsComponent } from './pages/metrics/metrics.component';
 import { authGuard } from './core/auth/auth.guard';
 import { noAuthGuard } from './core/auth/no-auth.guard';
 
@@ -19,6 +22,18 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     component: LandingComponent
+  },
+  {
+    path: 'features',
+    component: FeaturesComponent
+  },
+  {
+    path: 'ai-engine',
+    component: AiEngineComponent
+  },
+  {
+    path: 'metrics',
+    component: MetricsComponent
   },
   {
     path: 'login',

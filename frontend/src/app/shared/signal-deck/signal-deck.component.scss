@@ -198,6 +198,7 @@ $tablet: 1023.98px;
 .deck-ticker {
   margin: 0;
   color: var(--ink);
+  font-family: var(--font-display);
   font-size: 112px;
   font-weight: 800;
   line-height: 0.9;
@@ -493,6 +494,12 @@ $tablet: 1023.98px;
 
 // ── Phone (< 768; PhoneDeck.dc.html) ──
 @media (max-width: $phone) {
+  // On phone the eyebrow, card and action row sit 16 apart so the Approvals card clears the stuck
+  // row at 390x844 (G-07-UI-1).
+  .deck-column {
+    gap: 16px;
+  }
+
   .deck-card-wrap {
     border-radius: 28px;
   }
@@ -535,6 +542,13 @@ $tablet: 1023.98px;
       padding: 0 8px;
       white-space: nowrap;
     }
+  }
+
+  // In the Home embed the deck sits under the Dashboard header, so a floating row would cover the
+  // card. In flow it sits under the card and is one short scroll away. Where it scrolls under the
+  // fixed tab bar (z-index 20), the bar receives the tap (G-07-UI-1).
+  .deck--embedded .action-row {
+    position: static;
   }
 }
 

@@ -281,9 +281,36 @@ for (const [width, height] of [
 
     const row = await page.locator('.action-row').boundingBox();
     const tab = await page.locator('.tab-bar__center .tab-bar__icon').boundingBox();
+    const bar = await page.locator('nav.tab-bar').boundingBox();
     expect(row).not.toBeNull();
     expect(tab).not.toBeNull();
+    expect(bar).not.toBeNull();
+    // G-07-2: the center tab is a 56x56 circle, not a flex-shrunk pill.
+    expect(tab!.width).toBeCloseTo(56, 0);
+    expect(tab!.height).toBeCloseTo(56, 0);
+    // The debug-measured lift is 15px above the bar's outer border edge, which is 16px above its padding edge.
+    expect(tab!.y).toBeLessThanOrEqual(bar!.y - 14.5);
+    // With the lift this is a real 8px clearance check, not a vacuous one.
     expect(row!.y + row!.height).toBeLessThanOrEqual(tab!.y);
+
+    // Hit tests: the raised part of the circle is tappable, and Reject / Approve receive their own taps.
+    const circleHit = await page.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.closest('a')?.getAttribute('href') ?? null,
+      { x: tab!.x + tab!.width / 2, y: tab!.y + 4 },
+    );
+    expect(circleHit).toBe('/approvals');
+    for (const sel of ['button.btn-reject', 'button.btn-approve']) {
+      const box = (await page.locator(sel).boundingBox())!;
+      const own = await page.evaluate(
+        ({ sel, x, y }) => {
+          const hit = document.elementFromPoint(x, y);
+          const target = document.querySelector(sel);
+          return !!hit && !!target && (hit === target || target.contains(hit));
+        },
+        { sel, x: box.x + box.width / 2, y: box.y + box.height / 2 },
+      );
+      expect(own, `${sel} center hit`).toBe(true);
+    }
 
     for (const sel of ['button.btn-reject', 'button.btn-approve']) {
       const box = await page.locator(sel).boundingBox();
@@ -298,6 +325,147 @@ for (const [width, height] of [
     expect(header!.height).toBeLessThanOrEqual(1);
 
     // Pressing the pinned Approve only opens the confirmation; nothing is sent.
+    await page.locator('button.btn-approve').click();
+    await expect(page.getByText(CONFIRM_TEXT)).toBeVisible();
+    expect(state.orderPosts).toEqual([]);
+    expect(state.rejectPosts).toEqual([]);
+    expect(state.unexpected).toEqual([]);
+  });
+}
+
+// ── G-07-UI-1: the deck card is never covered by the action row (plan 07-17) ──
+
+// True when the point 4px above the card's bottom edge resolves to the card (or a child), not to the row band.
+async function cardBottomHit(page: Page): Promise<boolean> {
+  const box = (await page.locator('.deck-card').boundingBox())!;
+  return page.evaluate(
+    ({ x, y }) => !!document.elementFromPoint(x, y)?.closest('.deck-card'),
+    { x: box.x + box.width / 2, y: box.y + box.height - 4 },
+  );
+}
+
+test('deck card sits fully above the sticky row on /approvals @390x844 (G-07-UI-1)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedAuth(page);
+  const state = await mockApi(page, { recs: THREE_RECS });
+  await page.goto('/approvals');
+  await expect(eyebrow(page)).toHaveText('Signal 1 of 3');
+  await page.evaluate(() => document.fonts.ready);
+
+  const card = (await page.locator('.deck-card').boundingBox())!;
+  const row = (await page.locator('.action-row').boundingBox())!;
+  const position = await page.locator('.action-row').evaluate((el) => getComputedStyle(el).position);
+  expect(position).toBe('sticky');
+  expect(row.y).toBeGreaterThanOrEqual(card.y + card.height + 8);
+  expect(await cardBottomHit(page)).toBe(true);
+
+  const chip = (await page.locator('.deck-chips li').nth(2).boundingBox())!;
+  const chipText = await page.evaluate(
+    ({ x, y }) => document.elementFromPoint(x, y)?.closest('li')?.textContent?.trim() ?? '',
+    { x: chip.x + chip.width / 2, y: chip.y + chip.height / 2 },
+  );
+  expect(chipText.startsWith('Sentiment')).toBe(true);
+  expect(state.unexpected).toEqual([]);
+});
+
+for (const [w, h] of [
+  [360, 640],
+  [390, 844],
+] as const) {
+  test(`deck card clears the row once the deck column is scrolled into place @${w}x${h} (G-07-UI-1)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await seedAuth(page);
+    const state = await mockApi(page, { recs: THREE_RECS });
+    await page.goto('/approvals');
+    await expect(eyebrow(page)).toHaveText('Signal 1 of 3');
+    await page.evaluate(() => document.fonts.ready);
+
+    // 88 is the sticky offset (64 tab bar + 24); the safe-area inset is 0 in Chromium.
+    await page.evaluate(() => {
+      const rect = document.querySelector('.deck-column')!.getBoundingClientRect();
+      window.scrollBy(0, Math.max(0, rect.bottom - (window.innerHeight - 88)));
+    });
+
+    const card = (await page.locator('.deck-card').boundingBox())!;
+    const row = (await page.locator('.action-row').boundingBox())!;
+    const icon = (await page.locator('.tab-bar__center .tab-bar__icon').boundingBox())!;
+    expect(card.y + card.height).toBeLessThanOrEqual(row.y);
+    expect(row.y + row.height).toBeLessThanOrEqual(icon.y);
+    expect(await cardBottomHit(page)).toBe(true);
+    expect(state.unexpected).toEqual([]);
+  });
+}
+
+for (const [w, h] of [
+  [360, 640],
+  [390, 844],
+] as const) {
+  test(`deck on /home keeps its action row in flow under the card @${w}x${h} (G-07-UI-1)`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await seedAuth(page);
+    const state = await mockApi(page, { recs: THREE_RECS });
+    await page.goto('/home');
+    await expect(eyebrow(page)).toHaveText('Signal 1 of 3');
+    await page.evaluate(() => document.fonts.ready);
+
+    // 1. The row is in normal flow, under the card.
+    const card = (await page.locator('.deck-card').boundingBox())!;
+    const row = (await page.locator('.action-row').boundingBox())!;
+    const position = await page.locator('.action-row').evaluate((el) => getComputedStyle(el).position);
+    expect(position).toBe('static');
+    expect(row.y).toBeGreaterThanOrEqual(card.y + card.height);
+
+    // 2. At 390x844 the whole card is on screen above the tab bar on first paint.
+    if (h === 844) {
+      const bar = (await page.locator('nav.tab-bar').boundingBox())!;
+      expect(card.y + card.height).toBeLessThanOrEqual(bar.y);
+      const chip = (await page.locator('.deck-chips li').nth(2).boundingBox())!;
+      const chipText = await page.evaluate(
+        ({ x, y }) => document.elementFromPoint(x, y)?.closest('li')?.textContent?.trim() ?? '',
+        { x: chip.x + chip.width / 2, y: chip.y + chip.height / 2 },
+      );
+      expect(chipText.startsWith('Sentiment')).toBe(true);
+    }
+
+    // 3. Mis-tap: with Approve scrolled 10px under the bar top, the tab bar owns the tap.
+    await page.evaluate(() => {
+      const approve = document.querySelector('button.btn-approve')!.getBoundingClientRect();
+      const bar = document.querySelector('nav.tab-bar')!.getBoundingClientRect();
+      window.scrollBy(0, approve.top + approve.height / 2 - (bar.top + 10));
+    });
+    const approve = (await page.locator('button.btn-approve').boundingBox())!;
+    const bar = (await page.locator('nav.tab-bar').boundingBox())!;
+    const overlap = await page.evaluate(
+      ({ x, y }) => {
+        const hit = document.elementFromPoint(x, y);
+        return { inBar: !!hit?.closest('nav.tab-bar'), inApprove: !!hit?.closest('button.btn-approve') };
+      },
+      { x: approve.x + approve.width / 2, y: bar.y + 10 },
+    );
+    expect(overlap).toEqual({ inBar: true, inApprove: false });
+    const icon = (await page.locator('.tab-bar__center .tab-bar__icon').boundingBox())!;
+    const circleHit = await page.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.closest('a')?.getAttribute('href') ?? null,
+      { x: icon.x + icon.width / 2, y: icon.y + 4 },
+    );
+    expect(circleHit).toBe('/approvals');
+
+    // 4. Reachable: one short scroll brings the row to the middle, Reject and Approve own their taps, and Approve only confirms.
+    await page.locator('.action-row').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    for (const sel of ['button.btn-reject', 'button.btn-approve']) {
+      const box = (await page.locator(sel).boundingBox())!;
+      const own = await page.evaluate(
+        ({ sel, x, y }) => {
+          const hit = document.elementFromPoint(x, y);
+          const target = document.querySelector(sel);
+          return !!hit && !!target && (hit === target || target.contains(hit));
+        },
+        { sel, x: box.x + box.width / 2, y: box.y + box.height / 2 },
+      );
+      expect(own, `${sel} center hit`).toBe(true);
+    }
     await page.locator('button.btn-approve').click();
     await expect(page.getByText(CONFIRM_TEXT)).toBeVisible();
     expect(state.orderPosts).toEqual([]);

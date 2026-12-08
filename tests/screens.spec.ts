@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
 });
 
-const PUBLIC_ROUTES = ['/', '/login', '/register'];
+const PUBLIC_ROUTES = ['/', '/features', '/ai-engine', '/metrics', '/login', '/register'];
 const AUTHED_ROUTES = ['/home', '/approvals', '/analytics', '/news', '/trading', '/portfolio', '/settings', '/learn'];
 const ROUTES = [...PUBLIC_ROUTES, ...AUTHED_ROUTES];
 

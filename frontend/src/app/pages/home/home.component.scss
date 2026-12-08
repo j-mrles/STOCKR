@@ -275,7 +275,8 @@ $narrow: 639.98px;
 }
 
 .score-num {
-  min-width: 40px;
+  // A text measure for the 0.00-1.00 score readout (a non-interactive label, not a control), so the column stays aligned.
+  min-width: 5ch;
   color: var(--fg);
   font-size: 14px;
   font-weight: 600;

@@ -17,6 +17,10 @@ human_verification:
   - test: "Inspect the OrderAttempts table after a successful approval and after a preflight failure"
     expected: "Placed row has OrderId set, Symbol/UserId/AttemptedAt populated; PreflightFailed row has RejectionReason set, OrderId null"
     why_human: "Requires querying the live SQLite DB after real operations — not testable with static code analysis"
+audit_acknowledged:
+  milestone: v1.1
+  at: 2026-12-08
+  status: human_needed
 ---
 
 # Phase 5: Order Execution — Verification Report

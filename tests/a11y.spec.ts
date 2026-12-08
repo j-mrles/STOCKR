@@ -47,7 +47,7 @@ test('a11y harness self-test: clean page passes', async ({ page }) => {
 
 // ── Route scans: every route at 390 and 1440 ──
 
-const PUBLIC_ROUTES = ['/', '/login', '/register'];
+const PUBLIC_ROUTES = ['/', '/features', '/ai-engine', '/metrics', '/login', '/register'];
 const AUTH_ROUTES = ['/home', '/approvals', '/analytics', '/news', '/trading', '/portfolio', '/settings', '/learn'];
 const VIEWPORTS = [
   { width: 390, height: 844 },

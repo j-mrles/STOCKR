@@ -1,0 +1,199 @@
+// Shared layout for logged-out marketing pages (Landing, Features, AI Engine, Metrics).
+// Layout only. Tokens, surfaces and buttons come from styles.scss; green page, on-green text.
+:host {
+  display: block;
+  color: var(--fg);
+}
+
+// ── Page hero (dedicated pages) ──
+.page-hero {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 24px 48px;
+
+  h1 {
+    max-width: 16ch;
+    margin: 12px 0 0;
+    font-size: clamp(44px, 8vw, 80px);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+  }
+}
+
+.page-lede {
+  max-width: 52ch;
+  margin: 24px 0 0;
+  color: var(--fg-2);
+  font-size: 24px;
+  line-height: 1.4;
+}
+
+// ── Sections ──
+.section {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8px 24px 48px;
+}
+
+.section-title {
+  margin: 0 0 24px;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.section-intro {
+  max-width: 60ch;
+  margin: -8px 0 24px;
+  color: var(--fg-2);
+}
+
+.section-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 16px;
+  color: var(--fg);
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+
+.eyebrow {
+  color: var(--fg-2);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+
+  h3 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+
+  p {
+    margin: 8px 0 0;
+    color: var(--fg-2);
+  }
+}
+
+// Cream card copy inside a green page (opt-in; Landing's sample card styles its own text)
+.cream-copy {
+  h2,
+  h3 {
+    margin: 0;
+    color: var(--ink);
+  }
+
+  p,
+  li {
+    color: var(--ink-secondary);
+  }
+}
+
+// ── Metrics ──
+.metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.metric-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.metric-value {
+  color: var(--fg);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.metric-unit {
+  margin-left: 2px;
+  color: var(--fg-2);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.metric-label {
+  color: var(--fg-2);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+// ── CTA band ──
+.cta-section {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8px 24px 56px;
+}
+
+.cta-band {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 64px 24px;
+  border-radius: var(--radius-xl);
+  background: var(--green-800);
+  text-align: center;
+
+  .section-title,
+  p {
+    margin: 0;
+  }
+
+  p {
+    color: var(--fg-2);
+  }
+
+  .btn-primary {
+    margin-top: 8px;
+  }
+}
+
+.fine-print {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px 32px;
+  color: var(--fg-3);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+@media (max-width: 767.98px) {
+  .page-lede {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .section-title {
+    font-size: 32px;
+  }
+
+  .metrics-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .metric-value {
+    font-size: 32px;
+  }
+
+  .cta-band {
+    padding: 48px 24px;
+  }
+}

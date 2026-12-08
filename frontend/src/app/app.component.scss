@@ -170,6 +170,8 @@
   .tab-bar__icon {
     width: 56px;
     height: 56px;
+    // The 16px lift is the flex-end overflow of the unshrunk 56px circle out of the 48px item; without this flexbox shrinks it to 32px.
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
     border-radius: var(--radius-pill);

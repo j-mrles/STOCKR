@@ -51,7 +51,8 @@
   --radius-pill: 9999px;
 
   // Type
-  --font-sans: 'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Bricolage Grotesque', 'Bricolage Fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Bricolage Grotesque', 'Bricolage Fallback Display', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   // Surface context: green (body, .card--deep, header, tab bar)
   --fg: var(--on-green);
@@ -64,6 +65,55 @@
   --wash-on-green: rgba(255, 248, 236, 0.08);
   --hover-wash: var(--wash-on-green);
   --link: var(--accent);
+}
+
+// ── Font fallbacks (G-07-1) ──
+// Metric-matched local faces used while Bricolage Grotesque is still loading (display=swap), so the swap
+// does not move the hero tickers or the nav. Values from .planning/debug/ticker-font-swap-shift.md (Chromium/Windows).
+// Each override = Bricolage target (ascent 93%, descent 27%, line gap 0) divided by size-adjust. The display family
+// exists because opsz makes 112px Bricolage about 12% narrower than 16px text, so one size-adjust cannot serve both.
+@font-face {
+  font-family: 'Bricolage Fallback';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Arial'), local('ArialMT');
+  size-adjust: 105%;
+  ascent-override: 88.57%;
+  descent-override: 25.71%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Bricolage Fallback';
+  font-style: normal;
+  font-weight: 600;
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  size-adjust: 100.9%;
+  ascent-override: 92.17%;
+  descent-override: 26.76%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Bricolage Fallback';
+  font-style: normal;
+  font-weight: 800;
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  size-adjust: 98%;
+  ascent-override: 94.9%;
+  descent-override: 27.55%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Bricolage Fallback Display';
+  font-style: normal;
+  font-weight: 800;
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  size-adjust: 88%;
+  ascent-override: 105.68%;
+  descent-override: 30.68%;
+  line-gap-override: 0%;
 }
 
 // ── Surface contexts ──

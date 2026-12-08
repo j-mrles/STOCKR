@@ -55,6 +55,54 @@
 
 ---
 
+## Milestone: v1.1 — UI Rebuild
+
+**Shipped:** 2026-12-07
+**Phases:** 1 | **Plans:** 18 (12 planned + 6 gap closures) | **Commits:** 113 (phase 07)
+
+### What Was Built
+
+- K · Deck design system: tokens, Bricolage Grotesque with metric-matched fallbacks, global primitives in `styles.scss`
+- New app shell: glass header, desktop text nav, phone tab bar with raised Approvals circle, account-menu popover
+- `SignalDeckComponent` — approval logic moved verbatim into a card deck on Approvals and the top of Home
+- Every remaining page (Landing, Login, Register, Portfolio, Analytics, News, Trading, Settings, Learn, stock chart) rebuilt on K surfaces
+- Backend-free mocked Playwright harness, axe a11y suite (22 route + 6 overlay scans), review browser; merged as PR #43
+
+### What Worked
+
+- **Safety-critical flow first** — building the deck end to end (Wave 3) before cosmetic pages, with tests proving zero order requests before Confirm, made the real-money risk explicit and pinned early
+- **Mock that aborts order-capable requests** — let every visual and a11y test run with no backend and no chance of a real Robinhood order
+- **Locked decisions with reversibility tags** (D-01..D-18) — one-way steps (merge to main) were gated by an explicit human checkpoint
+- **Debug sessions → targeted gap plans** — three UAT issues each got a diagnosed root cause and a one-property fix (e.g. `flex-shrink: 0`) with geometry/regression tests
+
+### What Was Inefficient
+
+- **No `/gsd-new-milestone` before Phase 7** — the phase ran under the closed v1.0 milestone with "Requirements: TBD" and a stale REQUIREMENTS.md, which made closeout an override and forced requirements to be reconstructed after the fact
+- **6 gap-closure plans after merge** — chart race, font-swap shift and phone spacing were only caught at human UAT/UI review; perceptual checks at 390px earlier in the phase would have caught several
+- **Debug sessions left open** after their fixes shipped — they surfaced as audit items at close
+- **Live-backend specs can't run on this machine** (no .NET SDK) — D-11 coverage relies on selector preservation, not execution
+
+### Patterns Established
+
+- **Request-count assertions for money paths** — assert exactly 0 order requests before Confirm and exactly 1 after
+- **Geometry/hit tests for layout bugs** — pin the fix numerically (circle size, lift, clearance) instead of screenshots
+- **Theme read once from CSS tokens** for canvas-based charts (`CHART_PALETTE`), keeping one source of truth
+- **Audit rule A7** — automated ≥44px touch target sweep
+
+### Key Lessons
+
+1. Open a new milestone for any post-ship phase, even a "just restyle" — it keeps requirements and closeout honest
+2. For visual rebuilds, review at phone width before merge, not after — most gap closures were 390px issues
+3. Close debug sessions as part of the fix plan, not at milestone close
+
+### Cost Observations
+
+- Model mix: not tracked this milestone
+- Sessions: multiple (6-day span, 2026-12-02 → 2026-12-07)
+- Notable: 18 plans for one frontend phase — the largest single phase so far; gap closures were small (6-40 min each)
+
+---
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -62,14 +110,17 @@
 | Milestone | Phases | Plans | Key Change |
 |-----------|--------|-------|------------|
 | v1.0 | 6 | 15 | First milestone — baseline established |
+| v1.1 | 1 | 18 | Frontend-only rebuild; mocked Playwright + axe gates; human merge checkpoint |
 
 ### Cumulative Quality
 
 | Milestone | xUnit Tests | pytest Tests | Key Patterns |
 |-----------|-------------|--------------|--------------|
 | v1.0 | ~40 | ~20 | TDD red-green, code review per phase |
+| v1.1 | (unchanged) | (unchanged) | Mocked Playwright deck/a11y/geometry suites; UAT 5/5; verification 19/19 |
 
 ### Top Lessons (Verified Across Milestones)
 
 1. Fix data isolation bugs before feature work — they corrupt everything built on top
 2. Single-responsibility phases make failures easy to isolate and fix
+3. Pin safety-critical behavior with tests before polishing around it (v1.0 isolation bugs, v1.1 order-request counts)
