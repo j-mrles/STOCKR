@@ -83,7 +83,7 @@ export class StockChartComponent implements AfterViewInit, OnChanges, OnDestroy 
   });
 
   /** Test hook: reflects the chart's ACTUAL series (not seriesMap), so any duplicate the chart holds is visible. */
-  readonly seriesProbe = signal<{ count: number; titles: string }>({ count: 0, titles: '' });
+  readonly seriesProbe = signal<{ count: number; titles: string; colors: string }>({ count: 0, titles: '', colors: '' });
 
   private chart: IChartApi | null = null;
   private seriesMap: StockSeries[] = [];
@@ -181,7 +181,13 @@ export class StockChartComponent implements AfterViewInit, OnChanges, OnDestroy 
       .map(s => (s.options() as { title?: string }).title ?? '')
       .filter(t => t.length > 0)
       .join(',');
-    this.seriesProbe.set({ count: all.length, titles });
+    // SYMBOL:COLOR for each titled (price) series, read from the series' own options: the line the chart actually drew.
+    const colors = all
+      .map(s => ({ title: (s.options() as { title?: string }).title ?? '', color: (s.options() as { color?: string }).color ?? '' }))
+      .filter(o => o.title.length > 0)
+      .map(o => o.title + ':' + o.color)
+      .join(',');
+    this.seriesProbe.set({ count: all.length, titles, colors });
   }
 
   private loadAll(): void {

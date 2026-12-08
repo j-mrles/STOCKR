@@ -18,7 +18,7 @@
     </div>
   </div>
 
-  <div class="stock-toggles" *ngIf="stocks.length > 0">
+  <div class="stock-toggles" role="group" aria-label="Chart symbols" *ngIf="stocks.length > 0">
     <button
       *ngFor="let stock of stocks"
       class="toggle-chip"
@@ -36,7 +36,8 @@
       #chartContainer
       class="chart-container"
       [attr.data-series-count]="seriesProbe().count"
-      [attr.data-series-titles]="seriesProbe().titles"></div>
+      [attr.data-series-titles]="seriesProbe().titles"
+      [attr.data-series-colors]="seriesProbe().colors"></div>
     <div class="chart-overlay" *ngIf="loading()" role="status" aria-label="Loading chart">
       <span class="spinner spinner--lg"></span>
     </div>
