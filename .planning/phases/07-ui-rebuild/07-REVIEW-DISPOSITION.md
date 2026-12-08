@@ -6,31 +6,31 @@ findings:
   - id: WR-01
     severity: warning
     disposition: open
-    title: "An exception inside the `subscribe` callback bypasses `catchError`, leaving a stuck spinner, no retry, and leaked series"
+    title: "In-flow Home action row can be left under the fixed tab bar by keyboard focus"
+  - id: WR-02
+    severity: warning
+    disposition: open
+    title: "Phone legend scroll row has no allowance for classic (non-overlay) scrollbars"
   - id: IN-01
     severity: info
     disposition: open
-    title: "Redundant `initialized` check (carried over, unchanged)"
+    title: "`deck--embedded` is keyed to an unrelated input"
   - id: IN-02
     severity: info
     disposition: open
-    title: "Empty `catch {}` in `clearSeries` is now on more paths (carried over)"
+    title: "Probe builds `colors` with duplicate `options()` calls and ships a test hook to production"
   - id: IN-03
     severity: info
     disposition: open
-    title: "`visibleStocks` is dead code"
+    title: "Audit A7 has narrow coverage and one false-positive shape"
   - id: IN-04
     severity: info
     disposition: open
-    title: "A failed load leaves a blank chart with no user-visible message"
+    title: "Leftover `console.log` in the new chart specs"
   - id: IN-05
     severity: info
     disposition: open
     title: "Test coverage gaps and fixed sleeps around the 07-16 behaviour"
-  - id: WR-02
-    severity: warning
-    disposition: fixed
-    title: "`loadedKey` is committed before the load succeeds, so a failed load is never retried by equal input"
   - id: WR-03
     severity: warning
     disposition: open
@@ -58,9 +58,9 @@ findings:
   - id: IN-06
     severity: info
     disposition: open
-open: 13
+open: 14
 total: 15
-recorded: 2026-12-07T19:44:46.022Z
+recorded: 2026-12-08T00:58:34.839Z
 ---
 
 # Phase 07: Code Review Disposition
@@ -68,12 +68,12 @@ recorded: 2026-12-07T19:44:46.022Z
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
 | WR-01 | warning | open | - |
+| WR-02 | warning | open | - |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 | IN-03 | info | open | - |
 | IN-04 | info | open | - |
-| IN-05 | info | open | - |
-| WR-02 | warning | fixed | PR #44: `firstSentence` / `showFullReasoning` tolerate null reasoning. Test: null reasoning renders. (not in the current review) |
+| IN-05 | info | open | - (not in the current review) |
 | WR-03 | warning | open | - (not in the current review) |
 | WR-04 | warning | open | - (not in the current review) |
 | WR-05 | warning | open | - (not in the current review) |
