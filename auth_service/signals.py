@@ -15,7 +15,7 @@ from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
 import pandas as pd
 import numpy as np
-import pandas_ta as ta  # pandas-ta-classic installs as pandas_ta via symlink
+import pandas_ta_classic as ta  # registers the df.ta accessor; the package has no pandas_ta module
 import requests
 import yfinance as yf
 
