@@ -214,7 +214,7 @@ for (const [w, h] of [
       expect(height).toBeGreaterThanOrEqual(48);
     }
 
-    // When the embedded deck's sticky row is on screen it clears the raised circle.
+    // When the embedded deck's row is on screen it clears the raised circle (the Home row is in flow on phone since G-07-UI-1).
     const rowLoc = page.locator('.action-row').first();
     if (await rowLoc.isVisible()) {
       const row = (await rowLoc.boundingBox())!;
@@ -224,6 +224,57 @@ for (const [w, h] of [
       }
     }
 
+    expect(state.unexpected).toEqual([]);
+  });
+}
+
+// G-07-UI-2: the raised center tab shows a deck glyph, so the in-deck Approve holds the only check on screen (plan 07-17).
+for (const [w, h] of [
+  [360, 640],
+  [390, 844],
+] as const) {
+  test(`shell center tab shows a deck glyph, not the Approve check @${w}x${h} (G-07-UI-2)`, async ({ page }) => {
+    const state = await signedIn(page, w, h);
+    await page.goto('/approvals');
+    await expect(page.locator('.deck-eyebrow')).toHaveText('Signal 1 of 3');
+    await page.evaluate(() => document.fonts.ready);
+
+    // Read the Approve check path at runtime; never hard-code it.
+    const checkD = await page.locator('button.btn-approve svg path').getAttribute('d');
+    expect(checkD).not.toBeNull();
+
+    // The center tab icon is one svg with a rect (the front card), and none of its paths is the check.
+    const tabSvg = page.locator('.tab-bar__center .tab-bar__icon svg');
+    await expect(tabSvg).toHaveCount(1);
+    expect(await tabSvg.locator('rect').count()).toBeGreaterThanOrEqual(1);
+    const tabPathDs = await tabSvg.locator('path').evaluateAll((els) => els.map((e) => e.getAttribute('d')));
+    expect(tabPathDs).not.toContain(checkD);
+
+    // Exactly one check glyph is on screen, and it belongs to Approve.
+    const owners = await page.evaluate((d) => {
+      return Array.from(document.querySelectorAll('svg path'))
+        .filter((p) => p.getAttribute('d') === d)
+        .filter((p) => {
+          const r = p.getBoundingClientRect();
+          return r.width > 0 && r.right > 0 && r.bottom > 0 && r.left < window.innerWidth && r.top < window.innerHeight;
+        })
+        .map((p) => (p.closest('button.btn-approve') ? 'approve' : (p.closest('a')?.getAttribute('href') ?? 'other')));
+    }, checkD);
+    expect(owners).toEqual(['approve']);
+
+    // The tab is still the current page link, and its circle is still 56x56.
+    const link = page.locator('nav.tab-bar').getByRole('link', { name: 'Approvals' });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('aria-current', 'page');
+    const icon = (await page.locator('.tab-bar__center .tab-bar__icon').boundingBox())!;
+    expect(icon.width).toBeCloseTo(56, 0);
+    expect(icon.height).toBeCloseTo(56, 0);
+
+    // D-01: Approve only opens the confirmation and sends nothing.
+    await page.locator('button.btn-approve').click();
+    await expect(page.getByText(/You are about to place|Reject this recommendation for/)).toBeVisible();
+    expect(state.orderPosts).toEqual([]);
+    expect(state.rejectPosts).toEqual([]);
     expect(state.unexpected).toEqual([]);
   });
 }
