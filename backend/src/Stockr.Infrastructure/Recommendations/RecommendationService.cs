@@ -65,7 +65,7 @@ public class RecommendationService : IRecommendationService
         _repository = repository;
         _watchlistRepository = watchlistRepository;
         _logger = logger;
-        _apiKey = configuration["GoogleAI:ApiKey"]
+        _apiKey = configuration.GetNonEmpty("GoogleAI:ApiKey")
             ?? Environment.GetEnvironmentVariable("GOOGLE_AI_API_KEY")
             ?? throw new InvalidOperationException("GOOGLE_AI_API_KEY is not configured.");
         _orderService = orderService ?? throw new ArgumentNullException(nameof(orderService));

@@ -21,7 +21,7 @@ public class FinnhubStockPriceService : IStockPriceService
     public FinnhubStockPriceService(HttpClient httpClient, IConfiguration configuration)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
-        _marketStackApiKey = configuration["ApiKeys:MarketStack"]
+        _marketStackApiKey = configuration.GetNonEmpty("ApiKeys:MarketStack")
             ?? Environment.GetEnvironmentVariable("MARKETSTACK_KEY")
             ?? throw new InvalidOperationException("MarketStack API key is not configured.");
     }

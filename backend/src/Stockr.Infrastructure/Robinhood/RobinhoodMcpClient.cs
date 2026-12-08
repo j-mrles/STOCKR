@@ -22,7 +22,7 @@ public class RobinhoodMcpClient : IRobinhoodService
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _oauthService = oauthService ?? throw new ArgumentNullException(nameof(oauthService));
         _mcpUrl = "https://agent.robinhood.com/mcp/trading";
-        _fallbackToken = configuration["Robinhood:Token"]
+        _fallbackToken = configuration.GetNonEmpty("Robinhood:Token")
             ?? Environment.GetEnvironmentVariable("ROBINHOOD_TOKEN");
     }
 

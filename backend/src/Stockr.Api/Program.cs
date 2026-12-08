@@ -67,7 +67,7 @@ var connectionString = DatabaseConnectionString.Normalize(
         ? Environment.GetEnvironmentVariable("DATABASE_URL")
         : configuredConnection);
 
-var frontendUrl = builder.Configuration["FrontendUrl"]
+var frontendUrl = builder.Configuration.GetNonEmpty("FrontendUrl")
     ?? Environment.GetEnvironmentVariable("FRONTEND_URL")
     ?? "http://localhost:4200";
 builder.Services.AddSingleton(new FrontendConfig(frontendUrl));
@@ -78,7 +78,7 @@ builder.Services.AddDbContext<StockrDbContext>(options =>
 builder.Services.AddApplication();
 
 // JWT Authentication
-var jwtSecret = builder.Configuration["Jwt:Secret"]
+var jwtSecret = builder.Configuration.GetNonEmpty("Jwt:Secret")
     ?? Environment.GetEnvironmentVariable("JWT__SECRET")
     ?? throw new InvalidOperationException("Jwt:Secret is required.");
 
@@ -167,7 +167,7 @@ builder.Services.AddCors(options =>
             "https://gilded-druid-af962c.netlify.app"
         };
 
-        var configuredFrontendUrl = builder.Configuration["FrontendUrl"]
+        var configuredFrontendUrl = builder.Configuration.GetNonEmpty("FrontendUrl")
             ?? Environment.GetEnvironmentVariable("FRONTEND_URL");
         if (!string.IsNullOrEmpty(configuredFrontendUrl) && !allowedOrigins.Contains(configuredFrontendUrl))
         {

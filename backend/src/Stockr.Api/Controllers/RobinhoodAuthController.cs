@@ -1,3 +1,4 @@
+using Stockr.Infrastructure;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
@@ -22,7 +23,7 @@ public class RobinhoodAuthController : ControllerBase
         _httpClientFactory = httpClientFactory;
         _dbContext = dbContext;
         _currentUser = currentUser;
-        _authServiceUrl = configuration["RobinhoodAuthService:Url"]
+        _authServiceUrl = configuration.GetNonEmpty("RobinhoodAuthService:Url")
             ?? Environment.GetEnvironmentVariable("ROBINHOOD_AUTH_SERVICE_URL")
             ?? "http://localhost:8000";
     }

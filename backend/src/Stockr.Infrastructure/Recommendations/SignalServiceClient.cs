@@ -14,7 +14,7 @@ public sealed class SignalServiceClient : ISignalServiceClient
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
 
-        var baseUrl = configuration["SignalService:BaseUrl"]
+        var baseUrl = configuration.GetNonEmpty("SignalService:BaseUrl")
             ?? Environment.GetEnvironmentVariable("SIGNAL_SERVICE_URL")
             ?? "http://localhost:8000";
 

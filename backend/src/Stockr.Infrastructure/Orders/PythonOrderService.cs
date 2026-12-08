@@ -16,7 +16,7 @@ public sealed class PythonOrderService : IPythonOrderService
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
-        var baseUrl = configuration["SignalService:BaseUrl"]
+        var baseUrl = configuration.GetNonEmpty("SignalService:BaseUrl")
             ?? Environment.GetEnvironmentVariable("SIGNAL_SERVICE_URL")
             ?? "http://localhost:8000";
 

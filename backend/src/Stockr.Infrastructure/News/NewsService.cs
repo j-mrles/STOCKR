@@ -40,10 +40,10 @@ public class NewsService : INewsService
         _httpClient = httpClientFactory.CreateClient();
         _cache = cache;
         _logger = logger;
-        _theNewsApiKey = configuration["ApiKeys:TheNewsApi"]
+        _theNewsApiKey = configuration.GetNonEmpty("ApiKeys:TheNewsApi")
             ?? Environment.GetEnvironmentVariable("THENEWSAPI_KEY")
             ?? throw new InvalidOperationException("TheNewsApi key is not configured.");
-        _googleAiKey = configuration["GoogleAI:ApiKey"]
+        _googleAiKey = configuration.GetNonEmpty("GoogleAI:ApiKey")
             ?? Environment.GetEnvironmentVariable("GOOGLE_AI_API_KEY")
             ?? throw new InvalidOperationException("GOOGLE_AI_API_KEY is not configured.");
     }

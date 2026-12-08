@@ -45,10 +45,10 @@ public class TradingAgentService : ITradingAgentService
         _logger = logger;
         _robinhoodService = robinhoodService;
         _stockPriceService = stockPriceService;
-        _apiKey = configuration["GoogleAI:ApiKey"]
+        _apiKey = configuration.GetNonEmpty("GoogleAI:ApiKey")
             ?? Environment.GetEnvironmentVariable("GOOGLE_AI_API_KEY")
             ?? throw new InvalidOperationException("GOOGLE_AI_API_KEY is not configured.");
-        _newsApiKey = configuration["ApiKeys:TheNewsApi"]
+        _newsApiKey = configuration.GetNonEmpty("ApiKeys:TheNewsApi")
             ?? Environment.GetEnvironmentVariable("THENEWSAPI_KEY")
             ?? "";
         _chatHistory = new ChatHistory(SystemPrompt);

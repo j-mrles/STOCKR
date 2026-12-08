@@ -12,7 +12,7 @@ public sealed class PriceHistoryClient : IPriceHistoryClient
     public PriceHistoryClient(HttpClient httpClient, IConfiguration configuration)
     {
         _httpClient = httpClient;
-        var baseUrl = configuration["SignalService:BaseUrl"]
+        var baseUrl = configuration.GetNonEmpty("SignalService:BaseUrl")
             ?? Environment.GetEnvironmentVariable("SIGNAL_SERVICE_URL")
             ?? "http://localhost:8000";
         _httpClient.BaseAddress = new Uri(baseUrl);
