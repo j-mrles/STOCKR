@@ -1,7 +1,7 @@
 ---
 phase: 07-ui-rebuild
 verified: 2026-12-08T00:00:00Z
-status: human_needed
+status: passed
 score: 19/19 must-haves verified (3 new perceptual sign-offs remain; prior 2 signed off in 07-UAT.md)
 covered_files:
   - .planning/phases/07-ui-rebuild/07-01-PLAN.md
@@ -58,6 +58,7 @@ covered_files:
   - tests/shell.spec.ts
   - tests/signal-deck.spec.ts
   - tests/tools/audit-k-deck.sh
+
 covered_digest: "v2:sha256:a75b8edd3fb95b577fb5f3d08f8e54cde4c135e3c3b53529574d3bf5fa813bcd"
 behavior_unverified: 0
 overrides_applied: 0
@@ -184,16 +185,19 @@ Recommendation (unchanged): add UI-A..UI-E to REQUIREMENTS.md.
 ## Human Verification Required
 
 ### 1. Card-stack glyph on the raised Approvals tab
+
 **Test:** On a real phone (or 390 wide), look at the raised yellow tab circle on /approvals and /home.
 **Expected:** The glyph reads as navigation to Approvals; the in-deck Approve is the only check.
 **Why human:** Visual and design judgment.
 
 ### 2. Home deck row one scroll away
+
 **Test:** Open /home at 390x844 with pending recommendations.
 **Expected:** The full card is visible; the action row needs a short scroll. Confirm that is acceptable.
 **Why human:** UX trade-off.
 
 ### 3. Legend scroll affordance
+
 **Test:** Home with 8 symbols at 390.
 **Expected:** The single row visibly continues past the edge and scrolls; colors match lines.
 **Why human:** Perceptual.
