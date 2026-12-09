@@ -13,6 +13,9 @@ from main import app
 
 client = TestClient(app)
 
+TOKEN = "user-one-access-token"
+AUTH = {"Authorization": f"Bearer {TOKEN}"}
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -63,7 +66,8 @@ def test_execute_order_success():
                return_value=_order_response()):
         response = client.post(
             "/orders/execute",
-            json={"symbol": "AAPL", "quantity": 1.0, "user_id": 1},
+            json={"symbol": "AAPL", "side": "buy", "quantity": 1.0, "user_id": 1},
+            headers=AUTH,
         )
 
     assert response.status_code == 200
@@ -84,7 +88,8 @@ def test_execute_order_not_tradable():
                return_value=[_untradable_instrument()]):
         response = client.post(
             "/orders/execute",
-            json={"symbol": "AAPL", "quantity": 1.0, "user_id": 1},
+            json={"symbol": "AAPL", "side": "buy", "quantity": 1.0, "user_id": 1},
+            headers=AUTH,
         )
 
     assert response.status_code == 400
@@ -105,7 +110,8 @@ def test_execute_order_none_response():
                return_value=None):
         response = client.post(
             "/orders/execute",
-            json={"symbol": "AAPL", "quantity": 1.0, "user_id": 1},
+            json={"symbol": "AAPL", "side": "buy", "quantity": 1.0, "user_id": 1},
+            headers=AUTH,
         )
 
     assert response.status_code == 502
@@ -122,7 +128,8 @@ def test_execute_order_instrument_not_found_empty():
                return_value=[]):
         response = client.post(
             "/orders/execute",
-            json={"symbol": "AAPL", "quantity": 1.0, "user_id": 1},
+            json={"symbol": "AAPL", "side": "buy", "quantity": 1.0, "user_id": 1},
+            headers=AUTH,
         )
 
     assert response.status_code == 400
@@ -139,7 +146,8 @@ def test_execute_order_instrument_not_found_none_element():
                return_value=[None]):
         response = client.post(
             "/orders/execute",
-            json={"symbol": "AAPL", "quantity": 1.0, "user_id": 1},
+            json={"symbol": "AAPL", "side": "buy", "quantity": 1.0, "user_id": 1},
+            headers=AUTH,
         )
 
     assert response.status_code == 400
@@ -155,7 +163,8 @@ def test_execute_order_invalid_symbol_lowercase():
     """
     response = client.post(
         "/orders/execute",
-        json={"symbol": "aapl", "quantity": 1.0, "user_id": 1},
+        json={"symbol": "aapl", "side": "buy", "quantity": 1.0, "user_id": 1},
+            headers=AUTH,
     )
     assert response.status_code == 400
     body = response.json()
@@ -169,7 +178,8 @@ def test_execute_order_invalid_symbol_too_long():
     """
     response = client.post(
         "/orders/execute",
-        json={"symbol": "TOOLONGSYMBOL", "quantity": 1.0, "user_id": 1},
+        json={"symbol": "TOOLONGSYMBOL", "side": "buy", "quantity": 1.0, "user_id": 1},
+            headers=AUTH,
     )
     assert response.status_code == 400
     body = response.json()
@@ -183,7 +193,8 @@ def test_execute_order_invalid_symbol_with_spaces():
     """
     response = client.post(
         "/orders/execute",
-        json={"symbol": "AA PL", "quantity": 1.0, "user_id": 1},
+        json={"symbol": "AA PL", "side": "buy", "quantity": 1.0, "user_id": 1},
+            headers=AUTH,
     )
     assert response.status_code == 400
     body = response.json()
@@ -203,7 +214,8 @@ def test_execute_order_session_expired():
                side_effect=Exception("Please log in first")):
         response = client.post(
             "/orders/execute",
-            json={"symbol": "AAPL", "quantity": 1.0, "user_id": 1},
+            json={"symbol": "AAPL", "side": "buy", "quantity": 1.0, "user_id": 1},
+            headers=AUTH,
         )
 
     assert response.status_code == 502
@@ -221,7 +233,8 @@ def test_execute_order_preflight_exception():
                side_effect=Exception("Connection error")):
         response = client.post(
             "/orders/execute",
-            json={"symbol": "AAPL", "quantity": 1.0, "user_id": 1},
+            json={"symbol": "AAPL", "side": "buy", "quantity": 1.0, "user_id": 1},
+            headers=AUTH,
         )
 
     assert response.status_code == 502

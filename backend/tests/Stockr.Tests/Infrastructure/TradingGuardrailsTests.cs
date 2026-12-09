@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Stockr.Domain.Agent;
@@ -37,7 +38,7 @@ public class TradingGuardrailsTests : IDisposable
     {
         var watchlist = new List<string> { "AAPL", "NVDA", "TSLA" };
 
-        var result = await _guardrails.ValidateTradeAsync("AAPL", 200, watchlist);
+        var result = await _guardrails.ValidateTradeAsync("user1", "AAPL", 200, watchlist);
 
         Assert.True(result.IsValid);
         Assert.Null(result.Reason);
@@ -48,7 +49,7 @@ public class TradingGuardrailsTests : IDisposable
     {
         var watchlist = new List<string> { "AAPL" };
 
-        var result = await _guardrails.ValidateTradeAsync("AAPL", -50, watchlist);
+        var result = await _guardrails.ValidateTradeAsync("user1", "AAPL", -50, watchlist);
 
         Assert.False(result.IsValid);
         Assert.Contains("positive", result.Reason!);
@@ -59,7 +60,7 @@ public class TradingGuardrailsTests : IDisposable
     {
         var watchlist = new List<string> { "AAPL" };
 
-        var result = await _guardrails.ValidateTradeAsync("AAPL", 0, watchlist);
+        var result = await _guardrails.ValidateTradeAsync("user1", "AAPL", 0, watchlist);
 
         Assert.False(result.IsValid);
     }
@@ -69,7 +70,7 @@ public class TradingGuardrailsTests : IDisposable
     {
         var watchlist = new List<string> { "AAPL" };
 
-        var result = await _guardrails.ValidateTradeAsync("AAPL", 600, watchlist);
+        var result = await _guardrails.ValidateTradeAsync("user1", "AAPL", 600, watchlist);
 
         Assert.False(result.IsValid);
         Assert.Contains("per-trade limit", result.Reason!);
@@ -80,7 +81,7 @@ public class TradingGuardrailsTests : IDisposable
     {
         var watchlist = new List<string> { "AAPL", "NVDA" };
 
-        var result = await _guardrails.ValidateTradeAsync("MSFT", 100, watchlist);
+        var result = await _guardrails.ValidateTradeAsync("user1", "MSFT", 100, watchlist);
 
         Assert.False(result.IsValid);
         Assert.Contains("not on your watchlist", result.Reason!);
@@ -91,7 +92,7 @@ public class TradingGuardrailsTests : IDisposable
     {
         var watchlist = new List<string> { "aapl" };
 
-        var result = await _guardrails.ValidateTradeAsync("AAPL", 100, watchlist);
+        var result = await _guardrails.ValidateTradeAsync("user1", "AAPL", 100, watchlist);
 
         Assert.True(result.IsValid);
     }
@@ -104,14 +105,14 @@ public class TradingGuardrailsTests : IDisposable
         // Pre-seed a daily log near the limit
         _dbContext.TradingDailyLogs.Add(new TradingDailyLog
         {
-            UserId = "default",
+            UserId = "user1",
             Date = DateTime.UtcNow.Date,
             TotalAmount = 1800,
             TradeCount = 5
         });
         await _dbContext.SaveChangesAsync();
 
-        var result = await _guardrails.ValidateTradeAsync("AAPL", 300, watchlist);
+        var result = await _guardrails.ValidateTradeAsync("user1", "AAPL", 300, watchlist);
 
         Assert.False(result.IsValid);
         Assert.Contains("daily limit", result.Reason!);
@@ -124,14 +125,14 @@ public class TradingGuardrailsTests : IDisposable
 
         _dbContext.TradingDailyLogs.Add(new TradingDailyLog
         {
-            UserId = "default",
+            UserId = "user1",
             Date = DateTime.UtcNow.Date,
             TotalAmount = 1500,
             TradeCount = 3
         });
         await _dbContext.SaveChangesAsync();
 
-        var result = await _guardrails.ValidateTradeAsync("AAPL", 400, watchlist);
+        var result = await _guardrails.ValidateTradeAsync("user1", "AAPL", 400, watchlist);
 
         Assert.True(result.IsValid);
     }
@@ -185,11 +186,91 @@ public class TradingGuardrailsTests : IDisposable
         var watchlist = new List<string> { "AAPL" };
 
         // Default max trade is 500, so 501 should fail
-        var result = await guardrails.ValidateTradeAsync("AAPL", 501, watchlist);
+        var result = await guardrails.ValidateTradeAsync("user1", "AAPL", 501, watchlist);
         Assert.False(result.IsValid);
 
         // 499 should pass
-        var result2 = await guardrails.ValidateTradeAsync("AAPL", 499, watchlist);
+        var result2 = await guardrails.ValidateTradeAsync("user1", "AAPL", 499, watchlist);
         Assert.True(result2.IsValid);
+    }
+
+    // --- Daily cap is tracked per real user id ---------------------------------------------
+
+    private static IConfiguration DailyCapConfig() => new ConfigurationBuilder()
+        .AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            // Per-trade cap raised so a $1500 trade is allowed on its own; daily cap stays $2000.
+            ["TradingGuardrails:MaxTradeAmount"] = "1500",
+            ["TradingGuardrails:MaxDailyAmount"] = "2000"
+        })
+        .Build();
+
+    [Fact]
+    public async Task DailyCap_AccumulatesPerUser_SecondTradeRejected_OtherUserUnaffected()
+    {
+        var guardrails = new TradingGuardrails(_dbContext, DailyCapConfig());
+        var watchlist = new List<string> { "AAPL" };
+
+        var first = await guardrails.ValidateTradeAsync("1", "AAPL", 1500, watchlist);
+        Assert.True(first.IsValid);
+        Assert.True(await guardrails.RecordTradeAsync("1", 1500));
+
+        var second = await guardrails.ValidateTradeAsync("1", "AAPL", 1500, watchlist);
+        Assert.False(second.IsValid);
+        Assert.Contains("daily limit", second.Reason!);
+        Assert.False(await guardrails.RecordTradeAsync("1", 1500));
+
+        var otherUser = await guardrails.ValidateTradeAsync("2", "AAPL", 1500, watchlist);
+        Assert.True(otherUser.IsValid);
+        Assert.True(await guardrails.RecordTradeAsync("2", 1500));
+
+        var user1Log = await _dbContext.TradingDailyLogs.SingleAsync(l => l.UserId == "1");
+        Assert.Equal(1500, user1Log.TotalAmount);
+        Assert.Equal(1, user1Log.TradeCount);
+        Assert.False(await _dbContext.TradingDailyLogs.AnyAsync(l => l.UserId == "default"));
+    }
+
+    [Fact]
+    public async Task DailyCap_Relational_InterleavedTradesCannotBothPassCap()
+    {
+        // Sqlite exercises the relational (ExecuteUpdate) path used in production on Postgres.
+        // Two separate DbContexts simulate two concurrent requests for the same user that
+        // both pass validation before either records.
+        var dbPath = Path.Combine(Path.GetTempPath(), $"stockr-guardrails-{Guid.NewGuid():N}.db");
+        var connectionString = new SqliteConnectionStringBuilder { DataSource = dbPath, Pooling = false }.ToString();
+        var options = new DbContextOptionsBuilder<StockrDbContext>().UseSqlite(connectionString).Options;
+
+        try
+        {
+            using (var setup = new StockrDbContext(options))
+                await setup.Database.EnsureCreatedAsync();
+
+            using var ctxA = new StockrDbContext(options);
+            using var ctxB = new StockrDbContext(options);
+            var requestA = new TradingGuardrails(ctxA, DailyCapConfig());
+            var requestB = new TradingGuardrails(ctxB, DailyCapConfig());
+            var watchlist = new List<string> { "AAPL" };
+
+            Assert.True((await requestA.ValidateTradeAsync("1", "AAPL", 1500, watchlist)).IsValid);
+            Assert.True((await requestB.ValidateTradeAsync("1", "AAPL", 1500, watchlist)).IsValid);
+
+            var recordedA = await requestA.RecordTradeAsync("1", 1500);
+            var recordedB = await requestB.RecordTradeAsync("1", 1500);
+
+            Assert.True(recordedA);
+            Assert.False(recordedB);
+
+            // A different user still has their full allowance.
+            Assert.True(await requestB.RecordTradeAsync("2", 1500));
+
+            using var verify = new StockrDbContext(options);
+            var user1Log = await verify.TradingDailyLogs.SingleAsync(l => l.UserId == "1");
+            Assert.Equal(1500, user1Log.TotalAmount);
+            Assert.Equal(1, user1Log.TradeCount);
+        }
+        finally
+        {
+            File.Delete(dbPath);
+        }
     }
 }

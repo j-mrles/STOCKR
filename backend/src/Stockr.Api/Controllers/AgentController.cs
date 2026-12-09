@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Stockr.Application.Agent.Abstractions;
+using Stockr.Application.Auth.Abstractions;
 using Stockr.Application.Agent.Dtos;
 using Stockr.Application.Robinhood.Abstractions;
 
@@ -12,15 +14,18 @@ public class AgentController : ControllerBase
     private readonly ITradingAgentService _agentService;
     private readonly ITradingGuardrails _guardrails;
     private readonly IRobinhoodService _robinhoodService;
+    private readonly ICurrentUserService _currentUser;
 
     public AgentController(
         ITradingAgentService agentService,
         ITradingGuardrails guardrails,
-        IRobinhoodService robinhoodService)
+        IRobinhoodService robinhoodService,
+        ICurrentUserService currentUser)
     {
         _agentService = agentService ?? throw new ArgumentNullException(nameof(agentService));
         _guardrails = guardrails ?? throw new ArgumentNullException(nameof(guardrails));
         _robinhoodService = robinhoodService ?? throw new ArgumentNullException(nameof(robinhoodService));
+        _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
     }
 
     [HttpPost("chat")]
@@ -44,15 +49,23 @@ public class AgentController : ControllerBase
         }
     }
 
+    [Authorize]
     [HttpPost("execute-trade")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult> ExecuteTrade(
         [FromBody] TradeExecutionRequest request,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Symbol) || request.Quantity <= 0)
             return BadRequest(new { error = "Invalid trade request." });
+
+        // Same id format (numeric user id as a string) for both validation and recording,
+        // so the daily cap accumulates per user. CurrentUserService returns "0" when anonymous.
+        var userId = _currentUser.GetUserId();
+        if (!int.TryParse(userId, out var numericUserId) || numericUserId <= 0)
+            return Unauthorized(new { error = "You must be signed in to trade." });
 
         // Get current stock price to estimate trade amount
         var quote = await _robinhoodService.GetPositionsAsync(cancellationToken);
@@ -67,7 +80,7 @@ public class AgentController : ControllerBase
 
         // Validate guardrails
         var guardrailResult = await _guardrails.ValidateTradeAsync(
-            request.Symbol, estimatedAmount, watchlistSymbols, cancellationToken);
+            userId, request.Symbol, estimatedAmount, watchlistSymbols, cancellationToken);
 
         if (!guardrailResult.IsValid)
             return BadRequest(new { error = guardrailResult.Reason });
@@ -76,8 +89,12 @@ public class AgentController : ControllerBase
         // For now, return success with a note that live trading requires Robinhood connection
         try
         {
-            // Record the trade in daily log
-            await _guardrails.RecordTradeAsync("default", estimatedAmount, cancellationToken);
+            // Record the trade in the daily log. This re-checks the daily cap atomically, so a
+            // concurrent trade that also passed validation above cannot push the total over the cap.
+            // NOTE: when real order placement replaces the TODO above, reserve here *before*
+            // placing the order and release the reservation if placement fails.
+            if (!await _guardrails.RecordTradeAsync(userId, estimatedAmount, cancellationToken))
+                return BadRequest(new { error = "This trade would exceed your daily trading limit." });
 
             return Ok(new
             {

@@ -3,6 +3,7 @@ using Moq;
 using Stockr.Api.Controllers;
 using Stockr.Application.Agent.Abstractions;
 using Stockr.Application.Agent.Dtos;
+using Stockr.Application.Auth.Abstractions;
 using Stockr.Application.Robinhood.Abstractions;
 using Stockr.Application.Robinhood.Dtos;
 
@@ -13,6 +14,7 @@ public class AgentControllerTests
     private readonly Mock<ITradingAgentService> _agentMock;
     private readonly Mock<ITradingGuardrails> _guardrailsMock;
     private readonly Mock<IRobinhoodService> _robinhoodMock;
+    private readonly Mock<ICurrentUserService> _currentUserMock;
     private readonly AgentController _controller;
 
     public AgentControllerTests()
@@ -20,7 +22,9 @@ public class AgentControllerTests
         _agentMock = new Mock<ITradingAgentService>();
         _guardrailsMock = new Mock<ITradingGuardrails>();
         _robinhoodMock = new Mock<IRobinhoodService>();
-        _controller = new AgentController(_agentMock.Object, _guardrailsMock.Object, _robinhoodMock.Object);
+        _currentUserMock = new Mock<ICurrentUserService>();
+        _currentUserMock.Setup(c => c.GetUserId()).Returns("42");
+        _controller = new AgentController(_agentMock.Object, _guardrailsMock.Object, _robinhoodMock.Object, _currentUserMock.Object);
     }
 
     [Fact]
@@ -126,7 +130,7 @@ public class AgentControllerTests
             .ReturnsAsync(Enumerable.Empty<RobinhoodPositionDto>());
 
         _guardrailsMock
-            .Setup(g => g.ValidateTradeAsync(It.IsAny<string>(), It.IsAny<double>(),
+            .Setup(g => g.ValidateTradeAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<double>(),
                 It.IsAny<List<string>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new GuardrailResult(false, "Exceeds daily limit"));
 
@@ -145,18 +149,68 @@ public class AgentControllerTests
             .ReturnsAsync(Enumerable.Empty<RobinhoodPositionDto>());
 
         _guardrailsMock
-            .Setup(g => g.ValidateTradeAsync(It.IsAny<string>(), It.IsAny<double>(),
+            .Setup(g => g.ValidateTradeAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<double>(),
                 It.IsAny<List<string>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new GuardrailResult(true, null));
 
         _guardrailsMock
             .Setup(g => g.RecordTradeAsync(It.IsAny<string>(), It.IsAny<double>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+            .ReturnsAsync(true);
 
         var request = new TradeExecutionRequest("AAPL", "buy", 5, "market", 50.0);
 
         var result = await _controller.ExecuteTrade(request, CancellationToken.None);
 
         Assert.IsType<OkObjectResult>(result);
+    }
+
+    [Fact]
+    public async Task ExecuteTrade_UsesCurrentUserIdForValidationAndRecording()
+    {
+        _robinhoodMock
+            .Setup(r => r.GetPositionsAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Enumerable.Empty<RobinhoodPositionDto>());
+        _guardrailsMock
+            .Setup(g => g.ValidateTradeAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<double>(),
+                It.IsAny<List<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new GuardrailResult(true, null));
+        _guardrailsMock
+            .Setup(g => g.RecordTradeAsync(It.IsAny<string>(), It.IsAny<double>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        await _controller.ExecuteTrade(new TradeExecutionRequest("AAPL", "buy", 5, "limit", 50.0), CancellationToken.None);
+
+        _guardrailsMock.Verify(g => g.ValidateTradeAsync("42", "AAPL", 250.0, It.IsAny<List<string>>(), It.IsAny<CancellationToken>()), Times.Once);
+        _guardrailsMock.Verify(g => g.RecordTradeAsync("42", 250.0, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ExecuteTrade_AnonymousUser_ReturnsUnauthorized()
+    {
+        _currentUserMock.Setup(c => c.GetUserId()).Returns("0");
+
+        var result = await _controller.ExecuteTrade(new TradeExecutionRequest("AAPL", "buy", 5, "limit", 50.0), CancellationToken.None);
+
+        Assert.IsType<UnauthorizedObjectResult>(result);
+        _guardrailsMock.Verify(g => g.RecordTradeAsync(It.IsAny<string>(), It.IsAny<double>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ExecuteTrade_RecordRejectedByDailyCap_ReturnsBadRequest()
+    {
+        _robinhoodMock
+            .Setup(r => r.GetPositionsAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Enumerable.Empty<RobinhoodPositionDto>());
+        _guardrailsMock
+            .Setup(g => g.ValidateTradeAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<double>(),
+                It.IsAny<List<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new GuardrailResult(true, null));
+        _guardrailsMock
+            .Setup(g => g.RecordTradeAsync(It.IsAny<string>(), It.IsAny<double>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        var result = await _controller.ExecuteTrade(new TradeExecutionRequest("AAPL", "buy", 5, "limit", 50.0), CancellationToken.None);
+
+        Assert.IsType<BadRequestObjectResult>(result);
     }
 }

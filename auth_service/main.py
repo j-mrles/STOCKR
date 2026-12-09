@@ -4,15 +4,21 @@ including device approval and MFA. Returns bearer tokens to the C# backend.
 """
 import os
 import re
+import shutil
+import tempfile
 import logging
+import threading
+from contextlib import contextmanager
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from typing import Iterator, Literal
 
 import pandas as pd
 import yfinance as yf
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import robin_stocks.robinhood as rh
+from robin_stocks.robinhood import globals as rh_globals
 
 from signals import (
     fetch_ohlcv,
@@ -43,8 +49,71 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
     allow_methods=["POST", "GET"],
-    allow_headers=["Content-Type", "Authorization"],
+    allow_headers=["Content-Type", "Authorization", "X-Robinhood-Token"],
 )
+
+
+# --- Per-request Robinhood session isolation ---------------------------------
+#
+# robin_stocks keeps its auth state in module globals (a shared requests.Session
+# and a LOGGED_IN flag). This service is therefore STATELESS: it never keeps a
+# Robinhood session between requests. Every authenticated endpoint receives the
+# calling user's Robinhood access token from the .NET API (looked up per-user in
+# robinhood_tokens) and runs its Robinhood work inside `robinhood_session`, which
+#   1. serialises all Robinhood work behind a process-wide lock, and
+#   2. installs that user's token on the shared session for the duration of the
+#      call, and always removes it again in a finally block,
+# so one user's token can never be used for another user's request.
+
+_RH_LOCK = threading.Lock()
+
+# Robinhood OAuth access tokens are opaque/JWT-ish strings. Reject anything with
+# whitespace or control characters to avoid header injection.
+_TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9\-._~+/=]{8,4096}$")
+
+
+def _clear_robinhood_auth() -> None:
+    """Remove any auth state from robin_stocks' global session."""
+    rh.helper.set_login_state(False)
+    rh_globals.SESSION.headers.pop("Authorization", None)
+
+
+@contextmanager
+def robinhood_session(access_token: str) -> Iterator[None]:
+    """Run Robinhood calls as the owner of `access_token`, isolated from other users."""
+    with _RH_LOCK:
+        _clear_robinhood_auth()
+        try:
+            rh.helper.update_session("Authorization", f"Bearer {access_token}")
+            rh.helper.set_login_state(True)
+            yield
+        finally:
+            _clear_robinhood_auth()
+
+
+def require_robinhood_token(
+    authorization: str | None = Header(default=None),
+    x_robinhood_token: str | None = Header(default=None),
+) -> str:
+    """
+    FastAPI dependency: extract the caller's Robinhood access token from
+    `X-Robinhood-Token: <token>` or `Authorization: Bearer <token>`.
+    Responds 401 when no usable token was supplied.
+    """
+    token: str | None = None
+    if x_robinhood_token:
+        token = x_robinhood_token.strip()
+    elif authorization:
+        scheme, _, value = authorization.strip().partition(" ")
+        if scheme.lower() == "bearer":
+            token = value.strip()
+
+    if not token or not _TOKEN_PATTERN.match(token):
+        raise HTTPException(
+            status_code=401,
+            detail="Robinhood access token required (Authorization: Bearer <token>)",
+        )
+    return token
 
 
 class LoginRequest(BaseModel):
@@ -103,10 +172,12 @@ class SignalResponse(BaseModel):
 
 class ExecuteOrderRequest(BaseModel):
     symbol: str
+    # Required and strictly "buy" | "sell" — anything else (e.g. "hold", "Buy")
+    # is rejected with 422 before any Robinhood call.
+    side: Literal["buy", "sell"]
     quantity: float = 1.0
-    # user_id is accepted for future multi-account support but is not currently
-    # used — the Python service operates a single Robinhood session via
-    # store_session=True in the login flow.
+    # user_id is informational (logging/audit). Identity for the Robinhood call
+    # comes solely from the access token supplied in the request headers.
     user_id: int
 
 
@@ -118,14 +189,36 @@ class ExecuteOrderResponse(BaseModel):
     created_at: str
 
 
-@app.post("/orders/execute", response_model=ExecuteOrderResponse)
-def execute_order(request: ExecuteOrderRequest):
-    """
-    Place a market buy order via Robinhood.
+def _available_shares(inst: dict, positions: list | None) -> float:
+    """Shares of `inst` held and not already committed to pending sells."""
+    inst_url = inst.get("url")
+    inst_id = inst.get("id")
+    total = 0.0
+    for pos in positions or []:
+        if not pos:
+            continue
+        if (inst_url and pos.get("instrument") == inst_url) or (
+            inst_id and pos.get("instrument_id") == inst_id
+        ):
+            qty = float(pos.get("quantity") or 0)
+            held_for_sells = float(pos.get("shares_held_for_sells") or 0)
+            total += max(qty - held_for_sells, 0.0)
+    return total
 
-    Performs a tradability preflight using rh.stocks.get_instruments_by_symbols
-    before calling rh.orders.order_buy_market. All Robinhood calls are wrapped
-    in try/except to handle session expiry and None returns.
+
+@app.post("/orders/execute", response_model=ExecuteOrderResponse)
+def execute_order(
+    request: ExecuteOrderRequest,
+    access_token: str = Depends(require_robinhood_token),
+):
+    """
+    Place a market buy or sell order via Robinhood, as the user who owns
+    the supplied access token.
+
+    Performs a tradability preflight using rh.stocks.get_instruments_by_symbols,
+    and for sells verifies the user holds at least `quantity` shares, before
+    calling rh.orders.order_buy_market / order_sell_market. All Robinhood calls
+    are wrapped in try/except to handle session expiry and None returns.
 
     Security mitigations:
       T-05-01: Symbol format validated with SYMBOL_PATTERN before any rh call.
@@ -141,6 +234,15 @@ def execute_order(request: ExecuteOrderRequest):
         raise HTTPException(status_code=400, detail=f"invalid symbol format: {raw}")
     sym = raw  # already uppercase-validated by SYMBOL_PATTERN
 
+    if request.quantity <= 0:
+        raise HTTPException(status_code=400, detail="quantity must be positive")
+
+    with robinhood_session(access_token):
+        return _execute_order_locked(request, sym)
+
+
+def _execute_order_locked(request: ExecuteOrderRequest, sym: str) -> ExecuteOrderResponse:
+    """Body of execute_order; must run inside robinhood_session()."""
     # Step 2: Tradability preflight
     try:
         instruments = rh.stocks.get_instruments_by_symbols(sym)
@@ -159,11 +261,34 @@ def execute_order(request: ExecuteOrderRequest):
             detail=f"{sym} is not currently tradable: {reason}",
         )
 
-    # Step 3: Place market buy order (T-05-02)
+    # Step 3 (sells only): ownership preflight — never place a sell for shares
+    # the user does not hold.
+    if request.side == "sell":
+        try:
+            positions = rh.account.get_open_stock_positions()
+        except Exception as e:
+            logger.error("Position preflight failed for %s: %s", sym, str(e))
+            raise HTTPException(status_code=502, detail="preflight failed")
+
+        available = _available_shares(inst, positions)
+        if available < request.quantity:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"insufficient shares of {sym} to sell: "
+                    f"holding {available:g}, requested {request.quantity:g}"
+                ),
+            )
+
+    # Step 4: Place market order on the requested side (T-05-02)
+    place = (
+        rh.orders.order_sell_market if request.side == "sell"
+        else rh.orders.order_buy_market
+    )
     try:
-        result = rh.orders.order_buy_market(sym, request.quantity)
+        result = place(sym, request.quantity)
     except Exception as e:
-        logger.error("Order placement failed for %s: %s", sym, str(e))
+        logger.error("Order placement (%s) failed for %s: %s", request.side, sym, str(e))
         raise HTTPException(status_code=502, detail="order placement failed")
 
     if result is None:
@@ -191,19 +316,33 @@ def login(request: LoginRequest):
     """
     Login to Robinhood using robin_stocks.
     Handles device approval, SMS MFA, and all edge cases.
+
+    Stateless: the tokens are returned to the caller (the .NET API stores them
+    per user) and nothing is kept in this process. robin_stocks 3.x only returns
+    the token dict when store_session=True, so the pickle is written to a
+    throw-away per-call directory that is deleted afterwards, and the global
+    session header it sets is cleared before the lock is released.
     """
     try:
-        # robin_stocks handles the full flow: device approval polling,
-        # MFA challenges, session management, etc.
-        kwargs = {
-            "username": request.username,
-            "password": request.password,
-            "store_session": True,
-        }
-        if request.mfa_code:
-            kwargs["mfa_code"] = request.mfa_code
+        with _RH_LOCK:
+            _clear_robinhood_auth()
+            pickle_dir = tempfile.mkdtemp(prefix="rh-login-")
+            try:
+                # robin_stocks handles the full flow: device approval polling,
+                # MFA challenges, etc.
+                kwargs = {
+                    "username": request.username,
+                    "password": request.password,
+                    "store_session": True,
+                    "pickle_path": pickle_dir,
+                }
+                if request.mfa_code:
+                    kwargs["mfa_code"] = request.mfa_code
 
-        login_result = rh.login(**kwargs)
+                login_result = rh.login(**kwargs)
+            finally:
+                _clear_robinhood_auth()
+                shutil.rmtree(pickle_dir, ignore_errors=True)
 
         if login_result is None:
             return LoginResponse(
@@ -250,17 +389,23 @@ def login(request: LoginRequest):
 
 @app.post("/auth/logout")
 def logout():
-    """Logout from Robinhood."""
-    try:
-        rh.logout()
-        return {"success": True, "message": "Logged out."}
-    except Exception as e:
-        return {"success": False, "message": str(e)}
+    """
+    No-op kept for API compatibility. The service holds no Robinhood session,
+    so there is nothing to tear down here — and it must never touch another
+    user's session. Disconnecting a user is done by deleting their row in
+    robinhood_tokens on the .NET side.
+    """
+    return {"success": True, "message": "Logged out."}
 
 
 @app.get("/auth/portfolio")
-def get_portfolio():
-    """Get portfolio data using active robin_stocks session."""
+def get_portfolio(access_token: str = Depends(require_robinhood_token)):
+    """Get portfolio data for the user who owns the supplied access token."""
+    with robinhood_session(access_token):
+        return _get_portfolio_locked()
+
+
+def _get_portfolio_locked():
     try:
         profile = rh.profiles.load_portfolio_profile()
         account = rh.profiles.load_account_profile()
@@ -283,8 +428,13 @@ def get_portfolio():
 
 
 @app.get("/auth/positions")
-def get_positions():
-    """Get equity positions using active robin_stocks session."""
+def get_positions(access_token: str = Depends(require_robinhood_token)):
+    """Get equity positions for the user who owns the supplied access token."""
+    with robinhood_session(access_token):
+        return _get_positions_locked()
+
+
+def _get_positions_locked():
     try:
         positions = rh.account.get_open_stock_positions()
         if not positions:
