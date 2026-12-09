@@ -1,6 +1,4 @@
 using System.Text.Json;
-using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Stockr.Api;
 using Stockr.Application;
@@ -8,7 +6,7 @@ using Stockr.Infrastructure;
 using Stockr.Infrastructure.Data;
 
 const string CorsPolicyName = "AllowFrontend";
-const string RateLimitPolicy = "fixed";
+const string RateLimitPolicy = RateLimitingSetup.GlobalPolicy;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -106,38 +104,12 @@ builder.Services
 
 builder.Services.AddAuthorization();
 
-builder.Services.AddInfrastructure();
+builder.Services.AddInfrastructure(builder.Configuration);
 
-// Rate limiting
-builder.Services.AddRateLimiter(options =>
-{
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-
-    // Global fixed window: 60 requests per minute per IP
-    options.AddFixedWindowLimiter(RateLimitPolicy, opt =>
-    {
-        opt.PermitLimit = 60;
-        opt.Window = TimeSpan.FromMinutes(1);
-        opt.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-        opt.QueueLimit = 5;
-    });
-
-    // Stricter limit for login to prevent brute force
-    options.AddFixedWindowLimiter("login", opt =>
-    {
-        opt.PermitLimit = 10;
-        opt.Window = TimeSpan.FromMinutes(5);
-        opt.QueueLimit = 0;
-    });
-
-    options.OnRejected = async (context, cancellationToken) =>
-    {
-        context.HttpContext.Response.ContentType = "application/json";
-        await context.HttpContext.Response.WriteAsync(
-            """{"error":"Too many requests. Please try again later."}""",
-            cancellationToken);
-    };
-});
+// Real client IP behind Render's proxy (X-Forwarded-For), then per-client rate limits:
+// 60/min per user (or IP when anonymous) and 10 per 5 min per IP for login/register.
+builder.Services.AddStockrForwardedHeaders(builder.Configuration);
+builder.Services.AddStockrRateLimiting();
 
 builder.Services.AddCors(options =>
 {
@@ -203,6 +175,9 @@ builder.Services
     });
 
 var app = builder.Build();
+
+// Must run first so everything downstream (incl. the rate limiter) sees the client IP.
+app.UseForwardedHeaders();
 
 // Security headers
 app.Use(async (context, next) =>

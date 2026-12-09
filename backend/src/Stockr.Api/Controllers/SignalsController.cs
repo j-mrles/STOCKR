@@ -2,9 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.EntityFrameworkCore;
-using Stockr.Application.Recommendations.Abstractions;
-using Stockr.Infrastructure.Data;
+using Stockr.Application.Signals;
 
 namespace Stockr.Api.Controllers;
 
@@ -12,32 +10,66 @@ namespace Stockr.Api.Controllers;
 [Route("api/[controller]")]
 public class SignalsController : ControllerBase
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly ISignalPipelineRunService _runs;
     private readonly IConfiguration _configuration;
     private readonly ILogger<SignalsController> _logger;
 
     public SignalsController(
-        IServiceScopeFactory scopeFactory,
+        ISignalPipelineRunService runs,
         IConfiguration configuration,
         ILogger<SignalsController> logger)
     {
-        _scopeFactory = scopeFactory;
+        _runs = runs;
         _configuration = configuration;
         _logger = logger;
     }
 
+    /// <summary>
+    /// Queues a pipeline run (persisted; executed by a background worker that resumes after restarts).
+    /// If a run is already queued or running, no new run is created and its id is returned instead.
+    /// </summary>
     [HttpPost("run")]
     [DisableRateLimiting]
     [ProducesResponseType(StatusCodes.Status202Accepted)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public IActionResult Run()
+    public async Task<IActionResult> Run(CancellationToken ct = default)
+    {
+        if (!IsCronAuthorized())
+            return Unauthorized();
+
+        var result = await _runs.EnqueueAsync(ct);
+
+        if (!result.Created)
+            _logger.LogInformation("Pipeline run {RunId} already {Status}; not starting another", result.RunId, result.Status);
+
+        return Accepted(
+            $"/api/signals/runs/{result.RunId}",
+            new { runId = result.RunId, status = result.Status, alreadyActive = !result.Created });
+    }
+
+    /// <summary>Returns the status and progress of a pipeline run.</summary>
+    [HttpGet("runs/{id:guid}")]
+    [DisableRateLimiting]
+    [ProducesResponseType(typeof(PipelineRunStatusDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetRun(Guid id, CancellationToken ct = default)
+    {
+        if (!IsCronAuthorized())
+            return Unauthorized();
+
+        var status = await _runs.GetAsync(id, ct);
+        return status is null ? NotFound() : Ok(status);
+    }
+
+    private bool IsCronAuthorized()
     {
         var expectedSecret = _configuration["CronSecret"] ?? Environment.GetEnvironmentVariable("CRON_SECRET");
 
         if (string.IsNullOrWhiteSpace(expectedSecret))
         {
-            _logger.LogWarning("CRON_SECRET is not configured — rejecting pipeline run request");
-            return Unauthorized();
+            _logger.LogWarning("CRON_SECRET is not configured — rejecting pipeline request");
+            return false;
         }
 
         var providedSecret = Request.Headers["X-Cron-Secret"].FirstOrDefault();
@@ -45,56 +77,6 @@ public class SignalsController : ControllerBase
         var providedBytes = Encoding.UTF8.GetBytes(providedSecret ?? "");
         var expectedBytes = Encoding.UTF8.GetBytes(expectedSecret);
 
-        if (!CryptographicOperations.FixedTimeEquals(providedBytes, expectedBytes))
-        {
-            return Unauthorized();
-        }
-
-        var runId = Guid.NewGuid();
-        _logger.LogInformation("Pipeline run {RunId} started", runId);
-
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await RunPipelineAsync(runId);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Unhandled exception in pipeline run {RunId}", runId);
-            }
-        });
-
-        return Accepted(new { runId });
-    }
-
-    private async Task RunPipelineAsync(Guid runId)
-    {
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<StockrDbContext>();
-        var svc = scope.ServiceProvider.GetRequiredService<IRecommendationService>();
-
-        var userIds = await db.WatchlistItems.Select(w => w.UserId).Distinct().ToListAsync();
-
-        _logger.LogInformation("Pipeline run {RunId} — processing {UserCount} users", runId, userIds.Count);
-
-        var successCount = 0;
-
-        foreach (var userId in userIds)
-        {
-            try
-            {
-                await svc.AnalyzeAsync(userId, CancellationToken.None);
-                successCount++;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Pipeline run {RunId} — error for user {UserId}", runId, userId);
-            }
-        }
-
-        _logger.LogInformation(
-            "Pipeline run {RunId} complete — {SuccessCount}/{TotalCount} users succeeded",
-            runId, successCount, userIds.Count);
+        return CryptographicOperations.FixedTimeEquals(providedBytes, expectedBytes);
     }
 }

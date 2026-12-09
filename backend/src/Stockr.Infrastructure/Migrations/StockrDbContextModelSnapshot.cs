@@ -150,6 +150,80 @@ namespace Stockr.Infrastructure.Migrations
                     b.ToTable("RobinhoodTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Stockr.Domain.Signals.PipelineRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("FailedUsers")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("SucceededUsers")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TotalUsers")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status", "CreatedAt");
+
+                    b.ToTable("PipelineRuns", (string)null);
+                });
+
+            modelBuilder.Entity("Stockr.Domain.Signals.PipelineRunUserResult", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid>("PipelineRunId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Succeeded")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PipelineRunId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("PipelineRunUserResults", (string)null);
+                });
+
             modelBuilder.Entity("Stockr.Domain.Trading.OrderAttempt", b =>
                 {
                     b.Property<int>("Id")
@@ -336,6 +410,20 @@ namespace Stockr.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("WatchlistItems", (string)null);
+                });
+
+            modelBuilder.Entity("Stockr.Domain.Signals.PipelineRunUserResult", b =>
+                {
+                    b.HasOne("Stockr.Domain.Signals.PipelineRun", null)
+                        .WithMany("UserResults")
+                        .HasForeignKey("PipelineRunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Stockr.Domain.Signals.PipelineRun", b =>
+                {
+                    b.Navigation("UserResults");
                 });
 #pragma warning restore 612, 618
         }

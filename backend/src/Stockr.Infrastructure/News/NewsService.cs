@@ -6,7 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.SemanticKernel;
@@ -19,7 +19,7 @@ namespace Stockr.Infrastructure.News;
 public class NewsService : INewsService
 {
     private readonly HttpClient _httpClient;
-    private readonly IMemoryCache _cache;
+    private readonly HybridCache _cache;
     private readonly ILogger<NewsService> _logger;
     private readonly string _theNewsApiKey;
     private readonly string _googleAiKey;
@@ -31,11 +31,17 @@ public class NewsService : INewsService
         "barrons.com,seekingalpha.com,fool.com,businessinsider.com," +
         "fortune.com,forbes.com,investopedia.com,apnews.com,benzinga.com";
     private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(15);
+    // Same 15-minute TTL for the shared (Redis) entry and the per-instance copy.
+    private static readonly HybridCacheEntryOptions CacheEntryOptions = new()
+    {
+        Expiration = CacheTtl,
+        LocalCacheExpiration = CacheTtl,
+    };
     private const int MaxPortfolioSymbolQueries = 5;
 
     public NewsService(
         IHttpClientFactory httpClientFactory,
-        IMemoryCache cache,
+        HybridCache cache,
         IConfiguration configuration,
         ILogger<NewsService> logger)
     {
@@ -59,9 +65,16 @@ public class NewsService : INewsService
         limit = Math.Clamp(limit, 1, 50);
         var cacheKey = $"news:general:{limit}";
 
-        if (_cache.TryGetValue(cacheKey, out NewsResult? cached) && cached is not null)
-            return cached;
+        return await _cache.GetOrCreateAsync(
+            cacheKey,
+            limit,
+            (l, token) => new ValueTask<NewsResult>(FetchGeneralNewsAsync(l, token)),
+            CacheEntryOptions,
+            cancellationToken: ct);
+    }
 
+    private async Task<NewsResult> FetchGeneralNewsAsync(int limit, CancellationToken ct)
+    {
         var articles = await FetchArticlesAsync(
             search: "stock market OR earnings OR Fed OR inflation OR economy OR S&P OR Nasdaq OR Wall Street",
             fetchCount: Math.Min(limit * 2, 50),
@@ -76,15 +89,11 @@ public class NewsService : INewsService
 
         if (articles.Count == 0)
         {
-            var empty = new NewsResult("success", 0, Array.Empty<NewsArticleDto>());
-            _cache.Set(cacheKey, empty, CacheTtl);
-            return empty;
+            return new NewsResult("success", 0, Array.Empty<NewsArticleDto>());
         }
 
         var ranked = await RankByMarketSignificanceAsync(articles, limit, ct);
-        var result = new NewsResult("success", ranked.Count, ranked);
-        _cache.Set(cacheKey, result, CacheTtl);
-        return result;
+        return new NewsResult("success", ranked.Count, ranked);
     }
 
     public async Task<NewsResult> GetPortfolioNewsAsync(IReadOnlyList<string> symbols, int limit, CancellationToken ct)
@@ -96,9 +105,16 @@ public class NewsService : INewsService
         var sortedSymbols = symbols.Select(s => s.ToUpperInvariant()).OrderBy(s => s).ToList();
         var cacheKey = $"news:portfolio:{string.Join(",", sortedSymbols)}:{limit}";
 
-        if (_cache.TryGetValue(cacheKey, out NewsResult? cached) && cached is not null)
-            return cached;
+        return await _cache.GetOrCreateAsync(
+            cacheKey,
+            (sortedSymbols, limit),
+            (state, token) => new ValueTask<NewsResult>(FetchPortfolioNewsAsync(state.sortedSymbols, state.limit, token)),
+            CacheEntryOptions,
+            cancellationToken: ct);
+    }
 
+    private async Task<NewsResult> FetchPortfolioNewsAsync(List<string> sortedSymbols, int limit, CancellationToken ct)
+    {
         var bySymbol = new Dictionary<string, (NewsArticleDto Article, List<string> Symbols)>();
         foreach (var (article, syms) in await FetchYahooNewsAsync(sortedSymbols.Take(10), 8, ct))
             bySymbol[article.Url] = (article, syms.ToList());
@@ -126,9 +142,7 @@ public class NewsService : INewsService
         var articles = bySymbol.Values.Select(v => v.Article).ToList();
         if (articles.Count == 0)
         {
-            var empty = new NewsResult("success", 0, Array.Empty<NewsArticleDto>());
-            _cache.Set(cacheKey, empty, CacheTtl);
-            return empty;
+            return new NewsResult("success", 0, Array.Empty<NewsArticleDto>());
         }
 
         var tagged = await TagBySymbolRelevanceAsync(articles, sortedSymbols, ct);
@@ -142,9 +156,7 @@ public class NewsService : INewsService
         }
 
         var top = tagged.Take(limit).ToList();
-        var result = new NewsResult("success", top.Count, top);
-        _cache.Set(cacheKey, result, CacheTtl);
-        return result;
+        return new NewsResult("success", top.Count, top);
     }
 
     private async Task<List<(NewsArticleDto Article, IReadOnlyList<string> Symbols)>> FetchYahooNewsAsync(

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Stockr.Application.Agent.Abstractions;
 using Stockr.Application.Auth.Abstractions;
@@ -10,18 +11,21 @@ using Stockr.Application.Watchlist.Abstractions;
 using Stockr.Infrastructure.Agent;
 using Stockr.Infrastructure.Auth;
 using Stockr.Infrastructure.Authentication;
+using Stockr.Infrastructure.Caching;
 using Stockr.Infrastructure.News;
 using Stockr.Infrastructure.Orders;
 using Stockr.Infrastructure.Persistence;
 using Stockr.Infrastructure.Recommendations;
 using Stockr.Infrastructure.Robinhood;
+using Stockr.Infrastructure.Signals;
+using Stockr.Application.Signals;
 using Stockr.Infrastructure.Stocks;
 
 namespace Stockr.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services)
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration? configuration = null)
     {
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
@@ -53,8 +57,16 @@ public static class DependencyInjection
         services.AddHttpClient<IPythonOrderService, PythonOrderService>();
         services.AddScoped<IOrderAttemptRepository, OrderAttemptRepository>();
 
-        // News + AI ranking
-        services.AddMemoryCache();
+        // Signals pipeline: persisted runs executed by a hosted worker (survives restarts)
+        services.AddOptions<SignalPipelineOptions>().BindConfiguration(SignalPipelineOptions.SectionName);
+        services.AddSingleton<SignalPipelineRunService>();
+        services.AddSingleton<ISignalPipelineRunService>(sp => sp.GetRequiredService<SignalPipelineRunService>());
+        services.AddSingleton<SignalPipelineProcessor>();
+        services.AddHostedService<SignalPipelineWorker>();
+
+        // News + AI ranking. HybridCache: Redis-backed when REDIS_URL / ConnectionStrings:Redis
+        // is set, otherwise in-memory (identical to the previous single-instance behavior).
+        services.AddStockrCaching(configuration);
         services.AddScoped<INewsService, NewsService>();
 
         return services;

@@ -22,8 +22,13 @@ public class RobinhoodMcpClient : IRobinhoodService
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _oauthService = oauthService ?? throw new ArgumentNullException(nameof(oauthService));
         _mcpUrl = "https://agent.robinhood.com/mcp/trading";
-        _fallbackToken = configuration.GetNonEmpty("Robinhood:Token")
-            ?? Environment.GetEnvironmentVariable("ROBINHOOD_TOKEN");
+        // A single env-configured token would let any user without their own Robinhood
+        // connection act on that one account, so the fallback is limited to Development.
+        var environment = configuration["ASPNETCORE_ENVIRONMENT"]
+            ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+        _fallbackToken = string.Equals(environment, "Development", StringComparison.OrdinalIgnoreCase)
+            ? configuration.GetNonEmpty("Robinhood:Token") ?? Environment.GetEnvironmentVariable("ROBINHOOD_TOKEN")
+            : null;
     }
 
     private async Task<string> GetTokenAsync(CancellationToken cancellationToken)
@@ -31,7 +36,7 @@ public class RobinhoodMcpClient : IRobinhoodService
         var dbToken = await _oauthService.GetValidTokenAsync(cancellationToken);
         if (dbToken is not null) return dbToken;
         if (_fallbackToken is not null) return _fallbackToken;
-        throw new InvalidOperationException("No Robinhood token available. Connect via OAuth or set ROBINHOOD_TOKEN.");
+        throw new InvalidOperationException("Robinhood account is not connected. Connect Robinhood in Settings.");
     }
 
     private async Task EnsureSessionAsync(CancellationToken cancellationToken)

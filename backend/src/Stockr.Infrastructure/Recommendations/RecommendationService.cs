@@ -185,9 +185,23 @@ public class RecommendationService : IRecommendationService
         if (rec.OrderId != null)
             return new ApproveResult(Success: false, NotFound: false, AlreadyExecuted: true, OrderId: rec.OrderId, ErrorMessage: null);
 
-        // Call Python order service — use the recommendation's quantity, floor of 1
+        // Resolve the order side from the recommendation. Only buy/sell are executable —
+        // a "hold" recommendation must never reach the brokerage.
+        var side = ResolveOrderSide(rec);
+        if (!OrderSides.IsExecutable(side))
+        {
+            _logger.LogWarning(
+                "Refusing to execute recommendation {Id} for {Symbol}: side '{Side}' is not executable",
+                rec.Id, rec.Symbol, rec.Side);
+            return new ApproveResult(
+                Success: false, NotFound: false, AlreadyExecuted: false, OrderId: null,
+                ErrorMessage: $"{rec.Symbol} is a Hold recommendation — there is no order to place. Reject it instead.");
+        }
+
+        // Call Python order service — use the recommendation's quantity, floor of 1.
+        // For sells the sidecar verifies the user holds at least qty shares before placing the order.
         var qty = rec.Quantity > 0 ? rec.Quantity : 1m;
-        var result = await _orderService.ExecuteOrderAsync(rec.Symbol, qty, userId, ct);
+        var result = await _orderService.ExecuteOrderAsync(rec.Symbol, side!, qty, userId, ct);
 
         // Build audit attempt
         var attempt = new OrderAttempt
@@ -242,6 +256,17 @@ public class RecommendationService : IRecommendationService
         }
 
         return new ApproveResult(Success: true, NotFound: false, AlreadyExecuted: false, OrderId: result.OrderId, ErrorMessage: null);
+    }
+
+    /// <summary>
+    /// Maps a recommendation to an order side ("buy"/"sell"), or null when it is not executable.
+    /// Falls back to Action when Side is empty (legacy rows).
+    /// </summary>
+    private static string? ResolveOrderSide(TradeRecommendation rec)
+    {
+        var raw = !string.IsNullOrWhiteSpace(rec.Side) ? rec.Side : rec.Action;
+        var normalized = raw?.Trim().ToLowerInvariant();
+        return OrderSides.IsExecutable(normalized) ? normalized : null;
     }
 
     public async Task<MarketSummaryDto> GetMarketSummaryAsync(int userId, CancellationToken ct = default)

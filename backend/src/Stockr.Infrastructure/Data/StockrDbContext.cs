@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Stockr.Domain.Agent;
 using Stockr.Domain.Robinhood;
+using Stockr.Domain.Signals;
 using Stockr.Domain.Trading;
 using Stockr.Domain.Users;
 using Stockr.Domain.Watchlist;
@@ -22,6 +23,8 @@ public class StockrDbContext : DbContext
     public DbSet<WatchlistItem> WatchlistItems { get; set; }
     public DbSet<TradeRecommendation> TradeRecommendations { get; set; }
     public DbSet<OrderAttempt> OrderAttempts { get; set; }
+    public DbSet<PipelineRun> PipelineRuns { get; set; }
+    public DbSet<PipelineRunUserResult> PipelineRunUserResults { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -113,6 +116,28 @@ public class StockrDbContext : DbContext
             entity.HasIndex(e => new { e.UserId, e.AttemptedAt });
             entity.Property(e => e.Symbol).IsRequired().HasMaxLength(10);
             entity.Property(e => e.Outcome).IsRequired().HasMaxLength(30);
+        });
+
+        modelBuilder.Entity<PipelineRun>(entity =>
+        {
+            entity.ToTable("PipelineRuns");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.Status).IsRequired().HasMaxLength(20);
+            entity.Property(e => e.LastError).HasMaxLength(2000);
+            entity.HasIndex(e => new { e.Status, e.CreatedAt });
+            entity.HasMany(e => e.UserResults)
+                .WithOne()
+                .HasForeignKey(r => r.PipelineRunId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<PipelineRunUserResult>(entity =>
+        {
+            entity.ToTable("PipelineRunUserResults");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.PipelineRunId, e.UserId }).IsUnique();
+            entity.Property(e => e.Error).HasMaxLength(2000);
         });
     }
 }
