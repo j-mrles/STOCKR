@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Stockr.Application.Recommendations.Abstractions;
 using Stockr.Application.Recommendations.Dtos;
+using Stockr.Application.Recommendations.Outcomes;
 
 namespace Stockr.Api.Controllers;
 
@@ -107,6 +108,21 @@ public class RecommendationsController : ControllerBase
             _logger.LogError(ex, "Unhandled error approving recommendation {Id} for user {UserId}", id, userId);
             return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Order approval failed. Please try again." });
         }
+    }
+
+    /// <summary>
+    /// Track record of all recommendations: how each pick's stock moved versus SPY after
+    /// 1, 5 and 20 trading days, hit rates for Buy/Sell, and whether higher composite scores
+    /// (and each sentiment model) were followed by better relative returns.
+    /// Aggregated across users; contains no per-user or per-symbol data.
+    /// </summary>
+    [HttpGet("performance")]
+    [ProducesResponseType(typeof(PerformanceReport), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetPerformance(
+        [FromServices] IRecommendationPerformanceService performance, CancellationToken ct)
+    {
+        if (GetUserId() == 0) return Unauthorized();
+        return Ok(await performance.GetReportAsync(ct));
     }
 
     /// <summary>

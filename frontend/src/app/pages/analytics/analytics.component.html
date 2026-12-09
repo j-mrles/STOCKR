@@ -12,6 +12,82 @@
   </div>
 
   <ng-container *ngIf="!isLoading()">
+    <!-- AI track record -->
+    <div class="performance-section">
+      <h2>How the AI picks performed</h2>
+      <p class="section-lead">
+        Every recommendation is compared with the S&amp;P 500 (SPY) over the same days.
+        A Buy counts as a hit if the stock beat SPY; a Sell counts as a hit if it lagged.
+      </p>
+
+      <div class="card empty-state" *ngIf="performanceError()">
+        <p class="empty-lead">Track record is unavailable right now.</p>
+        <p>Refresh the page to try again.</p>
+      </div>
+
+      <ng-container *ngIf="performance() as report">
+        <div class="card empty-state" *ngIf="!hasAnySamples(report)">
+          <p class="empty-lead">Tracking has started.</p>
+          <p>Results appear once recommendations are at least one trading day old.</p>
+        </div>
+
+        <ng-container *ngIf="hasAnySamples(report)">
+          <div class="performance-table table-card" role="region" tabindex="0" aria-label="AI recommendation track record">
+            <div class="tbl-head">
+              <span>Period</span>
+              <span class="num">Picks</span>
+              <span class="num">Buy hits</span>
+              <span class="num">Sell hits</span>
+              <span class="num">Avg vs SPY</span>
+              <span>Score signal</span>
+            </div>
+            <div class="tbl-row" *ngFor="let h of report.horizons">
+              <span class="perf-period">
+                {{ horizonLabel(h) }}
+                <span class="chip chip--action perf-flag" *ngIf="h.samples > 0 && !h.enoughData">Early</span>
+              </span>
+              <span class="num mono">{{ h.samples }}</span>
+              <span class="num mono">{{ formatRate(h.buy.hitRate, h.buy.count) }}</span>
+              <span class="num mono">{{ formatRate(h.sell.hitRate, h.sell.count) }}</span>
+              <span class="num mono"
+                    [class.gain]="(h.avgExcessReturn ?? 0) > 0"
+                    [class.loss]="(h.avgExcessReturn ?? 0) < 0">{{ formatExcess(h.avgExcessReturn) }}</span>
+              <span>{{ describeCorrelation(h.scoreCorrelation) }}</span>
+            </div>
+          </div>
+
+          <div class="card sentiment-compare">
+            <h3>News sentiment: VADER vs FinBERT</h3>
+            <p class="section-note">
+              Both models score the same headlines on every pick. The better model is the one whose
+              scores line up more with how the stock then did versus SPY.
+            </p>
+            <div class="sentiment-grid">
+              <ng-container *ngFor="let h of report.horizons">
+                <span class="perf-period">{{ horizonLabel(h) }}</span>
+                <span>
+                  <strong>VADER:</strong>
+                  {{ describeCorrelation(sentimentFor(h, 'vader')?.correlation ?? null) }}
+                  <span class="mono muted">({{ sentimentFor(h, 'vader')?.samples ?? 0 }})</span>
+                </span>
+                <span>
+                  <strong>FinBERT:</strong>
+                  {{ describeCorrelation(sentimentFor(h, 'finbert')?.correlation ?? null) }}
+                  <span class="mono muted">({{ sentimentFor(h, 'finbert')?.samples ?? 0 }})</span>
+                </span>
+              </ng-container>
+            </div>
+          </div>
+
+          <p class="section-note on-green">
+            "Early" means fewer than {{ report.minimumSamplesForConclusions }} picks, which is too few to
+            draw conclusions. Identical picks for several users count once. Past results don't predict
+            future returns.
+          </p>
+        </ng-container>
+      </ng-container>
+    </div>
+
     <!-- Allocation Breakdown -->
     <div class="allocation-section" *ngIf="positions().length > 0">
       <h2>Portfolio Allocation</h2>

@@ -123,3 +123,107 @@ $phone: 767.98px;
   color: var(--ink);
   font-weight: 800;
 }
+
+// ── AI track record ──
+.performance-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  h2 {
+    margin: 0;
+    color: var(--fg);
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+}
+
+.section-lead {
+  margin: 0;
+  max-width: 68ch;
+  color: var(--on-green-secondary);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.section-note {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+
+  &.on-green {
+    color: var(--on-green-muted);
+  }
+}
+
+.performance-table .tbl-head,
+.performance-table .tbl-row {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.6fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr);
+  gap: 16px;
+}
+
+.perf-period {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+}
+
+.perf-flag {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.gain {
+  color: var(--gain);
+}
+
+.loss {
+  color: var(--loss);
+}
+
+.sentiment-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  h3 {
+    margin: 0;
+    color: var(--ink);
+    font-size: 18px;
+    font-weight: 800;
+  }
+}
+
+.sentiment-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.5fr);
+  gap: 10px 16px;
+  color: var(--ink);
+  font-size: 14px;
+
+  .muted {
+    color: var(--ink-muted);
+  }
+}
+
+@media (max-width: $phone) {
+  .performance-table .tbl-head,
+  .performance-table .tbl-row {
+    grid-template-columns: 136px 56px 96px 96px 96px 168px;
+    gap: 8px;
+    padding-inline: 16px;
+    font-size: 14px;
+  }
+
+  .sentiment-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+
+    .perf-period {
+      margin-top: 8px;
+    }
+  }
+}

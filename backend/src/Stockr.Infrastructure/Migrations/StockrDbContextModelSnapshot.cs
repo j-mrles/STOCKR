@@ -266,6 +266,86 @@ namespace Stockr.Infrastructure.Migrations
                     b.ToTable("OrderAttempts", (string)null);
                 });
 
+            modelBuilder.Entity("Stockr.Domain.Trading.RecommendationOutcome", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<double?>("BenchmarkEntryClose")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("BenchmarkReturn1d")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("BenchmarkReturn20d")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("BenchmarkReturn5d")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("CompositeScore")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("EntryClose")
+                        .HasColumnType("double precision");
+
+                    b.Property<DateOnly?>("EntryDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("GeneratedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsComplete")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("RecommendationId")
+                        .HasColumnType("integer");
+
+                    b.Property<double?>("Return1d")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("Return20d")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("Return5d")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("SentimentFinbert")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("SentimentModel")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<double?>("SentimentVader")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Symbol")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecommendationId")
+                        .IsUnique();
+
+                    b.HasIndex("IsComplete", "GeneratedAt");
+
+                    b.ToTable("RecommendationOutcomes", (string)null);
+                });
+
             modelBuilder.Entity("Stockr.Domain.Trading.TradeRecommendation", b =>
                 {
                     b.Property<int>("Id")
@@ -417,6 +497,15 @@ namespace Stockr.Infrastructure.Migrations
                     b.HasOne("Stockr.Domain.Signals.PipelineRun", null)
                         .WithMany("UserResults")
                         .HasForeignKey("PipelineRunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Stockr.Domain.Trading.RecommendationOutcome", b =>
+                {
+                    b.HasOne("Stockr.Domain.Trading.TradeRecommendation", null)
+                        .WithMany()
+                        .HasForeignKey("RecommendationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

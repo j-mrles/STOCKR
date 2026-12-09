@@ -25,6 +25,7 @@ public class StockrDbContext : DbContext
     public DbSet<OrderAttempt> OrderAttempts { get; set; }
     public DbSet<PipelineRun> PipelineRuns { get; set; }
     public DbSet<PipelineRunUserResult> PipelineRunUserResults { get; set; }
+    public DbSet<RecommendationOutcome> RecommendationOutcomes { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -116,6 +117,21 @@ public class StockrDbContext : DbContext
             entity.HasIndex(e => new { e.UserId, e.AttemptedAt });
             entity.Property(e => e.Symbol).IsRequired().HasMaxLength(10);
             entity.Property(e => e.Outcome).IsRequired().HasMaxLength(30);
+        });
+
+        modelBuilder.Entity<RecommendationOutcome>(entity =>
+        {
+            entity.ToTable("RecommendationOutcomes");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.RecommendationId).IsUnique();
+            entity.HasIndex(e => new { e.IsComplete, e.GeneratedAt });
+            entity.Property(e => e.Symbol).IsRequired().HasMaxLength(10);
+            entity.Property(e => e.Action).IsRequired().HasMaxLength(10);
+            entity.Property(e => e.SentimentModel).HasMaxLength(20);
+            entity.HasOne<TradeRecommendation>()
+                .WithMany()
+                .HasForeignKey(e => e.RecommendationId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<PipelineRun>(entity =>

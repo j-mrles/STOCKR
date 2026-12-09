@@ -17,7 +17,11 @@ public record IndicatorDataDto(
     [property: JsonPropertyName("volume_zscore")] double? VolumeZscore,
     [property: JsonPropertyName("momentum_5d")] double? Momentum5d,
     [property: JsonPropertyName("momentum_20d")] double? Momentum20d,
-    [property: JsonPropertyName("sentiment_score")] double? SentimentScore
+    [property: JsonPropertyName("sentiment_score")] double? SentimentScore,
+    // Shadow-mode sentiment comparison (both models scored; SentimentModel fed the composite).
+    [property: JsonPropertyName("sentiment_vader")] double? SentimentVader = null,
+    [property: JsonPropertyName("sentiment_finbert")] double? SentimentFinbert = null,
+    [property: JsonPropertyName("sentiment_model")] string? SentimentModel = null
 );
 
 public record SymbolSignalDto(

@@ -5,6 +5,7 @@ pandas>=2.0
 numpy>=1.26
 pandas-ta-classic>=0.9.0
 vaderSentiment==3.3.2
+huggingface_hub>=0.30,<3
 requests>=2.31
 yfinance>=0.2
 pytest
