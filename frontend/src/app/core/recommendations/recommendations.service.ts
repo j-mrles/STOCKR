@@ -44,6 +44,40 @@ export interface CardUiState {
   submitting?: boolean;
 }
 
+export interface ActionStats {
+  count: number;
+  hitRate: number | null;
+  avgExcessReturn: number | null;
+}
+
+export interface SentimentModelStats {
+  model: 'vader' | 'finbert' | string;
+  samples: number;
+  correlation: number | null;
+}
+
+export interface HorizonPerformance {
+  tradingDays: number;
+  samples: number;
+  enoughData: boolean;
+  avgExcessReturn: number | null;
+  directionalHitRate: number | null;
+  scoreCorrelation: number | null;
+  buy: ActionStats;
+  sell: ActionStats;
+  hold: ActionStats;
+  sentiment: SentimentModelStats[];
+}
+
+export interface PerformanceReport {
+  generatedAt: string;
+  benchmark: string;
+  trackedRecommendations: number;
+  uniqueSignals: number;
+  minimumSamplesForConclusions: number;
+  horizons: HorizonPerformance[];
+}
+
 export interface ApproveResponse {
   orderId: string | null;
   idempotent?: boolean;
@@ -89,6 +123,11 @@ export class RecommendationsService {
       `${this.config.apiUrl}/api/recommendations/${id}/reject`,
       {}
     );
+  }
+
+  /** System-wide track record: how past picks moved versus SPY after 1, 5 and 20 trading days. */
+  getPerformance(): Observable<PerformanceReport> {
+    return this.http.get<PerformanceReport>(`${this.config.apiUrl}/api/recommendations/performance`);
   }
 
   getMarketSummary(): Observable<{ summary: string; generatedAt: string; bullishCount: number; bearishCount: number; holdCount: number }> {

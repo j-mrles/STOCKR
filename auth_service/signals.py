@@ -167,6 +167,86 @@ def compute_sentiment(headlines: list[str]) -> float:
     return sum(scores) / len(scores)
 
 
+# --- FinBERT sentiment (Hugging Face) ---------------------------------------
+#
+# FinBERT (ProsusAI/finbert) is a BERT model fine-tuned on financial news. It is
+# called through Hugging Face's hosted inference (provider "hf-inference") so the
+# sidecar doesn't have to load torch + a 440MB model into Render's memory.
+#
+# It runs in "shadow" mode by default: both VADER and FinBERT scores are computed
+# and stored with every recommendation, but SENTIMENT_MODEL decides which one feeds
+# the composite score (default "vader"). That lets the outcome tracker compare both
+# models on the same recommendations before switching.
+
+FINBERT_MODEL = "ProsusAI/finbert"
+FINBERT_MAX_HEADLINES = 20
+FINBERT_MAX_CHARS = 1000  # FinBERT truncates at 512 tokens; keep payloads small
+SENTIMENT_MODELS = ("vader", "finbert")
+
+
+def _make_finbert_client(token: str):
+    from huggingface_hub import InferenceClient  # imported lazily: optional dependency
+    return InferenceClient(provider="hf-inference", token=token, timeout=15)
+
+
+def compute_sentiment_finbert(headlines: list[str], token: str, client=None) -> float | None:
+    """
+    Average FinBERT sentiment for the headlines, in [-1, 1] like VADER's compound score.
+
+    Each headline scores P(positive) - P(negative). Returns 0.0 for no headlines,
+    and None when FinBERT is unavailable (no token, or every request failed) so
+    callers can tell "neutral news" apart from "model didn't run".
+    """
+    if not token:
+        return None
+    if not headlines:
+        return 0.0
+
+    try:
+        client = client or _make_finbert_client(token)
+    except Exception:
+        logger.warning("FinBERT client unavailable; skipping FinBERT sentiment")
+        return None
+
+    scores: list[float] = []
+    for text in headlines[:FINBERT_MAX_HEADLINES]:
+        text = (text or "").strip()[:FINBERT_MAX_CHARS]
+        if not text:
+            continue
+        try:
+            result = client.text_classification(text, model=FINBERT_MODEL)
+        except Exception as exc:
+            # Never log the token; the exception type is enough to diagnose quota/outage.
+            logger.warning("FinBERT request failed (%s)", type(exc).__name__)
+            continue
+        probs = {}
+        for item in result or []:
+            label = getattr(item, "label", None) or (item.get("label") if isinstance(item, dict) else None)
+            score = getattr(item, "score", None)
+            if score is None and isinstance(item, dict):
+                score = item.get("score")
+            if label is not None and score is not None:
+                probs[str(label).lower()] = float(score)
+        if probs:
+            scores.append(probs.get("positive", 0.0) - probs.get("negative", 0.0))
+
+    if not scores:
+        return None
+    return sum(scores) / len(scores)
+
+
+def select_sentiment(vader: float, finbert: float | None, mode: str) -> tuple[float, str]:
+    """
+    Pick the sentiment that feeds the composite score.
+
+    mode is SENTIMENT_MODEL ("vader" or "finbert"). FinBERT falls back to VADER when
+    it didn't run, and the returned model name records which one was actually used.
+    """
+    if (mode or "").strip().lower() == "finbert" and finbert is not None:
+        return finbert, "finbert"
+    return vader, "vader"
+
+
 def normalize_rsi(rsi: float, macd_hist: float) -> float:
     """
     Map RSI + MACD histogram to a [0, 1] opportunity score.
@@ -221,7 +301,7 @@ def normalize_momentum(mom_20: float) -> float:
 
 def normalize_sentiment(compound: float) -> float:
     """
-    Map VADER compound score [-1, 1] to [0, 1].
+    Map a sentiment score in [-1, 1] (VADER compound or FinBERT pos-neg) to [0, 1].
 
     0 = most negative, 0.5 = neutral, 1 = most positive.
     """

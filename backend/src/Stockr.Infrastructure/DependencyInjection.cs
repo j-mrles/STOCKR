@@ -18,6 +18,8 @@ using Stockr.Infrastructure.Persistence;
 using Stockr.Infrastructure.Recommendations;
 using Stockr.Infrastructure.Robinhood;
 using Stockr.Infrastructure.Signals;
+using Stockr.Application.Recommendations.Outcomes;
+using Stockr.Infrastructure.Recommendations.Outcomes;
 using Stockr.Application.Signals;
 using Stockr.Infrastructure.Stocks;
 
@@ -63,6 +65,13 @@ public static class DependencyInjection
         services.AddSingleton<ISignalPipelineRunService>(sp => sp.GetRequiredService<SignalPipelineRunService>());
         services.AddSingleton<SignalPipelineProcessor>();
         services.AddHostedService<SignalPipelineWorker>();
+
+        // Recommendation track record: realized returns vs SPY at 1/5/20 trading days
+        services.AddOptions<OutcomeTrackingOptions>().BindConfiguration(OutcomeTrackingOptions.SectionName);
+        services.AddHttpClient<IDailyCloseClient, DailyCloseClient>();
+        services.AddScoped<IRecommendationOutcomeTracker, RecommendationOutcomeTracker>();
+        services.AddScoped<IRecommendationPerformanceService, RecommendationPerformanceService>();
+        services.AddHostedService<RecommendationOutcomeWorker>();
 
         // News + AI ranking. HybridCache: Redis-backed when REDIS_URL / ConnectionStrings:Redis
         // is set, otherwise in-memory (identical to the previous single-instance behavior).

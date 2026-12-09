@@ -2,6 +2,7 @@
 Robinhood Auth Service — uses robin_stocks to handle the full login flow
 including device approval and MFA. Returns bearer tokens to the C# backend.
 """
+import datetime
 import os
 import re
 import shutil
@@ -27,6 +28,8 @@ from signals import (
     compute_momentum,
     fetch_news_headlines,
     compute_sentiment,
+    compute_sentiment_finbert,
+    select_sentiment,
     normalize_rsi,
     normalize_macd,
     normalize_volume_zscore,
@@ -154,6 +157,11 @@ class IndicatorData(BaseModel):
     momentum_5d: float | None
     momentum_20d: float | None
     sentiment_score: float | None
+    # Shadow-mode comparison: both models are scored on every signal; sentiment_model
+    # names the one that fed sentiment_score / composite_score.
+    sentiment_vader: float | None = None
+    sentiment_finbert: float | None = None
+    sentiment_model: str | None = None
 
 
 class SymbolSignal(BaseModel):
@@ -747,6 +755,70 @@ def _fetch_news_one(symbol: str, limit: int) -> list[dict]:
     return out
 
 
+# --- Daily closes for recommendation outcome tracking -------------------------
+
+DAILY_CLOSES_MAX_SYMBOLS = 50
+DAILY_CLOSES_MAX_LOOKBACK_DAYS = 400
+
+
+class DailyClose(BaseModel):
+    date: str   # exchange-local trading date, YYYY-MM-DD
+    close: float
+
+
+class DailyClosesResponse(BaseModel):
+    start: str
+    closes: dict[str, list[DailyClose]]
+
+
+def _daily_closes_one(symbol: str, start: str) -> tuple[str, list[DailyClose]]:
+    try:
+        df = yf.Ticker(symbol).history(start=start, interval="1d", auto_adjust=True)
+    except Exception:
+        logger.warning("Daily closes failed for %s", symbol)
+        return symbol, []
+    if df is None or df.empty:
+        return symbol, []
+    out: list[DailyClose] = []
+    for idx, row in df.iterrows():
+        close = row.get("Close")
+        if close is None or pd.isna(close):
+            continue
+        out.append(DailyClose(date=pd.Timestamp(idx).date().isoformat(), close=float(close)))
+    return symbol, out
+
+
+@app.get("/prices/daily", response_model=DailyClosesResponse)
+def get_daily_closes(symbols: str, start: str):
+    """
+    Split- and dividend-adjusted daily closes from `start` (YYYY-MM-DD) to today.
+
+    Used by the API's outcome tracker to measure how each recommendation's stock
+    moved versus the SPY benchmark. Symbols with no data return an empty list.
+    """
+    syms = sorted({s.strip().upper() for s in symbols.split(",") if s.strip()})
+    if not syms:
+        raise HTTPException(status_code=400, detail="symbols is required")
+    if len(syms) > DAILY_CLOSES_MAX_SYMBOLS:
+        raise HTTPException(status_code=400, detail=f"at most {DAILY_CLOSES_MAX_SYMBOLS} symbols")
+    bad = [s for s in syms if not SYMBOL_PATTERN.match(s)]
+    if bad:
+        raise HTTPException(status_code=400, detail=f"invalid symbol: {bad[0]}")
+    try:
+        start_date = datetime.date.fromisoformat(start)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="start must be YYYY-MM-DD")
+    today = datetime.date.today()
+    if start_date > today or (today - start_date).days > DAILY_CLOSES_MAX_LOOKBACK_DAYS:
+        raise HTTPException(status_code=400, detail="start is out of range")
+
+    closes: dict[str, list[DailyClose]] = {}
+    with ThreadPoolExecutor(max_workers=min(8, len(syms))) as pool:
+        for sym, rows in pool.map(lambda s: _daily_closes_one(s, start_date.isoformat()), syms):
+            closes[sym] = rows
+    return DailyClosesResponse(start=start_date.isoformat(), closes=closes)
+
+
 @app.get("/news")
 def get_news(symbols: str = "SPY,QQQ,DIA", limit: int = 10):
     """
@@ -807,6 +879,8 @@ def compute_signals(request: SignalRequest):
             raise HTTPException(status_code=400, detail=f"invalid symbol format: {symbol}")
 
     news_key = os.environ.get("THENEWSAPI_KEY", "")
+    hf_token = os.environ.get("HF_API_TOKEN", "")
+    sentiment_mode = os.environ.get("SENTIMENT_MODEL", "vader")
 
     results = []
     for symbol in request.symbols:
@@ -852,7 +926,9 @@ def compute_signals(request: SignalRequest):
 
             # Sentiment
             headlines = fetch_news_headlines(symbol, news_key) if news_key else []
-            sentiment = compute_sentiment(headlines)
+            sentiment_vader = compute_sentiment(headlines)
+            sentiment_finbert = compute_sentiment_finbert(headlines, hf_token)
+            sentiment, sentiment_model = select_sentiment(sentiment_vader, sentiment_finbert, sentiment_mode)
 
             # Composite score
             rsi_score = normalize_rsi(rsi if rsi is not None else 50.0, macd_hist if macd_hist is not None else 0.0)
@@ -882,6 +958,9 @@ def compute_signals(request: SignalRequest):
                     momentum_5d=round(mom_5, 4),
                     momentum_20d=round(mom_20, 4),
                     sentiment_score=round(sentiment, 4),
+                    sentiment_vader=round(sentiment_vader, 4),
+                    sentiment_finbert=round(sentiment_finbert, 4) if sentiment_finbert is not None else None,
+                    sentiment_model=sentiment_model,
                 ),
                 reason=None,
             ))
