@@ -4,6 +4,8 @@ using Stockr.Application.Agent.Abstractions;
 using Stockr.Application.Auth.Abstractions;
 using Stockr.Application.Agent.Dtos;
 using Stockr.Application.Robinhood.Abstractions;
+using Stockr.Application.Stocks.Abstractions;
+using Stockr.Application.Watchlist.Abstractions;
 
 namespace Stockr.Api.Controllers;
 
@@ -15,17 +17,23 @@ public class AgentController : ControllerBase
     private readonly ITradingGuardrails _guardrails;
     private readonly IRobinhoodService _robinhoodService;
     private readonly ICurrentUserService _currentUser;
+    private readonly IStockPriceService _priceService;
+    private readonly IWatchlistRepository _watchlist;
 
     public AgentController(
         ITradingAgentService agentService,
         ITradingGuardrails guardrails,
         IRobinhoodService robinhoodService,
-        ICurrentUserService currentUser)
+        ICurrentUserService currentUser,
+        IStockPriceService priceService,
+        IWatchlistRepository watchlist)
     {
         _agentService = agentService ?? throw new ArgumentNullException(nameof(agentService));
         _guardrails = guardrails ?? throw new ArgumentNullException(nameof(guardrails));
         _robinhoodService = robinhoodService ?? throw new ArgumentNullException(nameof(robinhoodService));
         _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
+        _priceService = priceService ?? throw new ArgumentNullException(nameof(priceService));
+        _watchlist = watchlist ?? throw new ArgumentNullException(nameof(watchlist));
     }
 
     [HttpPost("chat")]
@@ -67,20 +75,33 @@ public class AgentController : ControllerBase
         if (!int.TryParse(userId, out var numericUserId) || numericUserId <= 0)
             return Unauthorized(new { error = "You must be signed in to trade." });
 
-        // Get current stock price to estimate trade amount
-        var quote = await _robinhoodService.GetPositionsAsync(cancellationToken);
-        var estimatedAmount = request.Quantity * (request.LimitPrice ?? 0);
+        var symbol = request.Symbol.Trim().ToUpperInvariant();
 
-        // Get watchlist symbols (from current positions + hardcoded watchlist)
-        var positions = await _robinhoodService.GetPositionsAsync(cancellationToken);
-        var watchlistSymbols = positions.Select(p => p.Symbol).ToList();
-        // Also allow symbols from the home watchlist
-        watchlistSymbols.AddRange(new[] { "NVDA", "TSLA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "NFLX" });
+        // Estimate the dollar amount: limit orders use the limit price, market orders the
+        // latest quote. Without a price the guardrails can't be applied, so refuse the trade.
+        var unitPrice = request.LimitPrice;
+        if (unitPrice is null or <= 0)
+        {
+            var quote = await _priceService.GetQuoteAsync(symbol, cancellationToken);
+            unitPrice = quote?.CurrentPrice;
+        }
+        if (unitPrice is null or <= 0)
+            return BadRequest(new { error = $"Couldn't get a current price for {symbol}. Try again, or set a limit price." });
+
+        var estimatedAmount = request.Quantity * unitPrice.Value;
+
+        // Tradable symbols are the user's own watchlist. Sells may also close an existing position.
+        var watchlistSymbols = (await _watchlist.GetSymbolsAsync(numericUserId, cancellationToken)).ToList();
+        if (string.Equals(request.Side, "sell", StringComparison.OrdinalIgnoreCase))
+        {
+            var positions = await _robinhoodService.GetPositionsAsync(cancellationToken);
+            watchlistSymbols.AddRange(positions.Select(p => p.Symbol));
+        }
         watchlistSymbols = watchlistSymbols.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
         // Validate guardrails
         var guardrailResult = await _guardrails.ValidateTradeAsync(
-            userId, request.Symbol, estimatedAmount, watchlistSymbols, cancellationToken);
+            userId, symbol, estimatedAmount, watchlistSymbols, cancellationToken);
 
         if (!guardrailResult.IsValid)
             return BadRequest(new { error = guardrailResult.Reason });
@@ -99,7 +120,7 @@ public class AgentController : ControllerBase
             return Ok(new
             {
                 status = "submitted",
-                symbol = request.Symbol,
+                symbol,
                 side = request.Side,
                 quantity = request.Quantity,
                 type = request.Type,

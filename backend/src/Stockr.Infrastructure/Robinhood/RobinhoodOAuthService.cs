@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Stockr.Application.Auth.Abstractions;
 using Stockr.Application.Robinhood.Abstractions;
 using Stockr.Domain.Robinhood;
 using Stockr.Infrastructure.Data;
@@ -15,12 +16,13 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
     private readonly HttpClient _httpClient;
     private readonly StockrDbContext _dbContext;
     private readonly string _mcpUrl;
-    private const string DefaultUserId = "default";
+    private readonly ICurrentUserService _currentUser;
 
-    public RobinhoodOAuthService(HttpClient httpClient, StockrDbContext dbContext)
+    public RobinhoodOAuthService(HttpClient httpClient, StockrDbContext dbContext, ICurrentUserService currentUser)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+        _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
         _mcpUrl = "https://agent.robinhood.com/mcp/trading";
     }
 
@@ -73,6 +75,10 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
         if (authState is null)
             return false;
 
+        var userId = ResolveUserId();
+        if (userId is null)
+            return false;
+
         var authServerMeta = await DiscoverAuthServerAsync(cancellationToken);
         var tokenEndpoint = authServerMeta.GetProperty("token_endpoint").GetString()!;
         var registration = await _dbContext.RobinhoodClientRegistrations.FirstAsync(cancellationToken);
@@ -104,9 +110,9 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
         var refreshToken = tokenResponse.TryGetProperty("refresh_token", out var rt) ? rt.GetString() ?? "" : "";
         var expiresIn = tokenResponse.TryGetProperty("expires_in", out var ei) ? ei.GetInt32() : 3600;
 
-        // Store tokens (upsert for the default user)
+        // Store tokens (upsert for the signed-in user)
         var existing = await _dbContext.RobinhoodTokens
-            .FirstOrDefaultAsync(t => t.UserId == DefaultUserId, cancellationToken);
+            .FirstOrDefaultAsync(t => t.UserId == userId, cancellationToken);
 
         if (existing is not null)
         {
@@ -119,7 +125,7 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
         {
             _dbContext.RobinhoodTokens.Add(new RobinhoodToken
             {
-                UserId = DefaultUserId,
+                UserId = userId,
                 AccessToken = accessToken,
                 RefreshToken = refreshToken,
                 ExpiresAt = DateTime.UtcNow.AddSeconds(expiresIn),
@@ -137,8 +143,12 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
 
     public async Task<bool> RefreshTokenAsync(CancellationToken cancellationToken = default)
     {
+        var userId = ResolveUserId();
+        if (userId is null)
+            return false;
+
         var token = await _dbContext.RobinhoodTokens
-            .FirstOrDefaultAsync(t => t.UserId == DefaultUserId, cancellationToken);
+            .FirstOrDefaultAsync(t => t.UserId == userId, cancellationToken);
 
         if (token is null || string.IsNullOrEmpty(token.RefreshToken))
             return false;
@@ -183,8 +193,12 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
 
     public async Task<string?> GetValidTokenAsync(CancellationToken cancellationToken = default)
     {
+        var userId = ResolveUserId();
+        if (userId is null)
+            return null;
+
         var token = await _dbContext.RobinhoodTokens
-            .FirstOrDefaultAsync(t => t.UserId == DefaultUserId, cancellationToken);
+            .FirstOrDefaultAsync(t => t.UserId == userId, cancellationToken);
 
         if (token is null)
             return null;
@@ -196,7 +210,7 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
             if (!refreshed) return null;
             // Re-read after refresh
             token = await _dbContext.RobinhoodTokens
-                .FirstOrDefaultAsync(t => t.UserId == DefaultUserId, cancellationToken);
+                .FirstOrDefaultAsync(t => t.UserId == userId, cancellationToken);
         }
 
         return token?.AccessToken;
@@ -204,20 +218,39 @@ public class RobinhoodOAuthService : IRobinhoodOAuthService
 
     public async Task<bool> IsConnectedAsync(CancellationToken cancellationToken = default)
     {
+        var userId = ResolveUserId();
+        if (userId is null)
+            return false;
+
         return await _dbContext.RobinhoodTokens
-            .AnyAsync(t => t.UserId == DefaultUserId, cancellationToken);
+            .AnyAsync(t => t.UserId == userId, cancellationToken);
     }
 
     public async Task DisconnectAsync(CancellationToken cancellationToken = default)
     {
+        var userId = ResolveUserId();
+        if (userId is null)
+            return;
+
         var tokens = await _dbContext.RobinhoodTokens
-            .Where(t => t.UserId == DefaultUserId)
+            .Where(t => t.UserId == userId)
             .ToListAsync(cancellationToken);
         _dbContext.RobinhoodTokens.RemoveRange(tokens);
         await _dbContext.SaveChangesAsync(cancellationToken);
     }
 
     // --- Private helpers ---
+
+    /// <summary>
+    /// Tokens are keyed by the signed-in user's numeric id (same format as RobinhoodToken rows
+    /// written by the robin_stocks login flow). Returns null for anonymous callers so no
+    /// request can read or overwrite another user's token.
+    /// </summary>
+    private string? ResolveUserId()
+    {
+        var id = _currentUser.GetUserId();
+        return int.TryParse(id, out var n) && n > 0 ? id : null;
+    }
 
     private async Task<JsonElement> DiscoverAuthServerAsync(CancellationToken cancellationToken)
     {
